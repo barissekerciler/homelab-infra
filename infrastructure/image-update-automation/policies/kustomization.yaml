@@ -4,5 +4,28 @@ namespace: flux-system
 resources:
   - redlib.yaml
   - umami.yaml
+  - adguardhome.yaml
+  - busybox.yaml
+  - cloudflared.yaml
+  - democratic-csi.yaml
+  - devcontainers-python.yaml
+  - dispatcharr.yaml
+  - frigate.yaml
+  - gluetun.yaml
+  - immich-machine-learning.yaml
+  - immich-server.yaml
+  - intel-gpu-plugin.yaml
+  - jellyfin.yaml
+  - oauth2-proxy.yaml
+  - playwright.yaml
+  - rclone.yaml
+  - redis.yaml
+  - roundcube.yaml
+  - seerr.yaml
+  - stalwart.yaml
+  - uv-python3-11.yaml
+  - valkey.yaml
+  - vikunja.yaml
+  - wireguard.yaml
   - talos.yaml
   - kubelet.yaml
