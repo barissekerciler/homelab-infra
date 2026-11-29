@@ -50,6 +50,9 @@ data:
 
     SUBSYNC_SCALARS = {
         "use_subsync": "true",
+        # Sync against the audio track in the title's original language, not
+        # the file's first track (a dub in multi-audio releases).
+        "use_original_language": "true",
         "use_subsync_threshold": "true",
         "use_subsync_movie_threshold": "true",
         "subsync_threshold": "98",
