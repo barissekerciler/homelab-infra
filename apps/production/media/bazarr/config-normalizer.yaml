@@ -53,6 +53,9 @@ data:
         # Sync against the audio track in the title's original language, not
         # the file's first track (a dub in multi-audio releases).
         "use_original_language": "true",
+        # Accept every offset the search covers (max_offset_seconds): a remux
+        # with a longer intro needs more than the default 30 seconds.
+        "quality_max_offset_seconds": "60",
         "use_subsync_threshold": "true",
         "use_subsync_movie_threshold": "true",
         "subsync_threshold": "98",
