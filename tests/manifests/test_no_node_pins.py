@@ -1,4 +1,4 @@
-"""No workload is pinned to a node, so either node can run it when the other is down."""
+"""No workload is pinned to a node, so another node can run it when its node is down."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -86,10 +86,28 @@ def test_no_workload_prefers_a_node():
         assert "nodeAffinity" not in (spec.get("affinity") or {}), name
 
 
-def test_traefik_answers_on_every_node():
+def test_a_tainted_node_gets_the_daemonsets_it_needs():
+    # homelab4's node patch (private tenant repository) taints it NoSchedule.
+    # A pod there still mounts volumes and may ask for the iGPU.
+    any_taint = [{"operator": "Exists"}]
+    for driver in ("iscsi", "nfs"):
+        release = ROOT / f"infrastructure/democratic-csi/{driver}/release.yaml"
+        values = yaml.safe_load(release.read_text(encoding="utf-8"))["spec"]["values"]
+        assert values["node"]["tolerations"] == any_taint, driver
+        # The controllers are ordinary pods: the scheduler keeps them off it.
+        assert "tolerations" not in values["controller"], driver
+    [plugin] = [row for row in rendered("infrastructure")
+                if row["kind"] == "DaemonSet" and row["metadata"]["name"] == "intel-gpu-plugin"]
+    assert plugin["spec"]["template"]["spec"]["tolerations"] == any_taint
+
+
+def test_traefik_answers_on_every_control_plane():
     values = yaml.safe_load((ROOT / "infrastructure/traefik/release.yaml").read_text())["spec"]["values"]
     # Talos has no ServiceLB: one pod per node holds the public ports as hostPorts.
     assert values["deployment"]["kind"] == "DaemonSet"
+    # homelab4 is tainted and answers no ingress traffic: AdGuard's wildcard
+    # lists the control planes only.
+    assert "tolerations" not in values
     # No NodePorts: chart 42 reads the type from service.spec and ignores
     # service.type (it then makes a LoadBalancer).
     assert values["service"]["spec"]["type"] == "ClusterIP"

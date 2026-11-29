@@ -21,10 +21,11 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
-    # Talos has no ServiceLB. One Traefik pod per node takes 80/443/465/993
-    # as hostPorts, so every node address (LAN 10.0.0.150-.152 and the nodes'
-    # Tailscale addresses) answers itself, and Traefik sees the client's own
-    # address. Cilium serves the hostPorts on the devices its release lists
+    # Talos has no ServiceLB. One Traefik pod per control plane takes
+    # 80/443/465/993 as hostPorts, so each of their addresses (LAN
+    # 10.0.0.150-.152 and their Tailscale addresses) answers itself, and
+    # Traefik sees the client's own address. homelab4 is tainted and gets no
+    # pod. Cilium serves the hostPorts on the devices its release lists
     # (infrastructure/cilium). cloudflared reaches it through the ClusterIP
     # Service.
     deployment:
