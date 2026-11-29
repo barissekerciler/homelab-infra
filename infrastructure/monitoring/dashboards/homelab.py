@@ -15,7 +15,7 @@ DS = {"type": "prometheus", "uid": "prometheus"}
 
 # Categorical slots in fixed order (dark-surface steps) and the status steps.
 SLOT = ["#3987e5", "#d95926", "#199e70", "#c98500"]
-NODE = {"homelab": SLOT[0], "homelab2": SLOT[1], "homelab3": SLOT[2]}
+NODE = {"homelab": SLOT[0], "homelab2": SLOT[1], "homelab3": SLOT[2], "homelab4": SLOT[3]}
 GOOD, WARN, SERIOUS, CRIT = "#0ca30c", "#fab219", "#ec835a", "#d03b3b"
 NEUTRAL = "#3987e5"
 
@@ -254,7 +254,7 @@ panels.append({
     "type": "table", "id": nid(), "title": "Nodes", "datasource": DS,
     "description": "Per node: the Talos release (OS), Kubernetes and kernel version, whether it is Ready, "
                    "time since boot, and CPU, memory and /var used now. `t -n <IP> version` shows the same.",
-    "gridPos": {"h": 4, "w": 24, "x": 0, "y": y},
+    "gridPos": {"h": 5, "w": 24, "x": 0, "y": y},
     "targets": [
         target("max by (node, internal_ip, os_image, kubelet_version, kernel_version) (kube_node_info)",
                "", "A", True, "table"),
@@ -287,7 +287,7 @@ panels.append({
                              "kernel_version": "Kernel", "internal_ip": "IP"}}},
     ],
 })
-y += 4
+y += 5
 
 row("Capacity: used vs reserved", y)
 y += 1
@@ -295,13 +295,13 @@ y += 1
 reserve_desc = ("Used is what the node really does. Reserved is the sum of the running pods' requests, "
                 "which is what the scheduler counts: at 100% no new pod fits, however idle the node is.")
 bargauge("CPU", per_node(("used", cpu_used), ("reserved", lambda node: reserved("cpu", node))),
-         0, y, 8, 6, desc=reserve_desc)
+         0, y, 8, 8, desc=reserve_desc)
 bargauge("Memory", per_node(("used", mem_used), ("reserved", lambda node: reserved("memory", node))),
-         8, y, 8, 6, desc=reserve_desc)
-bargauge("Disk (/var)", per_node(("", disk)), 16, y, 8, 6,
+         8, y, 8, 8, desc=reserve_desc)
+bargauge("Disk (/var)", per_node(("", disk)), 16, y, 8, 8,
          thresholds=steps((None, GOOD), (0.75, WARN), (0.9, CRIT)),
          desc="Used space on each node's /var, where Talos keeps images, logs and emptyDirs (/ is read-only).")
-y += 6
+y += 8
 
 row("Nodes", y)
 y += 1
@@ -310,7 +310,7 @@ timeseries("CPU used", [target(cpu_used(), "{{nodename}}")], 0, y, 8, 8,
            "percentunit", names, minimum=0, maximum=1)
 timeseries("Memory used", [target(mem_used(), "{{nodename}}")], 8, y, 8, 8, "percentunit", names,
            minimum=0, maximum=1)
-temp_names = ["homelab CPU", "homelab2 CPU", "homelab2 NVMe", "homelab3 CPU", "homelab3 NVMe"]
+temp_names = ["homelab CPU", "homelab2 CPU", "homelab2 NVMe", "homelab3 CPU", "homelab3 NVMe", "homelab4 CPU"]
 timeseries("Temperature", [
     target(f'max by (nodename) (node_thermal_zone_temp{{type="x86_pkg_temp",{NODES}}} {NODENAME})', "{{nodename}} CPU", "A"),
     target(f'max by (nodename) (node_hwmon_temp_celsius{{chip=~"nvme.*",sensor="temp1",{NODES}}} {NODENAME})', "{{nodename}} NVMe", "B"),

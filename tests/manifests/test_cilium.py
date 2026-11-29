@@ -86,7 +86,7 @@ def test_ipblocks_also_match_node_addresses():
     # 1.20.4). claude-code and claude-agents list every node explicitly, so
     # the API servers and host-network pods stay reachable from any node.
     assert "nodes" in values()["policyCIDRMatchMode"]
-    nodes = {need(key) + "/32" for key in ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP")}
+    nodes = {need(key) + "/32" for key in ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")}
     for path in ("apps/production/claude-code/networkpolicy.yaml",
                  "apps/production/claude-agents/networkpolicy.yaml"):
         policy = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))

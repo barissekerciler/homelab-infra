@@ -22,6 +22,7 @@ flowchart TB
       n1["homelab<br/>control plane and workloads"]
       n2["homelab2<br/>control plane and workloads"]
       n3["homelab3<br/>control plane and workloads"]
+      n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
     jenkins["Jenkins<br/>checks branches and pull requests"]
@@ -59,6 +60,7 @@ flowchart TB
 | `homelab` | Talos control plane, also runs workloads (i5-6500, 32 GB) |
 | `homelab2` | Talos control plane, also runs workloads (i5-6500, 8 GB) |
 | `homelab3` | Talos control plane, also runs workloads (i5-7500T, 16 GB) |
+| `homelab4` | Talos worker the tenant reserves for one of its workloads: its taint keeps every other pod away (Pentium Silver J5005, 4 GB) |
 | TrueNAS | iSCSI and NFS storage for the cluster (democratic-csi), SeaweedFS as the S3 staging area for database backups, nightly encrypted sync to a Hetzner Storage Box |
 | Raspberry Pi | AdGuard Home, Home Assistant, Mosquitto (MQTT for Frigate), Vaultwarden behind Caddy (Docker Compose, managed separately) |
 
@@ -68,8 +70,8 @@ flowchart TB
   Secrets exist ([Bootstrap](#bootstrap)).
 - **Network**: Cilium carries pod traffic, encrypts it between the nodes with
   WireGuard, replaces kube-proxy and enforces the NetworkPolicies. Every
-  Service is ClusterIP; traffic comes in only through Traefik on the nodes'
-  LAN and Tailscale addresses, AdGuard's DNS and the Cloudflare tunnel, and
+  Service is ClusterIP; traffic comes in only through Traefik on the control
+  planes' LAN and Tailscale addresses, AdGuard's DNS and the Cloudflare tunnel, and
   nothing is port-forwarded ([Network](#network)).
 - **Secrets** never enter Git in plain text. Each Secret is an ExternalSecret
   that reads `secret/<namespace>/<name>` from OpenBao; database passwords and
@@ -209,9 +211,10 @@ kube-proxy. How it is set up and how to check it:
 Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
 (`tests/manifests/test_exposure.py`). Traffic comes in only through:
 
-- **Traefik** on the nodes' LAN and Tailscale addresses (hostPorts 80 and 443,
-  465 and 993 for mail), for every `*.home.bariss.dev` host and the mail
-  ports. AdGuard Home resolves those names for LAN and Tailscale clients only
+- **Traefik** on the control planes' LAN and Tailscale addresses (hostPorts 80
+  and 443, 465 and 993 for mail), for every `*.home.bariss.dev` host and the
+  mail ports; it does not tolerate homelab4's taint, so that node answers
+  none. AdGuard Home resolves those names for LAN and Tailscale clients only
   ([Sign-in](#sign-in)).
 - **AdGuard Home** on the host network for DNS, and Frigate's restream on
   hostPort 8554 for the Pi.
@@ -237,8 +240,8 @@ or a host-network pod reaches any pod on that node past its NetworkPolicy
 ## Sign-in
 
 AdGuard resolves the `*.home.bariss.dev` hosts for LAN and Tailscale clients
-only: one wildcard per client group answers every name with the nodes'
-addresses (homelab3 has no Tailscale address yet), so a
+only: one wildcard per client group answers every name with the control
+planes' addresses (homelab3 has no Tailscale address yet), so a
 new ingress host needs no DNS change. Only the Raspberry Pi's names (Caddy) are
 listed in `infrastructure/adguardhome/adguardhome-config.yaml`
 (`tests/manifests/test_adguard_rules.py`).
@@ -524,8 +527,9 @@ everything, by design.
 
 | What fails | What happens | Recovery |
 | --- | --- | --- |
-| One node | etcd keeps its quorum and the API keeps working. The node's pods move to the other two as far as they fit (only AdGuard is pinned, to `homelab`); iSCSI volumes follow once Kubernetes gives up on the lost node. With `homelab` down, kubectl and talosctl need another node's address. | Nothing needed; bring the node back. The descheduler (`infrastructure/descheduler`) moves pods without volumes back while it is nearly empty. |
-| Two nodes | etcd loses its quorum: running pods keep running, but nothing is scheduled, restarted or applied until a second node is back. | Repair or reinstall one with `talos/`. |
+| One control plane | etcd keeps its quorum and the API keeps working. The node's pods move to the other two as far as they fit (only AdGuard is pinned, to `homelab`); iSCSI volumes follow once Kubernetes gives up on the lost node. With `homelab` down, kubectl and talosctl need another node's address. | Nothing needed; bring the node back. The descheduler (`infrastructure/descheduler`) moves pods without volumes back while it is nearly empty. |
+| Two control planes | etcd loses its quorum: running pods keep running, but nothing is scheduled, restarted or applied until a second one is back. | Repair or reinstall one with `talos/`. |
+| `homelab4` | Only the tenant workload it is reserved for stops: the node holds no etcd member, no API server and no ingress. tuppr upgrades nothing while it is not Ready. | Bring it back, or reinstall it with `talos/`. |
 | The whole cluster | The volumes, SeaweedFS and the copies are on TrueNAS; at most PostgreSQL's last few minutes are lost. | Install Talos, create the [bootstrap](#bootstrap) Secrets and OpenBao's seal key; Flux rebuilds everything from Git, pinned volumes bind their old disks, and PostgreSQL restores from its Barman Cloud backups. |
 | TrueNAS | All volumes and the on-site backups. | Restore from the Storage Box: PostgreSQL and OpenBao from `db-dumps`, Immich and Nextcloud from their own copies. |
 | The house | Everything on site. | Start over from Git and the Storage Box. That needs the keys kept outside the house: OpenBao's seal key and the Cloud Sync encryption password and salt. |

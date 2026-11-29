@@ -60,6 +60,12 @@ Tenants build on platform services the same way the public apps do:
 - Image automation: ImageRepositories, ImagePolicies and an
   ImageUpdateAutomation in the tenant's namespace that push to the tenant's
   repository; `$imagepolicy` markers name `<tenant namespace>:<policy>`.
+- A node of its own: `homelab4`, a worker whose node patch (in the tenant's
+  repository, `talos/nodes/`) sets a label and the NoSchedule taint
+  `dedicated`. A tenant workload that tolerates the taint and selects the
+  label runs there and nowhere else. Volumes and the iGPU work as on the
+  control planes; Traefik runs on the control planes only and reaches a pod
+  there through its Service (`talos/README.md`).
 
 ## RBAC
 

@@ -68,6 +68,10 @@ spec:
       podAnnotations:
         checksum/secret: 17bb963f150d7c8513fe2915484174cc5f7420b18f9ab9c3a696e8d284db2183
       hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
+      # A pod mounts its volume through the node plugin on its own node, a
+      # tainted one included (homelab4).
+      tolerations:
+        - operator: Exists
       kubeletHostPath: /var/lib/kubelet
       # NodeStage runs the NFS mounts in the driver container.
       driver:
