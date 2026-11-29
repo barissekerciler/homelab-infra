@@ -1,16 +1,19 @@
 # Talos
 
 homelab (10.0.0.150), homelab2 (10.0.0.151) and homelab3 (10.0.0.152) are
-control planes that also run workloads, on Talos Linux v1.14.5 with Kubernetes v1.36.6. The
-nodes have no SSH and no package manager: `talosctl` configures them, and
-Flux builds everything else from Git (`docs/gitops.md`).
+control planes that also run workloads; homelab4 (10.0.0.153) is a worker the
+tenant reserves for one of its workloads ([homelab4](#homelab4)). They run
+Talos Linux 1.14 with Kubernetes 1.36, at the patch releases in
+`infrastructure/tuppr/upgrades/` ([Upgrades](#upgrades)). The nodes have no
+SSH and no package manager: `talosctl` configures them, and Flux builds
+everything else from Git (`docs/gitops.md`).
 
 | File | Content |
 | --- | --- |
 | `schematic.yaml` | Image Factory extensions: i915, intel-ucode, iscsi-tools, util-linux-tools, tailscale |
-| `patches/common.yaml` | Every node: inotify, user namespaces (Talos default 0), iSCSI disk timeout (udev), kubelet (1.5 GiB reserved for etcd and the Talos services), nameservers, pod/service CIDRs, workload isolation off |
-| `patches/controlplane.yaml` | Every node (all three are control planes): no control-plane taint, certSANs, privileged Pod Security default, no Talos CNI and no kube-proxy: Cilium replaces both (see [NetworkPolicies](#networkpolicies)) |
-| node patches | Hostname, install disk, static address by MAC, the node's address and name in the certSANs, and homelab's Tailscale address there too. They are kept in the private tenant repository (`talos/nodes/`), not here |
+| `patches/common.yaml` | Every node: inotify, user namespaces (Talos default 0), iSCSI disk timeout (udev), kubelet (1.5 GiB reserved for etcd and the Talos services; homelab4's node patch lowers it), nameservers, pod/service CIDRs, workload isolation off |
+| `patches/controlplane.yaml` | The three control planes: no control-plane taint, certSANs, privileged Pod Security default, no Talos CNI and no kube-proxy: Cilium replaces both (see [NetworkPolicies](#networkpolicies)) |
+| node patches | Hostname, install disk, static address by MAC, the node's address and name in the certSANs, and homelab's Tailscale address there too; homelab4's also holds its label, its taint and its kubelet reservation. They are kept in the private tenant repository (`talos/nodes/`), not here |
 | `patches/tailscale.yaml` | Tailscale extension settings (no auth key, see below) |
 
 The `talosctl gen secrets` bundle (cluster CA, etcd, Kubernetes and OS keys, tokens)
@@ -27,12 +30,13 @@ Workload isolation (`SecurityProfileConfig`) is off: it moves the kubelet and
 pods into their own PID and mount namespace, and democratic-csi runs
 `iscsiadm` by entering PID 1's namespaces.
 
-Schematic ID `e1449fb707121cea4febe13313f0ffa1bf5be363223467a4a9b3103974f33fbd`:
+Schematic ID `e1449fb707121cea4febe13313f0ffa1bf5be363223467a4a9b3103974f33fbd`;
+`<version>` is the Talos version in `infrastructure/tuppr/upgrades/talos.yaml`:
 
-- ISO: `https://factory.talos.dev/image/<ID>/v1.14.5/metal-amd64.iso`
+- ISO: `https://factory.talos.dev/image/<ID>/<version>/metal-amd64.iso`
 - Kernel, initramfs and kernel arguments: `kernel-amd64`, `initramfs-amd64.xz`
-  and `cmdline-metal-amd64` under `https://factory.talos.dev/image/<ID>/v1.14.5/`
-- Installer: `factory.talos.dev/metal-installer/<ID>:v1.14.5`
+  and `cmdline-metal-amd64` under `https://factory.talos.dev/image/<ID>/<version>/`
+- Installer: `factory.talos.dev/metal-installer/<ID>:<version>`
 
 ## Machine configs
 
@@ -43,10 +47,13 @@ repository), then run from the repository root (Git Bash):
 
 ```sh
 ID=e1449fb707121cea4febe13313f0ffa1bf5be363223467a4a9b3103974f33fbd
+# The versions the cluster runs: tuppr's targets.
+TALOS=$(sed -n 's/.*version: \(v[0-9.]*\) #.*/\1/p' infrastructure/tuppr/upgrades/talos.yaml)
+K8S=$(sed -n 's/.*version: v\([0-9.]*\) #.*/\1/p' infrastructure/tuppr/upgrades/kubernetes.yaml)
 talosctl gen config homelab https://10.0.0.150:6443 \
   --with-secrets $T/secrets.yaml \
-  --kubernetes-version 1.36.6 \
-  --install-image factory.talos.dev/metal-installer/$ID:v1.14.5 \
+  --kubernetes-version $K8S \
+  --install-image factory.talos.dev/metal-installer/$ID:$TALOS \
   --with-docs=false --with-examples=false \
   --config-patch @talos/patches/common.yaml \
   --config-patch @talos/patches/tailscale.yaml \
@@ -56,8 +63,12 @@ NODES=<private checkout>/talos/nodes
 talosctl machineconfig patch $T/out/controlplane.yaml --patch @$NODES/homelab.yaml -o $T/out/homelab.yaml
 talosctl machineconfig patch $T/out/controlplane.yaml --patch @$NODES/homelab2.yaml -o $T/out/homelab2.yaml
 talosctl machineconfig patch $T/out/controlplane.yaml --patch @$NODES/homelab3.yaml -o $T/out/homelab3.yaml
-for n in homelab homelab2 homelab3; do talosctl validate --mode metal --config $T/out/$n.yaml; done
+talosctl machineconfig patch $T/out/worker.yaml --patch @$NODES/homelab4.yaml -o $T/out/homelab4.yaml
+for n in homelab homelab2 homelab3 homelab4; do talosctl validate --mode metal --config $T/out/$n.yaml; done
 ```
+
+`gen config` writes `controlplane.yaml` and `worker.yaml`. The control-plane
+patch goes only into the first, and homelab4's file comes from the second.
 
 `$T/out/talosconfig` is the client config: copy it to `~/.talos/config`, then
 `talosctl config endpoint 10.0.0.150` and `talosctl config node 10.0.0.150`.
@@ -108,10 +119,11 @@ What the policies in this repository depend on:
   it, never a pod or namespace selector.
 - It does not fail open. The eBPF programs stay in the kernel while an agent
   restarts and keep enforcing; a node without a running agent starts no new
-  pods. `kubectl -n kube-system get ds cilium` must show 3/3 ready.
+  pods. `kubectl -n kube-system get ds cilium` must show 4/4 ready.
 
 Check it with `./scripts/check-network-policies.sh`. It checks that the agents
-run, then, from a throwaway pod in claude-agents on each node in turn, it must
+run, then, from a throwaway pod in claude-agents on each node in turn (it
+names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
 (`postgres-rw`), and time out on OpenBao, Immich, Nextcloud, Stalwart,
 Frigate, the NAS (SeaweedFS's S3 included), the camera DNAT and
@@ -142,15 +154,18 @@ no Tailscale.
    then runs in RAM and touches no disk. With the kernel argument
    `ip=10.0.0.150::10.0.0.1:255.255.255.0:homelab:<interface>:off:10.0.0.87:1.1.1.1`
    (homelab2: `10.0.0.151`, `homelab2`; homelab3: `10.0.0.152`, `homelab3`;
+   homelab4: `10.0.0.153`, `homelab4`;
    `<interface>` is `enx` plus the NIC's MAC from the node patch) it comes up
    on its own address; otherwise it takes one from DHCP.
 2. Check it: `talosctl -n <ip> -e <ip> get disks --insecure` and `get links
    --insecure`. homelab installs to `sda` (intecko 256 GB SATA), homelab2 to
    `nvme0n1` (Samsung MZVLW256HEHP), homelab3 to `nvme0n1` (KIOXIA
-   KBG40ZNV256G), and the link must have the MAC in the node's patch.
+   KBG40ZNV256G), homelab4 to its 32 GB SATA SSD (DEM24-32GM41BC1D, which its
+   patch selects by model), and the link must have the MAC in the node's patch.
 3. `talosctl apply-config --insecure -n <ip> -e <ip> --file $T/out/homelab.yaml`.
    This is the only step that erases anything: Talos wipes the install disk,
-   installs, and reboots on its static address.
+   installs, and reboots on its static address. A worker then joins by
+   itself: `kubectl get nodes` lists homelab4 within two minutes.
 4. A new cluster only: `talosctl -n 10.0.0.150 bootstrap` once on homelab.
 5. Check `talosctl -n <node> get extensions` (five extensions) and
    `talosctl -n <node> services` (`ext-tailscale` and `ext-iscsid` Running).
@@ -167,6 +182,22 @@ into maintenance mode on a DHCP address (find it by the MAC); step 3 then
 applies the new config without reinstalling. EPHEMERAL stays, and with it the
 Tailscale state. `kubectl uncordon <node>` once it is back.
 
+## homelab4
+
+A Fujitsu Futro S940 (Pentium Silver J5005, 4 GB, fanless) and the only
+worker: it runs no etcd and no API server, so the control plane stays at three
+members. The tenant reserves it for one of its workloads. Its node patch sets
+a label and the NoSchedule taint `dedicated`, so the scheduler places only
+pods that tolerate the taint there. Of the DaemonSets only those a node needs
+tolerate it: Cilium, node-exporter, democratic-csi's node plugins and the
+Intel GPU plugin. Traefik does not, so homelab4 answers no ingress traffic.
+
+The same patch reserves 768Mi for the system instead of the 1536Mi in
+`patches/common.yaml`: without etcd the Talos services use about 640 MiB.
+
+`talosctl -n 10.0.0.153 ...` reaches it through the control plane endpoint
+that `talosctl config endpoint 10.0.0.150` sets.
+
 ## Tailscale
 
 The extension keeps its state in `/var/lib/tailscale` on the node's disk and
@@ -174,7 +205,7 @@ logs in only when that state is missing (`TS_AUTH_ONCE`). The stored state
 (`tailscaled.state` and `profile-data/`) keeps the nodes' Tailscale names and
 addresses, so no auth key exists. AdGuard runs on homelab and binds to its LAN
 and Tailscale addresses; AdGuard's rewrite rules use the nodes'
-addresses (the Tailscale ones come from OpenBao; homelab3 has none yet), and homelab's node patch adds its Tailscale
+addresses (the Tailscale ones come from OpenBao; homelab3 and homelab4 have none yet), and homelab's node patch adds its Tailscale
 address to the certSANs.
 
 After a reinstall the state is gone: `talosctl -n <node> logs ext-tailscale`
@@ -197,7 +228,7 @@ Flux image automation (`flux-system-tuppr`) moves them to the newest patch of
 the current minor (Talos `~1.14` from `ghcr.io/siderolabs/talos`, Kubernetes
 `~1.36` from `ghcr.io/siderolabs/kubelet`) and pushes to main. tuppr then
 upgrades in its window (04:30-06:30 Europe/Berlin), one node at a time from
-another node, only while every node is Ready and both `postgres` instances are
+another node, only while every node (homelab4 too) is Ready and both `postgres` instances are
 ready (the primary's PDB blocks a drain until it can switch over). It keeps
 each node's Image Factory schematic, so the extensions come along. The kernel
 comes with Talos.
@@ -213,6 +244,7 @@ homelab3 cannot hold all of homelab's pods, so some stay Pending until
 - By hand, without tuppr:
 
 ```sh
+talosctl -n 10.0.0.153 upgrade --image factory.talos.dev/metal-installer/$ID:<version>
 talosctl -n 10.0.0.152 upgrade --image factory.talos.dev/metal-installer/$ID:<version>
 talosctl -n 10.0.0.151 upgrade --image factory.talos.dev/metal-installer/$ID:<version>
 talosctl -n 10.0.0.150 upgrade --image factory.talos.dev/metal-installer/$ID:<version>

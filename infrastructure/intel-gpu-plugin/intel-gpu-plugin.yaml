@@ -80,3 +80,6 @@ spec:
           type: DirectoryOrCreate
       nodeSelector:
         kubernetes.io/arch: amd64
+      # Every node with an Intel GPU, a tainted one included (homelab4).
+      tolerations:
+      - operator: Exists

@@ -610,7 +610,7 @@
       },
       "description": "Per node: the Talos release (OS), Kubernetes and kernel version, whether it is Ready, time since boot, and CPU, memory and /var used now. `t -n <IP> version` shows the same.",
       "gridPos": {
-        "h": 4,
+        "h": 5,
         "w": 24,
         "x": 0,
         "y": 4
@@ -938,7 +938,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 9
       },
       "panels": []
     },
@@ -952,10 +952,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 8,
         "x": 0,
-        "y": 9
+        "y": 10
       },
       "targets": [
         {
@@ -1021,6 +1021,28 @@
           "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"cpu\"} * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_status_phase{phase=~\"Running|Pending\"}) == 1)) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\",node=\"homelab3\"})",
           "legendFormat": "homelab3 reserved",
           "refId": "F",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - sum by (nodename) (rate(node_cpu_seconds_total{mode=~\"idle|iowait\",job=\"node-exporter\"}[5m]) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=\"homelab4\"})) / count by (nodename) (max by (nodename, cpu) (node_cpu_seconds_total{mode=\"idle\",job=\"node-exporter\"} * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=\"homelab4\"})))",
+          "legendFormat": "homelab4 used",
+          "refId": "G",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"cpu\"} * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_status_phase{phase=~\"Running|Pending\"}) == 1)) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\",node=\"homelab4\"})",
+          "legendFormat": "homelab4 reserved",
+          "refId": "H",
           "range": false,
           "instant": true
         }
@@ -1090,10 +1112,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 8,
         "x": 8,
-        "y": 9
+        "y": 10
       },
       "targets": [
         {
@@ -1159,6 +1181,28 @@
           "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"memory\"} * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_status_phase{phase=~\"Running|Pending\"}) == 1)) / sum by (node) (kube_node_status_allocatable{resource=\"memory\",node=\"homelab3\"})",
           "legendFormat": "homelab3 reserved",
           "refId": "F",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (nodename) (1 - (node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=\"homelab4\"}))",
+          "legendFormat": "homelab4 used",
+          "refId": "G",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"memory\"} * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_status_phase{phase=~\"Running|Pending\"}) == 1)) / sum by (node) (kube_node_status_allocatable{resource=\"memory\",node=\"homelab4\"})",
+          "legendFormat": "homelab4 reserved",
+          "refId": "H",
           "range": false,
           "instant": true
         }
@@ -1228,10 +1272,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 8,
         "x": 16,
-        "y": 9
+        "y": 10
       },
       "targets": [
         {
@@ -1264,6 +1308,17 @@
           "expr": "max by (nodename) (1 - (node_filesystem_avail_bytes{mountpoint=\"/var\",job=\"node-exporter\"} / node_filesystem_size_bytes{mountpoint=\"/var\",job=\"node-exporter\"}) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=\"homelab3\"}))",
           "legendFormat": "homelab3",
           "refId": "C",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (nodename) (1 - (node_filesystem_avail_bytes{mountpoint=\"/var\",job=\"node-exporter\"} / node_filesystem_size_bytes{mountpoint=\"/var\",job=\"node-exporter\"}) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{nodename=\"homelab4\"}))",
+          "legendFormat": "homelab4",
+          "refId": "D",
           "range": false,
           "instant": true
         }
@@ -1328,7 +1383,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 15
+        "y": 18
       },
       "panels": []
     },
@@ -1345,7 +1400,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 16
+        "y": 19
       },
       "targets": [
         {
@@ -1431,6 +1486,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "homelab4"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c98500"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1463,7 +1533,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 16
+        "y": 19
       },
       "targets": [
         {
@@ -1549,6 +1619,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "homelab4"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c98500"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1581,7 +1666,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 16
+        "y": 19
       },
       "targets": [
         {
@@ -1726,6 +1811,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "homelab4 CPU"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c98500"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1758,7 +1858,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 24
+        "y": 27
       },
       "targets": [
         {
@@ -1931,6 +2031,46 @@
           },
           {
             "matcher": {
+              "id": "byName",
+              "options": "homelab4 in"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c98500"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "homelab4 out"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c98500"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
               "id": "byRegexp",
               "options": ".* out"
             },
@@ -1972,7 +2112,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 24
+        "y": 27
       },
       "targets": [
         {
@@ -2056,6 +2196,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "homelab4"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c98500"
+                }
+              }
+            ]
           }
         ]
       },
@@ -2084,7 +2239,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 32
+        "y": 35
       },
       "panels": []
     },
@@ -2101,7 +2256,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 33
+        "y": 36
       },
       "targets": [
         {
@@ -2184,7 +2339,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 33
+        "y": 36
       },
       "targets": [
         {
@@ -2263,7 +2418,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 33
+        "y": 36
       },
       "targets": [
         {
@@ -2336,7 +2491,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 33
+        "y": 36
       },
       "targets": [
         {
@@ -2412,7 +2567,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 37
+        "y": 40
       },
       "targets": [
         {
@@ -2593,7 +2748,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 37
+        "y": 40
       },
       "targets": [
         {
@@ -2707,7 +2862,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 37
+        "y": 40
       },
       "targets": [
         {
@@ -2777,7 +2932,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 45
+        "y": 48
       },
       "targets": [
         {
@@ -2914,7 +3069,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 45
+        "y": 48
       },
       "targets": [
         {
@@ -3228,7 +3383,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 45
+        "y": 48
       },
       "targets": [
         {
@@ -3322,7 +3477,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 53
+        "y": 56
       },
       "targets": [
         {
@@ -3434,7 +3589,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 53
+        "y": 56
       },
       "targets": [
         {
@@ -3548,7 +3703,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 53
+        "y": 56
       },
       "targets": [
         {
@@ -3629,7 +3784,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 61
+        "y": 64
       },
       "panels": []
     },
@@ -3646,7 +3801,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 62
+        "y": 65
       },
       "targets": [
         {
@@ -3714,7 +3869,7 @@
         "h": 10,
         "w": 8,
         "x": 0,
-        "y": 69
+        "y": 72
       },
       "targets": [
         {
@@ -3785,7 +3940,7 @@
         "h": 10,
         "w": 8,
         "x": 8,
-        "y": 69
+        "y": 72
       },
       "targets": [
         {
@@ -3856,7 +4011,7 @@
         "h": 10,
         "w": 8,
         "x": 16,
-        "y": 69
+        "y": 72
       },
       "targets": [
         {
@@ -3935,7 +4090,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 79
+        "y": 82
       },
       "targets": [
         {
@@ -4005,7 +4160,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 79
+        "y": 82
       },
       "targets": [
         {
@@ -4071,7 +4226,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 88
+        "y": 91
       },
       "panels": []
     },
@@ -4088,7 +4243,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 89
+        "y": 92
       },
       "targets": [
         {
@@ -4170,7 +4325,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 89
+        "y": 92
       },
       "targets": [
         {
@@ -4239,7 +4394,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 89
+        "y": 92
       },
       "targets": [
         {
@@ -4309,7 +4464,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 97
+        "y": 100
       },
       "targets": [
         {

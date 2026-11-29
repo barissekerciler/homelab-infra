@@ -2,7 +2,7 @@ machine:
   features:
     # tuppr (infrastructure/tuppr) upgrades Talos and Kubernetes over the Talos
     # API from pods in system-upgrade; only that namespace gets the role. Talos
-    # allows this on control plane nodes only, which all three are.
+    # allows this on control plane nodes only; this patch is theirs.
     kubernetesTalosAPIAccess:
       enabled: true
       allowedRoles:

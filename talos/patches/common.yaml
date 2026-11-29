@@ -27,7 +27,8 @@ config:
   imageGCHighThresholdPercent: 80
   imageGCLowThresholdPercent: 70
   # etcd, containerd, the kubelet and the Talos services run outside the pods
-  # and use about 1.5 GiB on every node (all are control planes). Reserved,
+  # and use about 1.5 GiB on every control plane (homelab4, the worker,
+  # lowers this in its node patch: it runs no etcd). Reserved,
   # so the scheduler cannot fill homelab2 (8 GB) until Talos' OOM controller
   # kills its kube-apiserver.
   systemReserved:

@@ -170,7 +170,7 @@ user_rules:
   - "speedport.ip^$client='local',dnstype=A,dnsrewrite=NOERROR;A;10.0.0.1"
 
   # Cluster ingresses: Traefik answers every home.bariss.dev name on every
-  # node, so one wildcard per client group covers them all and no host name
+  # control plane, so one wildcard per client group covers them all and no host name
   # is listed here. homelab3 has no Tailscale address yet, so Tailscale
   # clients get homelab and homelab2 only. A name without a route gets
   # Traefik's 404. The Pi's names (Caddy) are left out with denyallow and

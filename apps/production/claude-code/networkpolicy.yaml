@@ -29,6 +29,8 @@ spec:
             cidr: 10.0.0.151/32 # homelab2
         - ipBlock:
             cidr: 10.0.0.152/32 # homelab3
+        - ipBlock:
+            cidr: 10.0.0.153/32 # homelab4
     - to:
         - ipBlock:
             cidr: 10.0.0.224/32

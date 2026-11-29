@@ -6,15 +6,23 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **Three control planes that also run workloads.** `homelab`, `homelab2` and
   `homelab3` each run etcd and the API server, so the cluster keeps working
   when any one of them is down. None carries the control-plane taint: three
-  small machines cannot spare one for the control plane alone.
+  small machines cannot spare one for the control plane alone. `homelab4` is
+  a worker, so etcd stays at three members.
 - **No VIP for the API.** The cluster endpoint is homelab's address
   (`https://10.0.0.150:6443`). The nodes reach the API through KubePrism and
   pods through the `kubernetes` Service, and both spread over all three API
   servers; only kubectl, talosctl and a joining node use homelab's address.
   With homelab down, point them at another node.
 - **The scheduler places every pod; requests come from measured use.** No
-  workload names, prefers or avoids a node (AdGuard's LAN address is the one
-  exception), and no node is tainted. The scheduler places pods by their
+  workload in this repository names, prefers or avoids a node (AdGuard's LAN
+  address is the one exception), and no control plane is tainted. `homelab4`
+  is the one tainted node: the tenant reserves it for one of its workloads
+  with a NoSchedule taint (`dedicated`) and a label in its node patch, and
+  only that workload tolerates the taint and selects the label. The
+  DaemonSets a node needs tolerate it too (Cilium, node-exporter,
+  democratic-csi's node plugins, the Intel GPU plugin); Traefik does not. Its
+  4 GB are therefore no room for anything else, and the numbers below count
+  the control planes only. The scheduler places pods by their
   requests, so each request is what the container typically uses: memory at
   the median over 14 days plus 10 %, CPU at the 90th percentile plus 10 %
   (Prometheus). A container that spikes (its 95th percentile at least three
@@ -22,7 +30,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   do not coincide, so the room the requests leave on every node absorbs them;
   limits sit well above the observed peaks. The API servers' requests follow
   the same rule (`talos/patches`). The requests add up to about two thirds of
-  the cluster's memory; with homelab down the two smaller nodes cannot hold
+  the control planes' memory; with homelab down the two smaller ones cannot hold
   all of them, and PriorityClasses decide what waits
   (`infrastructure/priority-classes`): data, sign-in, public access, the
   camera and the Claude Code box (100000) evict others, the development
