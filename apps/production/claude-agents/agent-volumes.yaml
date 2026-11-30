@@ -169,7 +169,7 @@ metadata:
     pv.kubernetes.io/provisioned-by: org.democratic-csi.iscsi
 spec:
   capacity:
-    storage: 150Gi
+    storage: 200Gi
   accessModes:
   - ReadWriteOnce
   volumeMode: Filesystem
@@ -211,7 +211,7 @@ spec:
   volumeName: pvc-44da7ab8-2ed3-4202-99f9-30bcaa9e167b
   resources:
     requests:
-      storage: 150Gi
+      storage: 200Gi
 ---
 apiVersion: v1
 kind: PersistentVolume
