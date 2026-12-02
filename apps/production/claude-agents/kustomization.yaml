@@ -9,7 +9,6 @@ resources:
   - limits.yaml
   - browser-pv.yaml
   - browser-pvc.yaml
-  - agent-volumes.yaml
   - browser-configmap.yaml
   - browser-deployment.yaml
   - browser-service.yaml

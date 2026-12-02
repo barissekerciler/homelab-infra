@@ -217,8 +217,7 @@ its key expiry.
 ## Rebuilding the cluster
 
 Every PV lives on TrueNAS and is pinned in Git, so a rebuilt cluster binds the
-same volumes; the claude-agents volumes that the Claude Code box makes with
-kubectl are pinned in `apps/production/claude-agents/agent-volumes.yaml`.
+same volumes.
 
 ## Upgrades
 
