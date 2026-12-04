@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wireguard
-          image: lscr.io/linuxserver/wireguard:latest@sha256:30fcd4e2d5793935e3e3d913e3e874ecee27bc2bf01b2cb824a5cb01e02a1043 # {"$imagepolicy": "flux-system:wireguard"}
+          image: lscr.io/linuxserver/wireguard:latest@sha256:46c207bbe7dfaec357eba677f9a636df0f0619a692323a88ba077f803328235c # {"$imagepolicy": "flux-system:wireguard"}
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
