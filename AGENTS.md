@@ -39,6 +39,8 @@ of them.
   (`infrastructure/tuppr`) upgrades Talos and Kubernetes patch releases at
   night; Flux image automation bumps its target versions.
 - `truenas/`: apps on the TrueNAS host (node-exporter, SeaweedFS), installed by hand
+- `vps/`: the VPS in Switzerland that Dispatcharr reaches the internet through
+  (WireGuard, nftables), set up by hand
 - `scripts/`: validation helpers
 - `tests/`: pytest checks for the manifests
 - `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
@@ -84,7 +86,8 @@ of them.
   `tailscale0` (`talos/README.md`)
 - `traefik` (ingress, TLS), `cert-manager`, `cloudflared` (tunnel for public hosts)
 - `gluetun` (`apps/production/gluetun`): VPN proxy for the clients its
-  NetworkPolicy admits
+  NetworkPolicy admits; also a sidecar in both Dispatcharr pods, whose
+  traffic leaves through WireGuard to the VPS (`vps/README.md`)
 - `democratic-csi`: TrueNAS iSCSI and NFS storage
 - `external-secrets` + `openbao` (`apps/production/openbao`): every Secret except
   the bootstrap ones

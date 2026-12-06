@@ -31,6 +31,7 @@ flowchart TB
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
   offsite[("Hetzner Storage Box<br/>encrypted copies")]
   pi["Raspberry Pi<br/>Home Assistant, MQTT"]
+  vps["VPS in Switzerland<br/>WireGuard exit"]
   lan(["LAN and Tailscale"])
   internet(["Internet"])
   pages["Cloudflare Pages<br/>blog.bariss.dev"]
@@ -53,6 +54,7 @@ flowchart TB
   internet --> pages
   pages -- "Umami tracker,<br/>Cloudflare tunnel" --> nodes
   nodes -- "Grafana alerts" --> telegram
+  nodes -- "Dispatcharr, WireGuard" --> vps --> internet
 ```
 
 | Host | Role |
@@ -63,6 +65,7 @@ flowchart TB
 | `homelab4` | Talos worker the tenant reserves for one of its workloads: its taint keeps every other pod away (Pentium Silver J5005, 4 GB) |
 | TrueNAS | iSCSI and NFS storage for the cluster (democratic-csi), SeaweedFS as the S3 staging area for database backups, nightly encrypted sync to a Hetzner Storage Box |
 | Raspberry Pi | AdGuard Home, Home Assistant, Mosquitto (MQTT for Frigate), Vaultwarden behind Caddy (Docker Compose, managed separately) |
+| VPS in Switzerland | WireGuard exit for Dispatcharr's internet traffic, set up by hand ([vps/README.md](../vps/README.md)) |
 
 - **Flux** applies `clusters/homelab/` in dependency order: chart sources,
   cert-manager and External Secrets, the infrastructure, then the apps
@@ -232,6 +235,10 @@ the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
 namespaces have egress policies that keep them away from private data
 ([claude-code](../apps/production/claude-code/README.md)).
+
+Dispatcharr's two pods reach the internet through WireGuard to a VPS in
+Switzerland: each has a gluetun sidecar that blocks whatever would go around
+the tunnel ([vps/README.md](../vps/README.md)).
 
 Cilium always admits traffic from a pod's own node, so a process on the node
 or a host-network pod reaches any pod on that node past its NetworkPolicy

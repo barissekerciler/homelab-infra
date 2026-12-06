@@ -96,6 +96,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   `*.home.bariss.dev` name. Everything else is reachable on the LAN and over
   Tailscale only, and the admin UIs ask for a sign-in on top
   ([Network](gitops.md#network)).
+- **Dispatcharr leaves through a VPS, by a sidecar in each pod.** Its
+  internet traffic goes out from a VPS in Switzerland over WireGuard. gluetun
+  runs as a sidecar in both pods instead of the shared proxy: a proxy carries
+  only what honours it (ffmpeg, Streamlink and Python each read their own
+  settings), while the sidecar's firewall blocks whatever would go around the
+  tunnel. The cost is a privileged container and a WireGuard peer per pod,
+  and no streams while the VPS is down ([vps/README.md](../vps/README.md)).
 - **Umami's tracker is public, on a host of its own.** The blog runs on
   Cloudflare Pages, outside the cluster. A Pages Function serves Umami's
   script and collect endpoint from the blog's own host and forwards them to

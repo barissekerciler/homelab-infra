@@ -4,6 +4,7 @@ resources:
   - pv.yaml
   - dispatcharr-secret.yaml
   - dispatcharr-db-secret.yaml
+  - dispatcharr-vpn-secret.yaml
   - pvc.yaml
   - deployment.yaml
   - stream-settings-job.yaml

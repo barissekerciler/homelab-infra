@@ -18,6 +18,7 @@ Runbooks sit next to what they describe:
 | [OpenBao](../apps/production/openbao/README.md) | Adding secrets, keys kept outside the cluster, bootstrap, snapshots, restore |
 | [SeaweedFS](../truenas/apps/seaweedfs/README.md) | The S3 staging area for backups on TrueNAS: buckets, keys, install, offsite copy |
 | [node-exporter](../truenas/apps/node-exporter/README.md) | The NAS's metrics for Prometheus |
+| [WireGuard exit VPS](../vps/README.md) | The VPS Dispatcharr reaches the internet through: firewall, peers, keys, set-up |
 | [Umami](../apps/production/umami/README.md) | Web analytics: the dashboard, the tracker on the blog, first sign-in, secrets |
 | [Frigate](../apps/production/frigate/README.md) | The camera, offsite recordings, restore after losing the house |
 | [Claude Code box](../apps/production/claude-code/README.md) | The 24/7 Claude Code box: image, rights, sign-in |
