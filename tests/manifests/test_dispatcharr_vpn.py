@@ -1,0 +1,70 @@
+"""Both Dispatcharr pods reach the internet only through WireGuard to the VPS."""
+
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / "apps/production/media/dispatcharr/deployment.yaml"
+TALOS_COMMON = ROOT / "talos/patches/common.yaml"
+PEERS = {
+    "dispatcharr": ("WEB_PRIVATE_KEY", "10.13.13.2/32"),
+    "dispatcharr-celery": ("CELERY_PRIVATE_KEY", "10.13.13.3/32"),
+}
+
+
+def pods():
+    return {
+        row["metadata"]["name"]: row["spec"]["template"]["spec"]
+        for row in yaml.safe_load_all(MANIFEST.read_text(encoding="utf-8"))
+        if row and row["kind"] == "Deployment" and row["metadata"]["name"] in PEERS
+    }
+
+
+def env(container):
+    return {item["name"]: item.get("value", item.get("valueFrom")) for item in container["env"]}
+
+
+def cluster_ranges():
+    for row in yaml.safe_load_all(TALOS_COMMON.read_text(encoding="utf-8")):
+        if row and row.get("kind") == "KubeNetworkConfig":
+            return row["podSubnets"] + row["serviceSubnets"]
+    raise AssertionError("no KubeNetworkConfig in talos/patches/common.yaml")
+
+
+def test_gluetun_is_a_native_sidecar_that_starts_first():
+    for name, pod in pods().items():
+        first = pod["initContainers"][0]
+        assert first["name"] == "gluetun", name
+        assert first["restartPolicy"] == "Always", name
+        # The app starts only once the tunnel answers gluetun's health check.
+        assert first["startupProbe"]["exec"]["command"] == ["/gluetun-entrypoint", "healthcheck"], name
+
+
+def test_each_pod_is_its_own_peer():
+    for name, pod in pods().items():
+        values = env(pod["initContainers"][0])
+        key, address = PEERS[name]
+        assert values["VPN_SERVICE_PROVIDER"] == "custom", name
+        assert values["VPN_TYPE"] == "wireguard", name
+        assert values["WIREGUARD_PRIVATE_KEY"] == {"secretKeyRef": {"name": "dispatcharr-vpn", "key": key}}, name
+        assert values["WIREGUARD_ADDRESSES"] == address, name
+        for secret_key, item in (("ENDPOINT_IP", "WIREGUARD_ENDPOINT_IP"),
+                                 ("SERVER_PUBLIC_KEY", "WIREGUARD_PUBLIC_KEY")):
+            assert values[item] == {"secretKeyRef": {"name": "dispatcharr-vpn", "key": secret_key}}, name
+
+
+def test_only_cluster_ranges_bypass_the_tunnel():
+    for name, pod in pods().items():
+        values = env(pod["initContainers"][0])
+        assert values["FIREWALL_OUTBOUND_SUBNETS"].split(",") == cluster_ranges(), name
+        # Cluster DNS: PostgreSQL, Redis and the Services resolve.
+        assert values["DNS_KEEP_NAMESERVER"] == "on", name
+
+
+def test_only_the_web_port_accepts_connections():
+    web = pods()["dispatcharr"]
+    port = next(p["containerPort"] for c in web["containers"] for p in c["ports"] if p["name"] == "http")
+    assert env(web["initContainers"][0])["FIREWALL_INPUT_PORTS"] == str(port)
+    assert "FIREWALL_INPUT_PORTS" not in env(pods()["dispatcharr-celery"]["initContainers"][0])
