@@ -24,7 +24,7 @@ Cloudflare tunnel, and the rest is reachable on the LAN and over Tailscale only.
 | --- | --- |
 | OS and upgrades | Talos Linux, [tuppr](https://github.com/home-operations/tuppr) for Talos/Kubernetes patch upgrades, descheduler to refill a node that returns empty |
 | GitOps | Flux (kustomize, helm, image automation), checks on Jenkins |
-| Networking | Cilium (CNI, NetworkPolicies, no kube-proxy, WireGuard between the nodes), Traefik, cert-manager, cloudflared, AdGuard Home, gluetun (VPN proxy) |
+| Networking | Cilium (CNI, NetworkPolicies, no kube-proxy, WireGuard between the nodes), Traefik, cert-manager, cloudflared, AdGuard Home, gluetun (VPN proxy, Dispatcharr's WireGuard exit through a VPS) |
 | Storage | democratic-csi (TrueNAS iSCSI/NFS) with pinned volumes, SeaweedFS (S3 for backups, a TrueNAS app) |
 | Secrets | OpenBao + External Secrets Operator; SOPS/age only for the storage driver bootstrap |
 | Databases | CloudNativePG: a backed-up main cluster and an expendable "pantry" cluster |
@@ -41,6 +41,7 @@ apps/               applications (base/, production/, dev/)
 tenants/            Flux tenants that pull private repositories
 talos/              Talos machine config patches and runbook
 truenas/            apps on the NAS host
+vps/                the VPS Dispatcharr reaches the internet through
 scripts/, tests/    validation and pytest checks for the manifests
 docs/               how the pieces fit together
 ```
