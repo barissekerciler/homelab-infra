@@ -103,6 +103,9 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   settings), while the sidecar's firewall blocks whatever would go around the
   tunnel. The cost is a privileged container and a WireGuard peer per pod,
   and no streams while the VPS is down ([vps/README.md](../vps/README.md)).
+  The same VPS is the tailnet's exit node, but Dispatcharr does not use it:
+  Tailscale runs on the nodes, where an exit node would carry every pod's
+  traffic, and it has no kill switch.
 - **Umami's tracker is public, on a host of its own.** The blog runs on
   Cloudflare Pages, outside the cluster. A Pages Function serves Umami's
   script and collect endpoint from the blog's own host and forwards them to
