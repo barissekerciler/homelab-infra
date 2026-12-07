@@ -1,6 +1,10 @@
-// Every update of the installed packages, not only the security ones.
+// Every update of the installed packages, not only the security ones,
+// Tailscale's from its own repository included.
 Unattended-Upgrade::Allowed-Origins {
         "${distro_id}:${distro_codename}-updates";
+};
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Tailscale";
 };
 // A changed config file of a package keeps the local copy (nftables.conf)
 // instead of holding the package back.

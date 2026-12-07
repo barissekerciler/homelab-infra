@@ -31,7 +31,7 @@ flowchart TB
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
   offsite[("Hetzner Storage Box<br/>encrypted copies")]
   pi["Raspberry Pi<br/>Home Assistant, MQTT"]
-  vps["VPS in Switzerland<br/>WireGuard exit"]
+  vps["VPS in Switzerland<br/>WireGuard exit, tailnet exit node"]
   lan(["LAN and Tailscale"])
   internet(["Internet"])
   pages["Cloudflare Pages<br/>blog.bariss.dev"]
@@ -55,6 +55,7 @@ flowchart TB
   pages -- "Umami tracker,<br/>Cloudflare tunnel" --> nodes
   nodes -- "Grafana alerts" --> telegram
   nodes -- "Dispatcharr, WireGuard" --> vps --> internet
+  lan -- "Tailscale exit node" --> vps
 ```
 
 | Host | Role |
@@ -65,7 +66,7 @@ flowchart TB
 | `homelab4` | Talos worker the tenant reserves for one of its workloads: its taint keeps every other pod away (Pentium Silver J5005, 4 GB) |
 | TrueNAS | iSCSI and NFS storage for the cluster (democratic-csi), SeaweedFS as the S3 staging area for database backups, nightly encrypted sync to a Hetzner Storage Box |
 | Raspberry Pi | AdGuard Home, Home Assistant, Mosquitto (MQTT for Frigate), Vaultwarden behind Caddy (Docker Compose, managed separately) |
-| VPS in Switzerland | WireGuard exit for Dispatcharr's internet traffic, set up by hand ([vps/README.md](../vps/README.md)) |
+| VPS in Switzerland | WireGuard exit for Dispatcharr's internet traffic and the tailnet's exit node, set up by hand ([vps/README.md](../vps/README.md)) |
 
 - **Flux** applies `clusters/homelab/` in dependency order: chart sources,
   cert-manager and External Secrets, the infrastructure, then the apps
@@ -238,7 +239,10 @@ namespaces have egress policies that keep them away from private data
 
 Dispatcharr's two pods reach the internet through WireGuard to a VPS in
 Switzerland: each has a gluetun sidecar that blocks whatever would go around
-the tunnel ([vps/README.md](../vps/README.md)).
+the tunnel ([vps/README.md](../vps/README.md)). The same VPS is the
+tailnet's exit node; the tailnet policy makes tagged machines (the VPS, the
+nodes, the Pi, TrueNAS) destinations only, so none of them opens a
+connection to another machine over Tailscale.
 
 Cilium always admits traffic from a pod's own node, so a process on the node
 or a host-network pod reaches any pod on that node past its NetworkPolicy
