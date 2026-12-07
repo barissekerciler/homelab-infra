@@ -41,7 +41,7 @@ apps/               applications (base/, production/, dev/)
 tenants/            Flux tenants that pull private repositories
 talos/              Talos machine config patches and runbook
 truenas/            apps on the NAS host
-vps/                the VPS Dispatcharr reaches the internet through
+vps/                the VPS Dispatcharr reaches the internet through, the tailnet's exit node
 scripts/, tests/    validation and pytest checks for the manifests
 docs/               how the pieces fit together
 ```

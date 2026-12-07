@@ -39,7 +39,8 @@ of them.
   (`infrastructure/tuppr`) upgrades Talos and Kubernetes patch releases at
   night; Flux image automation bumps its target versions.
 - `truenas/`: apps on the TrueNAS host (node-exporter, SeaweedFS), installed by hand
-- `vps/`: the VPS in Switzerland that Dispatcharr reaches the internet through
+- `vps/`: the VPS in Switzerland that Dispatcharr reaches the internet through,
+  also the tailnet's exit node
   (WireGuard, nftables), set up by hand
 - `scripts/`: validation helpers
 - `tests/`: pytest checks for the manifests
