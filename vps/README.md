@@ -35,14 +35,21 @@ The policy's tests check both directions on every save.
 
 ## Host
 
-- SSH as `ubuntu` with keys only (the image's default), on the public address
-  and over Tailscale.
-- [`nftables.conf`](nftables.conf) is `/etc/nftables.conf`: SSH, WireGuard,
-  Tailscale, ICMP and DHCP in, everything from `tailscale0` (the tailnet
-  policy filters it); forwarded only from `wg0` and `tailscale0` to the
-  internet, masqueraded. tailscaled runs with `--netfilter-mode=off`, so this
-  file holds its rules too. The provider's firewall in front of the VPS admits
-  UDP 51820 and 41641 as well.
+- SSH only over Tailscale (`ssh ubuntu@swiss-vps`), as `ubuntu` with keys
+  only: [`10-hardening.conf`](10-hardening.conf) is in
+  `/etc/ssh/sshd_config.d/` (no root, nothing forwarded). If Tailscale is
+  down, the provider's web console is the way in.
+- [`nftables.conf`](nftables.conf) is `/etc/nftables.conf`: WireGuard,
+  Tailscale, ICMP and DHCP in, and everything from `tailscale0`, SSH included
+  (the tailnet policy filters it); forwarded only from `wg0` and `tailscale0`
+  to the internet, masqueraded. tailscaled runs with `--netfilter-mode=off`,
+  so this file holds its rules too. The provider's firewall in front of the
+  VPS admits only UDP 51820, UDP 41641 and ICMP; its SSH rule is kept,
+  deactivated, for when Tailscale is down. Neither WireGuard nor
+  Tailscale answers a packet without a valid key, so the public address
+  answers nothing but ping.
+- The image's daemons the VPS has no use for are masked: snapd,
+  ModemManager, multipathd, iSCSI, udisks2 and the VMware tools.
 - [`52unattended-upgrades-local`](52unattended-upgrades-local) is in
   `/etc/apt/apt.conf.d/`: unattended-upgrades installs every update of the
   installed packages, security, `-updates` and Tailscale's repository, at
@@ -52,13 +59,20 @@ The policy's tests check both directions on every save.
 
 ## Set up
 
+The image comes with SSH open on the public address; the firewall that
+closes it goes in last, once SSH over Tailscale works.
+
 ```sh
 sudo apt-get install wireguard-tools
-sudo install -m 755 nftables.conf /etc/nftables.conf
-sudo systemctl enable --now nftables
 printf '%s\n' 'net.ipv4.ip_forward = 1' 'net.ipv6.conf.all.forwarding = 1' \
   | sudo tee /etc/sysctl.d/90-forwarding.conf
 sudo sysctl --system
+sudo install -m 644 10-hardening.conf /etc/ssh/sshd_config.d/
+sudo systemctl reload ssh
+sudo systemctl mask --now snapd.service snapd.socket snapd.seeded.service \
+  snapd.apparmor.service ModemManager.service multipathd.service \
+  multipathd.socket open-iscsi.service iscsid.service iscsid.socket \
+  udisks2.service open-vm-tools.service vgauth.service
 sudo install -m 644 52unattended-upgrades-local /etc/apt/apt.conf.d/
 sudo systemctl edit apt-daily.timer          # OnCalendar 01:30
 sudo systemctl edit apt-daily-upgrade.timer  # OnCalendar 02:00
@@ -110,6 +124,14 @@ sudo apt-get install tailscale
 sudo tailscale up --advertise-tags=tag:vps --advertise-exit-node \
   --netfilter-mode=off --accept-dns=false --hostname=swiss-vps
 sudo tailscale set --auto-update=false  # apt updates it at 02:00
+```
+
+Once `ssh ubuntu@swiss-vps` works from a family device, the firewall goes
+in, then the provider's SSH rule is deactivated:
+
+```sh
+sudo install -m 755 nftables.conf /etc/nftables.conf
+sudo systemctl enable --now nftables
 ```
 
 ## Check
