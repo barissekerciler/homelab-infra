@@ -29,8 +29,12 @@ waits for the tunnel before Dispatcharr starts.
 - [`nftables.conf`](nftables.conf) is `/etc/nftables.conf`: SSH, WireGuard,
   ICMP and DHCP in; forwarded only from `wg0` to the internet, masqueraded.
   The provider's firewall in front of the VPS admits UDP 51820 as well.
-- unattended-upgrades installs the security updates and reboots at 04:30
-  (the VPS's UTC) when one needs it; `wg0` and nftables start at boot.
+- [`52unattended-upgrades-local`](52unattended-upgrades-local) is in
+  `/etc/apt/apt.conf.d/`: unattended-upgrades installs every update of the
+  installed packages, security and `-updates`, at 02:00 UTC and reboots right
+  after when one needs it. The package lists refresh at 01:30 UTC (drop-ins
+  for `apt-daily.timer` and `apt-daily-upgrade.timer`). `wg0` and nftables
+  start at boot.
 
 ## Set up
 
@@ -40,9 +44,18 @@ sudo install -m 755 nftables.conf /etc/nftables.conf
 sudo systemctl enable --now nftables
 echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/90-wireguard.conf
 sudo sysctl --system
-printf '%s\n' 'Unattended-Upgrade::Automatic-Reboot "true";' \
-  'Unattended-Upgrade::Automatic-Reboot-Time "04:30";' \
-  | sudo tee /etc/apt/apt.conf.d/52unattended-upgrades-local
+sudo install -m 644 52unattended-upgrades-local /etc/apt/apt.conf.d/
+sudo systemctl edit apt-daily.timer          # OnCalendar 01:30
+sudo systemctl edit apt-daily-upgrade.timer  # OnCalendar 02:00
+```
+
+Each timer's drop-in, with its own time:
+
+```ini
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 02:00 UTC
+RandomizedDelaySec=0
 ```
 
 `/etc/wireguard/wg0.conf`, mode 600, with keys from `wg genkey` and
@@ -77,6 +90,7 @@ the Secret changes (ESO reads it every 10 minutes).
 
 ```sh
 sudo wg show wg0          # on the VPS: a recent handshake for both peers
+systemctl list-timers 'apt-daily*'  # next runs at 01:30 and 02:00 UTC
 kubectl -n media exec deploy/dispatcharr -c dispatcharr -- curl -s https://ipinfo.io/country
 kubectl -n media exec deploy/dispatcharr-celery -c dispatcharr-celery -- curl -s https://ipinfo.io/country
 ```
