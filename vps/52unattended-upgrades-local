@@ -1,0 +1,13 @@
+// Every update of the installed packages, not only the security ones.
+Unattended-Upgrade::Allowed-Origins {
+        "${distro_id}:${distro_codename}-updates";
+};
+// A changed config file of a package keeps the local copy (nftables.conf)
+// instead of holding the package back.
+Dpkg::Options {
+        "--force-confdef";
+        "--force-confold";
+};
+// Reboot right after the 02:00 run when an update needs it.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "now";
