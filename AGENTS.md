@@ -41,7 +41,7 @@ of them.
 - `truenas/`: apps on the TrueNAS host (node-exporter, SeaweedFS), installed by hand
 - `vps/`: the VPS in Switzerland that Dispatcharr reaches the internet through,
   also the tailnet's exit node
-  (WireGuard, nftables), set up by hand
+  (WireGuard, tinyproxy with BBR, nftables), set up by hand
 - `scripts/`: validation helpers
 - `tests/`: pytest checks for the manifests
 - `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
