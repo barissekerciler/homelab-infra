@@ -74,6 +74,20 @@ def test_app_connections_end_at_the_vps_proxy():
         assert set(cluster_ranges()) <= bypass, name
 
 
+def test_uwsgi_login_shell_reads_the_same_proxy():
+    # uWSGI, and the ffmpeg it starts, run under `su -`, which drops the container's env.
+    pod = pods()["dispatcharr"]
+    web = next(c for c in pod["containers"] if c["name"] == "dispatcharr")
+    mount = next(m for m in web["volumeMounts"] if m["mountPath"].startswith("/etc/profile.d/"))
+    volume = next(v for v in pod["volumes"] if v["name"] == mount["name"])
+    assert volume["configMap"]["name"] == "dispatcharr-proxy-env"
+    profile = (MANIFEST.parent / mount["subPath"]).read_text(encoding="utf-8")
+    exported = dict(line.removeprefix("export ").split("=", 1)
+                    for line in profile.splitlines() if line.startswith("export "))
+    values = env(web)
+    assert exported == {name: values[name] for name in ("http_proxy", "https_proxy", "no_proxy")}
+
+
 def test_only_the_web_port_accepts_connections():
     web = pods()["dispatcharr"]
     port = next(p["containerPort"] for c in web["containers"] for p in c["ports"] if p["name"] == "http")

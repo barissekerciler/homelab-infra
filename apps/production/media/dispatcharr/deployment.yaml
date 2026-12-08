@@ -201,6 +201,10 @@ spec:
               mountPath: /data/jwt
               subPath: jwt
               readOnly: true
+            - name: proxy-env
+              mountPath: /etc/profile.d/http-proxy.sh
+              subPath: http-proxy.sh
+              readOnly: true
           resources:
             requests:
               cpu: 25m
@@ -220,6 +224,9 @@ spec:
             items:
               - key: DJANGO_SECRET_KEY
                 path: jwt
+        - name: proxy-env
+          configMap:
+            name: dispatcharr-proxy-env
 ---
 apiVersion: apps/v1
 kind: Deployment

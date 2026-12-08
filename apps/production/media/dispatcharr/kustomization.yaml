@@ -16,3 +16,6 @@ configMapGenerator:
   - name: dispatcharr-stream-policy
     files:
       - configure-stream-policy.py
+  - name: dispatcharr-proxy-env
+    files:
+      - http-proxy.sh
