@@ -184,6 +184,14 @@ spec:
               value: "6379"
             - name: REDIS_DB
               value: "2"
+            # TCP ends at the VPS's tinyproxy, which sends on with BBR over
+            # the tunnel (vps/README.md); ffmpeg reads the lowercase names.
+            - name: http_proxy
+              value: "http://10.13.13.1:8888"
+            - name: https_proxy
+              value: "http://10.13.13.1:8888"
+            - name: no_proxy
+              value: "localhost,127.0.0.1,dispatcharr,.svc,.cluster.local,10.42.0.0/16,10.43.0.0/16"
           volumeMounts:
             - name: data
               mountPath: /data
@@ -381,6 +389,14 @@ spec:
               value: "6379"
             - name: REDIS_DB
               value: "2"
+            # TCP ends at the VPS's tinyproxy, which sends on with BBR over
+            # the tunnel (vps/README.md); ffmpeg reads the lowercase names.
+            - name: http_proxy
+              value: "http://10.13.13.1:8888"
+            - name: https_proxy
+              value: "http://10.13.13.1:8888"
+            - name: no_proxy
+              value: "localhost,127.0.0.1,dispatcharr,.svc,.cluster.local,10.42.0.0/16,10.43.0.0/16"
           volumeMounts:
             - name: data
               mountPath: /data

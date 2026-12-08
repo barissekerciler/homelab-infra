@@ -1,7 +1,8 @@
 # Exit VPS
 
 A VPS in Switzerland (Ubuntu 26.04, 1 vCPU, 2 GB) is Dispatcharr's way to the
-internet and the tailnet's exit node, and runs nothing else. Each Dispatcharr
+internet and the tailnet's exit node, and runs nothing else but Dispatcharr's
+HTTP proxy. Each Dispatcharr
 pod (web and celery) has a gluetun sidecar with a WireGuard peer of its own
 (`apps/production/media/dispatcharr/deployment.yaml`). gluetun sends
 everything except the pod and Service ranges through the tunnel and drops
@@ -19,9 +20,19 @@ its WireGuard public key (`SERVER_PUBLIC_KEY`) and the peers' private keys.
 The pods keep the cluster's resolver (`DNS_KEEP_NAMESERVER`): names resolve
 through CoreDNS and the nodes' resolvers, not through the tunnel.
 
+Dispatcharr's HTTP and HTTPS connections (`http_proxy` and `https_proxy` in
+both pods, which ffmpeg, Streamlink and Python read) end at tinyproxy on
+10.13.13.1:8888, inside the tunnel: the VPS fetches from the source and sends
+on to the pods with BBR. Between the VPS and home the tunnel loses about one
+packet in a hundred when a server sends in bursts. A stream server that runs
+cubic halves its rate at every loss, so a 25 Mbit/s 4K channel arrived at
+half speed, while BBR holds its rate through the same loss. What does not read
+the proxy settings still leaves through the tunnel, masqueraded.
+
 If the tunnel is down, gluetun keeps blocking: the pods turn NotReady and
 streams, M3U and EPG refreshes fail until it is back. A pod that starts then
-waits for the tunnel before Dispatcharr starts.
+waits for the tunnel before Dispatcharr starts. If tinyproxy is down, the
+same requests fail with the tunnel up.
 
 ## Tailnet
 
@@ -40,7 +51,8 @@ The policy's tests check both directions on every save.
   `/etc/ssh/sshd_config.d/` (no root, nothing forwarded). If Tailscale is
   down, the provider's web console is the way in.
 - [`nftables.conf`](nftables.conf) is `/etc/nftables.conf`: WireGuard,
-  Tailscale, ICMP and DHCP in, and everything from `tailscale0`, SSH included
+  Tailscale, ICMP and DHCP in, tinyproxy from the WireGuard peers, and
+  everything from `tailscale0`, SSH included
   (the tailnet policy filters it); forwarded only from `wg0` and `tailscale0`
   to the internet, masqueraded. tailscaled runs with `--netfilter-mode=off`,
   so this file holds its rules too. The provider's firewall in front of the
@@ -48,6 +60,13 @@ The policy's tests check both directions on every save.
   deactivated, for when Tailscale is down. Neither WireGuard nor
   Tailscale answers a packet without a valid key, so the public address
   answers nothing but ping.
+- [`tinyproxy.conf`](tinyproxy.conf) is `/etc/tinyproxy/tinyproxy.conf`:
+  tinyproxy listens only on 10.13.13.1:8888, admits only the WireGuard peers
+  and logs no request, since the URLs carry the IPTV provider's credentials.
+  [`tinyproxy-wg0.conf`](tinyproxy-wg0.conf), a drop-in in
+  `/etc/systemd/system/tinyproxy.service.d/`, starts and restarts it with
+  `wg0`, whose address it binds. `/etc/sysctl.d/90-bbr.conf` makes BBR the TCP
+  congestion control, with `tcp_bbr` in `/etc/modules-load.d/bbr.conf`.
 - The image's daemons the VPS has no use for are masked: snapd,
   ModemManager, multipathd, iSCSI, udisks2 and the VMware tools.
 - [`52unattended-upgrades-local`](52unattended-upgrades-local) is in
@@ -55,7 +74,8 @@ The policy's tests check both directions on every save.
   installed packages, security, `-updates` and Tailscale's repository, at
   02:00 UTC and reboots right after when one needs it. The package lists
   refresh at 01:30 UTC (drop-ins for `apt-daily.timer` and
-  `apt-daily-upgrade.timer`). `wg0`, tailscaled and nftables start at boot.
+  `apt-daily-upgrade.timer`). `wg0`, tinyproxy, tailscaled and nftables
+  start at boot.
 
 ## Set up
 
@@ -109,6 +129,16 @@ AllowedIPs = 10.13.13.3/32
 
 ```sh
 sudo systemctl enable --now wg-quick@wg0
+sudo apt-get install tinyproxy
+sudo install -m 644 tinyproxy.conf /etc/tinyproxy/tinyproxy.conf
+sudo install -D -m 644 tinyproxy-wg0.conf \
+  /etc/systemd/system/tinyproxy.service.d/wg0.conf
+printf '%s\n' 'net.ipv4.tcp_congestion_control = bbr' \
+  | sudo tee /etc/sysctl.d/90-bbr.conf
+echo tcp_bbr | sudo tee /etc/modules-load.d/bbr.conf
+sudo sysctl --system
+sudo systemctl daemon-reload
+sudo systemctl restart tinyproxy
 ```
 
 Put the four values in OpenBao's UI under `secret/media/dispatcharr-vpn`. The
@@ -139,6 +169,8 @@ sudo systemctl enable --now nftables
 ```sh
 sudo wg show wg0          # on the VPS: a recent handshake for both peers
 tailscale status          # on the VPS: running, the family's devices listed
+ss -ltn 'sport = 8888'    # on the VPS: tinyproxy on 10.13.13.1 only
+sysctl net.ipv4.tcp_congestion_control  # on the VPS: bbr
 systemctl list-timers 'apt-daily*'  # next runs at 01:30 and 02:00 UTC
 kubectl -n media exec deploy/dispatcharr -c dispatcharr -- curl -s https://ipinfo.io/country
 kubectl -n media exec deploy/dispatcharr-celery -c dispatcharr-celery -- curl -s https://ipinfo.io/country

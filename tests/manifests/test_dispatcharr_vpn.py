@@ -8,6 +8,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "apps/production/media/dispatcharr/deployment.yaml"
 TALOS_COMMON = ROOT / "talos/patches/common.yaml"
+VPS_PROXY = "http://10.13.13.1:8888"
 PEERS = {
     "dispatcharr": ("WEB_PRIVATE_KEY", "10.13.13.2/32"),
     "dispatcharr-celery": ("CELERY_PRIVATE_KEY", "10.13.13.3/32"),
@@ -61,6 +62,16 @@ def test_only_cluster_ranges_bypass_the_tunnel():
         assert values["FIREWALL_OUTBOUND_SUBNETS"].split(",") == cluster_ranges(), name
         # Cluster DNS: PostgreSQL, Redis and the Services resolve.
         assert values["DNS_KEEP_NAMESERVER"] == "on", name
+
+
+def test_app_connections_end_at_the_vps_proxy():
+    for name, pod in pods().items():
+        values = env(next(c for c in pod["containers"] if c["name"] == name))
+        assert values["http_proxy"] == values["https_proxy"] == VPS_PROXY, name
+        bypass = set(values["no_proxy"].split(","))
+        # Dispatcharr's own Services and the cluster ranges stay direct.
+        assert {"localhost", "127.0.0.1", "dispatcharr", ".svc", ".cluster.local"} <= bypass, name
+        assert set(cluster_ranges()) <= bypass, name
 
 
 def test_only_the_web_port_accepts_connections():

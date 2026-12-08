@@ -101,8 +101,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   runs as a sidecar in both pods instead of the shared proxy: a proxy carries
   only what honours it (ffmpeg, Streamlink and Python each read their own
   settings), while the sidecar's firewall blocks whatever would go around the
-  tunnel. The cost is a privileged container and a WireGuard peer per pod,
-  and no streams while the VPS is down ([vps/README.md](../vps/README.md)).
+  tunnel. Inside the tunnel, the pods' HTTP and HTTPS end at tinyproxy on
+  the VPS, which sends on with BBR: the tunnel loses about one packet in a
+  hundred of a burst between the VPS and home, which halves a cubic stream
+  server's rate and stalls 4K channels, while BBR keeps its rate. The cost is
+  a privileged container and a WireGuard peer per pod, a proxy daemon on the
+  VPS, and no streams while either is down
+  ([vps/README.md](../vps/README.md)).
   The same VPS is the tailnet's exit node, but Dispatcharr does not use it:
   Tailscale runs on the nodes, where an exit node would carry every pod's
   traffic, and it has no kill switch.
