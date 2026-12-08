@@ -1,4 +1,4 @@
-"""sonarr-stalled-requeue picks Sonarr's queue items that are stalled, stuck without metadata, slow or a program."""
+"""sonarr-stalled-requeue picks Sonarr's queue items that warn of a stalled download or an executable."""
 
 import datetime as dt
 from pathlib import Path
@@ -25,43 +25,6 @@ def test_picks_old_stalled_queue_warnings_only():
         {"id": 3, "status": "warning", "statusMessages": stalled, "added": new},
         {"id": 4, "status": "downloading", "statusMessages": stalled, "added": old},
         {"id": 5, "status": "warning", "errorMessage": "Not enough free space", "added": old},
-    ]
-    assert [r["id"] for r in s["stalled_queue_items"](records)] == [1, 2]
-
-
-def test_picks_magnets_without_metadata_after_half_an_hour():
-    s = script()
-    now = dt.datetime.now(dt.timezone.utc)
-    old = (now - dt.timedelta(minutes=31)).isoformat()
-    recent = (now - dt.timedelta(minutes=20)).isoformat()
-    meta = "qBittorrent is downloading metadata"
-    records = [
-        {"id": 1, "status": "queued", "errorMessage": meta, "added": old},
-        {"id": 2, "status": "queued", "errorMessage": meta, "added": recent},
-        {"id": 3, "status": "queued", "added": old},
-        {"id": 4, "status": "downloading", "errorMessage": meta, "added": old},
-    ]
-    assert [r["id"] for r in s["stalled_queue_items"](records)] == [1]
-
-
-def test_picks_downloads_slower_than_512_kib_per_second_after_half_an_hour():
-    s = script()
-    now = dt.datetime.now(dt.timezone.utc)
-    old = (now - dt.timedelta(hours=1)).isoformat()
-    recent = (now - dt.timedelta(minutes=20)).isoformat()
-    gib = 2**30
-
-    def item(id, added, done, left, eta_seconds):
-        eta = (now + dt.timedelta(seconds=eta_seconds)).isoformat() if eta_seconds else None
-        return {"id": id, "status": "downloading", "added": added, "size": done + left,
-                "sizeleft": left, "estimatedCompletionTime": eta}
-
-    records = [
-        item(1, old, gib // 10, 4 * gib, 11 * 86400),  # 29 KiB/s so far, eleven days to go
-        item(2, old, gib // 10, 4 * gib, None),  # no speed at all
-        item(3, recent, 0, 4 * gib, None),  # too new to judge
-        item(4, old, 3 * gib, gib, 3600),  # 873 KiB/s so far
-        item(5, old, gib // 10, 4 * gib, 1800),  # slow start, now 2.3 MiB/s
     ]
     assert [r["id"] for r in s["stalled_queue_items"](records)] == [1, 2]
 

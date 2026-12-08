@@ -19,8 +19,6 @@ data:
 
     SONARR_URL = os.environ.get("SONARR_URL", "http://sonarr.media.svc.cluster.local:8989").rstrip("/")
     STALLED_MINUTES = int(os.environ.get("STALLED_MINUTES", "10"))
-    SLOW_MINUTES = int(os.environ.get("SLOW_MINUTES", "30"))
-    SLOW_KIB_PER_SECOND = int(os.environ.get("SLOW_KIB_PER_SECOND", "512"))
     MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN", "3"))
     SONARR_RETRIES = int(os.environ.get("SONARR_RETRIES", "3"))
     SONARR_RETRY_SECONDS = int(os.environ.get("SONARR_RETRY_SECONDS", "10"))
@@ -85,19 +83,8 @@ data:
                 parts.append(str(detail))
         return " ".join(parts).lower()
 
-    def bytes_per_second(item, now):
-        # The faster of the average since the grab and the client's estimate,
-        # so neither a slow start nor a short dip counts as slow.
-        left = item.get("sizeleft") or 0
-        added = parse_time(item.get("added"))
-        done = (item.get("size") or 0) - left
-        average = done / max((now - added).total_seconds(), 1) if added else 0
-        eta = parse_time(item.get("estimatedCompletionTime"))
-        current = left / max((eta - now).total_seconds(), 1) if eta else 0
-        return max(average, current)
-
     def stalled_queue_items(records):
-        now = dt.datetime.now(dt.timezone.utc)
+        cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=STALLED_MINUTES)
         stale = []
         for item in records:
             text = queue_text(item)
@@ -109,21 +96,11 @@ data:
                     or "is reporting an error" in text
                 )
             )
-            # A magnet nobody seeds stays at "Downloading metadata" for good:
-            # Sonarr shows it as queued and never warns. A torrent with a few
-            # seeders keeps "downloading" for days and never warns either.
-            no_metadata = item.get("status") == "queued" and "downloading metadata" in text
-            slow = (
-                item.get("status") == "downloading"
-                and bool(item.get("size"))
-                and bytes_per_second(item, now) < SLOW_KIB_PER_SECOND * 1024
-            )
-            if not (is_stalled or no_metadata or slow):
+            if not is_stalled:
                 continue
 
-            minutes = STALLED_MINUTES if is_stalled else SLOW_MINUTES
             age_source = parse_time(item.get("added"))
-            if age_source and age_source > now - dt.timedelta(minutes=minutes):
+            if age_source and age_source > cutoff:
                 log(f"skip-new-queue queueId={item.get('id')} title={item.get('title')} error={item.get('errorMessage')}")
                 continue
             stale.append(item)
