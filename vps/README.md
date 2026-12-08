@@ -21,9 +21,10 @@ The pods keep the cluster's resolver (`DNS_KEEP_NAMESERVER`): names resolve
 through CoreDNS and the nodes' resolvers, not through the tunnel.
 
 Dispatcharr's HTTP and HTTPS connections (`http_proxy` and `https_proxy` in
-both pods, which ffmpeg, Streamlink and Python read) end at tinyproxy on
-10.13.13.1:8888, inside the tunnel: the VPS fetches from the source and sends
-on to the pods with BBR. Between the VPS and home the tunnel loses about one
+both pods, which ffmpeg, Streamlink and Python read; the web pod's uWSGI,
+which starts ffmpeg under `su -`, reads them from `/etc/profile.d`) end at
+tinyproxy on 10.13.13.1:8888, inside the tunnel: the VPS fetches from the
+source and sends on to the pods with BBR. Between the VPS and home the tunnel loses about one
 packet in a hundred when a server sends in bursts. A stream server that runs
 cubic halves its rate at every loss, so a 25 Mbit/s 4K channel arrived at
 half speed, while BBR holds its rate through the same loss. What does not read
@@ -67,6 +68,8 @@ The policy's tests check both directions on every save.
   `/etc/systemd/system/tinyproxy.service.d/`, starts and restarts it with
   `wg0`, whose address it binds. `/etc/sysctl.d/90-bbr.conf` makes BBR the TCP
   congestion control, with `tcp_bbr` in `/etc/modules-load.d/bbr.conf`.
+  `/etc/gai.conf` puts IPv4 addresses first: tinyproxy connects to the first
+  address a name resolves to, and the IPTV provider refuses IPv6 clients.
 - The image's daemons the VPS has no use for are masked: snapd,
   ModemManager, multipathd, iSCSI, udisks2 and the VMware tools.
 - [`52unattended-upgrades-local`](52unattended-upgrades-local) is in
@@ -136,6 +139,7 @@ sudo install -D -m 644 tinyproxy-wg0.conf \
 printf '%s\n' 'net.ipv4.tcp_congestion_control = bbr' \
   | sudo tee /etc/sysctl.d/90-bbr.conf
 echo tcp_bbr | sudo tee /etc/modules-load.d/bbr.conf
+echo 'precedence ::ffff:0:0/96  100' | sudo tee -a /etc/gai.conf
 sudo sysctl --system
 sudo systemctl daemon-reload
 sudo systemctl restart tinyproxy
