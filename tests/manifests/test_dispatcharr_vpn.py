@@ -88,8 +88,9 @@ def test_uwsgi_login_shell_reads_the_same_proxy():
     assert exported == {name: values[name] for name in ("http_proxy", "https_proxy", "no_proxy")}
 
 
-def test_only_the_web_port_accepts_connections():
+def test_only_the_web_and_redis_ports_accept_connections():
     web = pods()["dispatcharr"]
-    port = next(p["containerPort"] for c in web["containers"] for p in c["ports"] if p["name"] == "http")
-    assert env(web["initContainers"][0])["FIREWALL_INPUT_PORTS"] == str(port)
+    ports = {str(p["containerPort"]) for c in web["initContainers"] + web["containers"]
+             for p in c.get("ports", []) if p["name"] in ("http", "redis")}
+    assert set(env(web["initContainers"][0])["FIREWALL_INPUT_PORTS"].split(",")) == ports == {"9191", "6379"}
     assert "FIREWALL_INPUT_PORTS" not in env(pods()["dispatcharr-celery"]["initContainers"][0])

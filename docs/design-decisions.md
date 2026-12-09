@@ -111,6 +111,12 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   The same VPS is the tailnet's exit node, but Dispatcharr does not use it:
   Tailscale runs on the nodes, where an exit node would carry every pod's
   traffic, and it has no kill switch.
+- **Dispatcharr's Redis runs in its web pod.** Dispatcharr's stream reader
+  waits on Redis for every 8 KB it takes from ffmpeg; with Redis on another
+  node, about a millisecond away, a 4K channel arrived at 10 Mbit/s of the 26
+  it needs. As a sidecar it answers over loopback, and the worker and the
+  settings Job reach it through a Service. The cost: its state lives and dies
+  with the web pod, the worker's task queue included.
 - **Umami's tracker is public, on a host of its own.** The blog runs on
   Cloudflare Pages, outside the cluster. A Pages Function serves Umami's
   script and collect endpoint from the blog's own host and forwards them to

@@ -11,6 +11,7 @@ resources:
   - strip-aac-output-profile.yaml
   - vod-logo-redirect.yaml
   - service.yaml
+  - networkpolicy.yaml
   - ingress.yaml
 configMapGenerator:
   - name: dispatcharr-stream-policy
