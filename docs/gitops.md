@@ -231,7 +231,7 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
 
 Inside the cluster, an app without a login of its own admits only its
 clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Redis only `media`. node-exporter runs on
+it, Dispatcharr's Redis only Dispatcharr's own pods. node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
 namespaces have egress policies that keep them away from private data

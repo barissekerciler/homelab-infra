@@ -59,11 +59,9 @@ spec:
                   name: dispatcharr-db
                   key: password
             - name: REDIS_HOST
-              value: "redis.redis.svc.cluster.local"
+              value: "dispatcharr-redis"
             - name: REDIS_PORT
               value: "6379"
-            - name: REDIS_DB
-              value: "2"
           resources:
             requests:
               cpu: 25m

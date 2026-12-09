@@ -28,8 +28,8 @@ class DispatcharrDataVolumeManifestTest(unittest.TestCase):
                     data, {"name": "data", "persistentVolumeClaim": {"claimName": "dispatcharr-data-pvc"}}
                 )
                 for container in pod["initContainers"] + pod["containers"]:
-                    if container["name"] == "gluetun":
-                        continue  # the WireGuard sidecar touches no data
+                    if container["name"] in ("gluetun", "redis"):
+                        continue  # the sidecars touch no data
                     mounts = {row["mountPath"]: row["name"] for row in container["volumeMounts"]}
                     self.assertEqual(mounts["/data"], "data")
                     self.assertEqual(mounts["/data/recordings"], "recordings")
