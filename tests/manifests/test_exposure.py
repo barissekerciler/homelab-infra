@@ -55,8 +55,16 @@ def test_passwordless_services_admit_only_their_clients():
         {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}},
         {"namespaceSelector": {"matchLabels": {"home.bariss.dev/vpn-proxy-client": "true"}}},
     ]
-    redis = one("apps/production", "NetworkPolicy", "redis")
-    assert ingress_from(redis) == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "media"}}}]
+    web, redis = one("apps/production", "NetworkPolicy", "dispatcharr")["spec"]["ingress"]
+    # Dispatcharr's web port has a login; the Redis beside it only Dispatcharr's own pods.
+    assert web == {"ports": [{"protocol": "TCP", "port": 9191}]}
+    assert redis == {
+        "from": [{"podSelector": {"matchExpressions": [
+            {"key": "app", "operator": "In", "values": ["dispatcharr"]},
+            {"key": "component", "operator": "In", "values": ["celery", "stream-settings-init"]},
+        ]}}],
+        "ports": [{"protocol": "TCP", "port": 6379}],
+    }
 
 
 def test_node_metrics_need_a_token():

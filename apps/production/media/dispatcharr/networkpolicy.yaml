@@ -1,0 +1,32 @@
+# The web port stays open to every client; Redis, which has no password, only
+# to the worker and the settings Job.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dispatcharr
+spec:
+  podSelector:
+    matchLabels:
+      app: dispatcharr
+      component: web
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 9191
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - dispatcharr
+              - key: component
+                operator: In
+                values:
+                  - celery
+                  - stream-settings-init
+      ports:
+        - protocol: TCP
+          port: 6379
