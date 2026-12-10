@@ -41,22 +41,21 @@ spec:
   values:
     controller:
       replicas: 1
-      # Existing plugins are only replaced when this is true. After raising
-      # the versions below, set it for one start (the newest dependencies come
-      # along), then back to false so restarts do not download every plugin.
-      overwritePlugins: false
+      # No versions: every start installs the newest release of each plugin
+      # and its dependencies. A pinned plugin fails the start as soon as a
+      # dependency's newest release needs a newer version of it.
       installPlugins:
-        - kubernetes:4560.vc25b_83890c34
-        - workflow-aggregator:608.v67378e9d3db_1
-        - git:5.11.0
-        - configuration-as-code:2136.veb_3a_554550b_f
+        - kubernetes
+        - workflow-aggregator
+        - git
+        - configuration-as-code
       additionalPlugins:
-        - github-branch-source:1986.v801e40614d00
-        - timestamper:1.30
-        - ansicolor:542.v03d235fee02d
-        - dark-theme:652.vea_da_dfea_e769
+        - github-branch-source
+        - timestamper
+        - ansicolor
+        - dark-theme
         # Lets jcasc.yaml define jobs (jobs:), so they live in Git.
-        - job-dsl:3732.v9a_c49a_61a_313
+        - job-dsl
       admin:
         existingSecret: jenkins-admin-secret
         userKey: jenkins-admin-user
