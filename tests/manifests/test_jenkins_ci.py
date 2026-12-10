@@ -35,7 +35,7 @@ def test_each_job_builds_its_own_repository_and_never_a_fork():
 def test_jenkins_has_the_job_dsl_plugin():
     release = yaml.safe_load((ROOT / "apps/production/jenkins/release.yaml").read_text(encoding="utf-8"))
     plugins = release["spec"]["values"]["controller"]["additionalPlugins"]
-    assert any(plugin.startswith("job-dsl:") for plugin in plugins)
+    assert "job-dsl" in plugins
 
 
 def test_the_pod_has_no_cluster_access():
