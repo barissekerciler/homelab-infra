@@ -27,3 +27,33 @@ spec:
   resources:
     requests:
       storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  name: jellyfin-tv-nfs-pvc
+spec:
+  storageClassName: freenas-nfs-csi
+  volumeName: jellyfin-tv-nfs-pv
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  name: jellyfin-movies-nfs-pvc
+spec:
+  storageClassName: freenas-nfs-csi
+  volumeName: jellyfin-movies-nfs-pv
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
