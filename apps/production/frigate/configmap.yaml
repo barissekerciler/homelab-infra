@@ -138,6 +138,16 @@ data:
           width: 1280
           height: 720
           fps: 5
+        # A person box whose bottom centre is in the mask is dropped. One frame
+        # at 0.7 is enough for an alert (the median starts with one score), and
+        # the bike's pedal gets there when the camera starts in the dark.
+        objects:
+          filters:
+            person:
+              mask:
+                exercise_bike:
+                  friendly_name: Exercise bike
+                  coordinates: 0,0.72,0.31,0.72,0.31,1,0,1
 
   # The bundled SSDLite model. The init container swaps it in for the model
   # block above when the YOLOv9 download fails, so detection still runs.
