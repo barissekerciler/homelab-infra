@@ -433,12 +433,12 @@ commits the newest matching tag to `main`
   image's digest, so the manifests pin `<tag>@sha256:...` where the
   manifest or chart takes one (`:digest` markers for Immich's chart).
   Images without usable version tags follow a floating tag and its digest:
-  LinuxServer.io's WireGuard image,
-  whose `-ls<build>` tags are not semver and whose build counter restarts,
-  `latest` of Redlib's fork, whose `sha-<commit>` tags do not sort by age, and
-  uv's `python3.11-bookworm-slim` for Frigate's model export. Jellyfin's build
-  tags (`12.<minor>.<date>-<time>`) are unique, so the newest 12.x build wins
-  by its timestamp. `talos` and `kubelet` pick the newest patch release
+  LinuxServer.io's WireGuard image, whose `-ls<build>` tags are not semver
+  and whose build counter restarts, `latest` of Redlib's fork, whose
+  `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
+  for Frigate's model export. Jellyfin's build tags (`12.<minor>.<date>-<time>`)
+  are unique, so the newest 12.x build wins by its timestamp. `talos` and
+  `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers
   anywhere in the repository for the policies labelled
   `image-automation: flux-system-apps` and pushes to `main`

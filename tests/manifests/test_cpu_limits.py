@@ -78,3 +78,84 @@ def assert_bounded(resources, where):
     assert millicores(requests["cpu"]) <= millicores(limits["cpu"]) <= ceiling, where
 
 
+@lru_cache
+def application_paths():
+    """Paths the Flux Kustomizations in clusters/homelab apply, plus Flux itself."""
+    paths = ["clusters/homelab/flux-system"]
+    for manifest in (ROOT / "clusters/homelab").glob("*.yaml"):
+        for row in yaml.safe_load_all(manifest.read_text(encoding="utf-8")):
+            if row and row["kind"] == "Kustomization" and row["spec"]["sourceRef"]["kind"] == "GitRepository":
+                paths.append(row["spec"]["path"].removeprefix("./"))
+    return sorted(set(paths))
+
+
+def helm_values(release_file):
+    return yaml.safe_load((ROOT / release_file).read_text(encoding="utf-8"))["spec"]["values"]
+
+
+def containers(path):
+    result = subprocess.run(
+        ["kustomize", "build", path], cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", timeout=60, check=True,
+    )
+    for row in yaml.safe_load_all(result.stdout):
+        if not row or row["kind"] not in WORKLOAD_KINDS:
+            continue
+        spec = row["spec"]
+        if row["kind"] == "CronJob":
+            spec = spec["jobTemplate"]["spec"]
+        pod = spec["template"]["spec"]
+        for key in ("initContainers", "containers"):
+            for container in pod.get(key) or []:
+                yield f"{path}: {row['kind']}/{row['metadata']['name']}/{container['name']}", container
+
+
+def test_application_paths_are_discovered():
+    assert {"apps/dev", "apps/production",
+            "infrastructure", "infrastructure/democratic-csi"} <= set(application_paths())
+
+
+@pytest.mark.parametrize("path", application_paths())
+def test_rendered_containers_have_bounded_cpu(path):
+    for where, container in containers(path):
+        assert_bounded(container.get("resources"), where)
+
+
+@pytest.mark.parametrize("values_file,key", HELM_RESOURCES)
+def test_helm_components_have_bounded_cpu(values_file, key):
+    node = helm_values(values_file)
+    for part in filter(None, key.split(".")):
+        node = node[part]
+    assert_bounded(node.get("resources"), f"{values_file}: {key or 'root'}")
+
+
+def test_media_is_not_pinned_or_bound_to_another_pods_node():
+    # Both nodes mount NFS; the scheduler places media on either one.
+    result = subprocess.run(
+        ["kustomize", "build", "apps/production/media"], cwd=ROOT,
+        capture_output=True, text=True, encoding="utf-8", timeout=60, check=True,
+    )
+    rows = {row["metadata"]["name"]: row for row in yaml.safe_load_all(result.stdout)
+            if row and row["kind"] in ("Deployment", "CronJob")}
+    spec = lambda name: (rows[name]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                         if rows[name]["kind"] == "CronJob" else rows[name]["spec"]["template"]["spec"])
+    assert "seerr" in rows
+    for name in rows:
+        assert not spec(name).get("nodeSelector"), name
+        assert "nodeAffinity" not in spec(name).get("affinity", {}), name
+    # seerr's RWO volume detaches before the new pod starts.
+    assert rows["seerr"]["spec"]["strategy"] == {
+        "type": "RollingUpdate", "rollingUpdate": {"maxSurge": 0, "maxUnavailable": 1}}
+
+
+@pytest.mark.parametrize("driver", ["iscsi", "nfs"])
+@pytest.mark.parametrize("pod", ["controller", "node"])
+def test_csi_driver_image_stays_on_the_stable_release(driver, pod):
+    # The chart defaults to the floating `latest` tag, which will move to a
+    # release that drops TrueNAS 25.x support; the image policy keeps 1.9.x.
+    values = helm_values(f"infrastructure/democratic-csi/{driver}/release.yaml")
+    image = values[pod]["driver"]["image"]
+    assert image["registry"] == "ghcr.io/democratic-csi/democratic-csi"
+    assert re.fullmatch(r"v1\.9\.\d+", image["tag"])
+    policy = yaml.safe_load((ROOT / "infrastructure/image-update-automation/policies/democratic-csi.yaml").read_text())
+    assert policy["spec"]["policy"]["semver"]["range"].startswith("~1.9.")

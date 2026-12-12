@@ -73,7 +73,8 @@ spec:
         existingClaim: jellyfin-cache
       media:
         enabled: false
-    # The TrueNAS library paths, so the database's item paths stay valid.
+    # The libraries keep the TrueNAS app's mount paths, so the database's item
+    # paths stay valid.
     volumes:
       - name: tv
         persistentVolumeClaim:
