@@ -116,8 +116,9 @@ jobs:
       }
   # WatchParty's image: upstream publishes none, so this job builds it from
   # upstream master (apps/production/watchparty/Jenkinsfile). It polls
-  # upstream and builds only when master moved; the lightweight checkout of
-  # this repository is not polled.
+  # upstream at night, so a new build (which empties the rooms) lands then, and
+  # builds only when master moved; the lightweight checkout of this repository
+  # is not polled.
   - script: |
       pipelineJob('watchparty') {
         description('Builds the WatchParty image from upstream master. Defined in Git: apps/production/jenkins/jcasc.yaml.')
@@ -128,7 +129,7 @@ jobs:
           pipelineTriggers {
             triggers {
               pollSCM {
-                scmpoll_spec('H/5 * * * *')
+                scmpoll_spec('H 3 * * *')
               }
             }
           }

@@ -112,6 +112,9 @@ of them.
 - `umami` (`apps/production/umami`): web analytics for the blog (Cloudflare
   Pages); dashboard behind the GitHub sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
+- `watchparty` (`apps/production/watchparty`): watching videos together on
+  `watch.home.bariss.dev`, behind the GitHub sign-in; Jenkins builds its image
+  from upstream master at night
 - `reloader`, `metrics-server`, `intel-gpu-plugin`, `adguardhome`, `tuppr`
 
 ## Commands
