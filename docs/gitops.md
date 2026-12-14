@@ -25,7 +25,7 @@ flowchart TB
       n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
-    jenkins["Jenkins<br/>checks branches and pull requests"]
+    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds WatchParty's image"]
   end
 
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
@@ -420,7 +420,8 @@ commits the newest matching tag to `main`
 `infrastructure/image-update-automation/` contains:
 
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
-  (Redlib hourly)
+  (Redlib and WatchParty hourly); the private images on
+  `ghcr.io/barissekerciler` scan with `ghcr-pull-secret.yaml`
 - `policies/`: one ImagePolicy per image. Versioned images take the newest
   release inside their current major (`^<version>`), so minors and patches
   arrive by themselves and a new major is a manual change of the range.
@@ -437,7 +438,9 @@ commits the newest matching tag to `main`
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
   for Frigate's model export. Jellyfin's build tags (`12.<minor>.<date>-<time>`)
-  are unique, so the newest 12.x build wins by its timestamp. `talos` and
+  are unique, so the newest 12.x build wins by its timestamp, and WatchParty's
+  own builds (`master-<commit time>-<commit>`, [CI](#ci)) by their commit
+  time. `talos` and
   `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers
   anywhere in the repository for the policies labelled
@@ -473,6 +476,14 @@ Jenkinsfile would run in the cluster. The pod has no ServiceAccount token.
 The tenant `homelab-private` has its own job beside it, defined the same way:
 it runs that repository's `Jenkinsfile`, its checks on every branch and its
 image builds on `main`.
+
+The `watchparty` job builds WatchParty's image, which upstream does not
+publish. It polls upstream master
+([howardchung/watchparty](https://github.com/howardchung/watchparty)) and,
+when it moved, builds upstream's Dockerfile with rootless BuildKit
+(`apps/production/watchparty/Jenkinsfile`) and pushes
+`ghcr.io/barissekerciler/watchparty:master-<commit time>-<commit>`, a private
+package, with the `ghcr-push` token; image automation deploys the newest.
 
 ## Backups and disaster recovery
 

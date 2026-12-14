@@ -10,9 +10,11 @@ JENKINSFILE = (ROOT / "Jenkinsfile").read_text(encoding="utf-8")
 
 
 def job_scripts():
+    """The multibranch jobs, which build a repository's own Jenkinsfile."""
     jcasc = yaml.safe_load((ROOT / "apps/production/jenkins/jcasc.yaml").read_text(encoding="utf-8"))
-    return {re.search(r"multibranchPipelineJob\('([^']+)'\)", job["script"]).group(1): job["script"]
-            for job in jcasc["jobs"]}
+    matches = [(re.search(r"multibranchPipelineJob\('([^']+)'\)", job["script"]), job["script"])
+               for job in jcasc["jobs"]]
+    return {match.group(1): script for match, script in matches if match}
 
 
 def pod():
