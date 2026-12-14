@@ -20,6 +20,7 @@ Runbooks sit next to what they describe:
 | [node-exporter](../truenas/apps/node-exporter/README.md) | The NAS's metrics for Prometheus |
 | [Exit VPS](../vps/README.md) | The VPS Dispatcharr reaches the internet through, also the tailnet's exit node: firewall, peers, keys, proxy, tailnet policy, set-up |
 | [Umami](../apps/production/umami/README.md) | Web analytics: the dashboard, the tracker on the blog, first sign-in, secrets |
+| [WatchParty](../apps/production/watchparty/README.md) | Watching videos together: the image built from upstream, what is left out |
 | [Frigate](../apps/production/frigate/README.md) | The camera, offsite recordings, restore after losing the house |
 | [Claude Code box](../apps/production/claude-code/README.md) | The 24/7 Claude Code box: image, rights, sign-in |
 | [claude-agents](../apps/production/claude-agents/README.md) | The box's sandbox namespace and its browser |

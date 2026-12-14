@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: watchparty
+  labels:
+    app: watchparty
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: watchparty-watchparty-auth@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: watch.home.bariss.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: watchparty
+                port:
+                  number: 8080

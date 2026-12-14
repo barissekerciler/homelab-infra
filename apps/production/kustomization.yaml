@@ -12,6 +12,7 @@ resources:
   - frigate
   - vikunja
   - umami
+  - watchparty
   - claude-code
   - claude-agents
   - openbao

@@ -1,0 +1,20 @@
+# WatchParty has no sign-in of its own: only Traefik, behind the GitHub
+# sign-in, reaches it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watchparty
+spec:
+  podSelector:
+    matchLabels:
+      app: watchparty
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
