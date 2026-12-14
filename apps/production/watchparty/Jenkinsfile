@@ -1,0 +1,103 @@
+// Builds WatchParty's image, ghcr.io/barissekerciler/watchparty (private),
+// from upstream master (https://github.com/howardchung/watchparty), which
+// publishes no image: upstream's own Dockerfile, after copying .env.example
+// to .env as its README says. That file leaves VITE_FIREBASE_CONFIG empty,
+// so the UI has no Firebase sign-in; without it the build would use
+// watchparty.me's Firebase project. The tag is master-<commit time>-<commit>,
+// and the ImagePolicy `watchparty` deploys the newest. The job `watchparty`
+// (apps/production/jenkins/jcasc.yaml) polls upstream. The pod
+// gets no ServiceAccount token: it needs nothing from the cluster.
+pipeline {
+    agent {
+        kubernetes {
+            defaultContainer 'buildkit'
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  containers:
+    - name: jnlp
+      resources:
+        requests:
+          cpu: 5m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+    # Rootless BuildKit, unprivileged.
+    - name: buildkit
+      image: moby/buildkit:v0.34.1-rootless
+      command: [sh, -c, "while true; do sleep 30; done"]
+      env:
+        - name: BUILDKITD_FLAGS
+          value: --oci-worker-no-process-sandbox
+        - name: DOCKER_CONFIG
+          value: /home/user/.docker
+      resources:
+        requests:
+          cpu: 15m
+          memory: 1536Mi
+        limits:
+          cpu: "2"
+          memory: 4Gi
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Unconfined
+      volumeMounts:
+        - name: buildkitd
+          mountPath: /home/user/.local/share/buildkit
+        - name: docker-config
+          mountPath: /home/user/.docker
+  volumes:
+    - name: buildkitd
+      emptyDir: {}
+    # ghcr-push (apps/production/jenkins/ghcr-push-secret.yaml).
+    - name: docker-config
+      secret:
+        secretName: ghcr-push
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+'''
+        }
+    }
+    options {
+        timeout(time: 45, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        timestamps()
+    }
+    environment {
+        IMAGE = 'ghcr.io/barissekerciler/watchparty'
+    }
+    stages {
+        stage('Image') {
+            steps {
+                script {
+                    def upstream = checkout scmGit(
+                        branches: [[name: 'master']],
+                        extensions: [cloneOption(shallow: true, depth: 1, noTags: true, reference: '')],
+                        userRemoteConfigs: [[url: 'https://github.com/howardchung/watchparty.git']])
+                    def time = sh(returnStdout: true, script: 'git log -1 --format=%ct').trim()
+                    env.IMAGE_TAG = "master-${time}-${upstream.GIT_COMMIT.take(8)}"
+                }
+                sh '''
+                    set -eu
+                    cp .env.example .env
+                    buildctl-daemonless.sh build \
+                        --frontend=dockerfile.v0 \
+                        --local context="${WORKSPACE}" \
+                        --local dockerfile="${WORKSPACE}" \
+                        --opt filename=Dockerfile \
+                        --output "type=image,name=${IMAGE}:${IMAGE_TAG},push=true" \
+                        --progress=plain
+                    echo "pushed ${IMAGE}:${IMAGE_TAG}"
+                '''
+            }
+        }
+    }
+}

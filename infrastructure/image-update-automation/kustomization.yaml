@@ -4,5 +4,6 @@ namespace: flux-system
 resources:
   - image-update-automation.yaml
   - tuppr-update-automation.yaml
+  - ghcr-pull-secret.yaml
   - sources.yaml
   - policies

@@ -4,6 +4,7 @@ namespace: flux-system
 resources:
   - redlib.yaml
   - umami.yaml
+  - watchparty.yaml
   - adguardhome.yaml
   - busybox.yaml
   - cloudflared.yaml

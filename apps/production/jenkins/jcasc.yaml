@@ -114,6 +114,40 @@ jobs:
           }
         }
       }
+  # WatchParty's image: upstream publishes none, so this job builds it from
+  # upstream master (apps/production/watchparty/Jenkinsfile). It polls
+  # upstream and builds only when master moved; the lightweight checkout of
+  # this repository is not polled.
+  - script: |
+      pipelineJob('watchparty') {
+        description('Builds the WatchParty image from upstream master. Defined in Git: apps/production/jenkins/jcasc.yaml.')
+        logRotator {
+          numToKeep(20)
+        }
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM {
+                scmpoll_spec('H/5 * * * *')
+              }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/barissekerciler/homelab-infra.git')
+                }
+                branch('main')
+              }
+            }
+            scriptPath('apps/production/watchparty/Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
 appearance:
   themeManager:
     disableUserThemes: false

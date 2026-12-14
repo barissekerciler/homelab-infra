@@ -62,7 +62,7 @@ spec:
         - name: TZ
           value: Europe/Berlin
         - name: JELLYFIN_PublishedServerUrl
-          value: watch.home.bariss.dev
+          value: jellyfin.home.bariss.dev
         - name: JELLYFIN_CACHE_DIR
           value: /cache
     persistence:

@@ -1,0 +1,18 @@
+# Jenkins tags each build of upstream master master-<commit time>-<commit>
+# (apps/production/watchparty/Jenkinsfile); the newest commit wins.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: watchparty
+  namespace: flux-system
+  labels:
+    image-automation: flux-system-apps
+spec:
+  imageRepositoryRef:
+    name: watchparty
+  filterTags:
+    pattern: '^master-(?P<time>\d+)-[0-9a-f]{8}$'
+    extract: '$time'
+  policy:
+    numerical:
+      order: asc

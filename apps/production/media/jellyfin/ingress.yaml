@@ -10,7 +10,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: watch.home.bariss.dev
+    - host: jellyfin.home.bariss.dev
       http:
         paths:
           - path: /
