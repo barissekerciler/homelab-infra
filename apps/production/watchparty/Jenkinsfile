@@ -1,12 +1,13 @@
 // Builds WatchParty's image, ghcr.io/barissekerciler/watchparty (private),
 // from upstream master (https://github.com/howardchung/watchparty), which
-// publishes no image: upstream's own Dockerfile, after copying .env.example
-// to .env as its README says. That file leaves VITE_FIREBASE_CONFIG empty,
-// so the UI has no Firebase sign-in; without it the build would use
-// watchparty.me's Firebase project. The tag is master-<commit time>-<commit>,
-// and the ImagePolicy `watchparty` deploys the newest. The job `watchparty`
-// (apps/production/jenkins/jcasc.yaml) polls upstream. The pod
-// gets no ServiceAccount token: it needs nothing from the cluster.
+// publishes no image: the Dockerfile beside this file, with upstream as the
+// context, after copying .env.example to .env as upstream's README says.
+// That file leaves VITE_FIREBASE_CONFIG empty, so the UI has no Firebase
+// sign-in; without it the build would use watchparty.me's Firebase project.
+// The tag is master-<commit time>-<commit>, and the ImagePolicy `watchparty`
+// deploys the newest. The job `watchparty` (apps/production/jenkins/jcasc.yaml)
+// polls upstream at night. The pod gets no ServiceAccount token: it needs
+// nothing from the cluster.
 pipeline {
     agent {
         kubernetes {
@@ -67,6 +68,9 @@ spec:
         }
     }
     options {
+        // Only upstream is polled: this repository, which holds the
+        // Dockerfile, is checked out without polling.
+        skipDefaultCheckout()
         timeout(time: 45, unit: 'MINUTES')
         disableConcurrentBuilds()
         timestamps()
@@ -77,21 +81,26 @@ spec:
     stages {
         stage('Image') {
             steps {
-                script {
-                    def upstream = checkout scmGit(
-                        branches: [[name: 'master']],
-                        extensions: [cloneOption(shallow: true, depth: 1, noTags: true, reference: '')],
-                        userRemoteConfigs: [[url: 'https://github.com/howardchung/watchparty.git']])
-                    def time = sh(returnStdout: true, script: 'git log -1 --format=%ct').trim()
-                    env.IMAGE_TAG = "master-${time}-${upstream.GIT_COMMIT.take(8)}"
+                dir('homelab-infra') {
+                    checkout(scm: scm, poll: false, changelog: false)
+                }
+                dir('upstream') {
+                    script {
+                        def upstream = checkout scmGit(
+                            branches: [[name: 'master']],
+                            extensions: [cloneOption(shallow: true, depth: 1, noTags: true, reference: '')],
+                            userRemoteConfigs: [[url: 'https://github.com/howardchung/watchparty.git']])
+                        def time = sh(returnStdout: true, script: 'git log -1 --format=%ct').trim()
+                        env.IMAGE_TAG = "master-${time}-${upstream.GIT_COMMIT.take(8)}"
+                    }
+                    sh 'cp .env.example .env'
                 }
                 sh '''
                     set -eu
-                    cp .env.example .env
                     buildctl-daemonless.sh build \
                         --frontend=dockerfile.v0 \
-                        --local context="${WORKSPACE}" \
-                        --local dockerfile="${WORKSPACE}" \
+                        --local context="${WORKSPACE}/upstream" \
+                        --local dockerfile="${WORKSPACE}/homelab-infra/apps/production/watchparty" \
                         --opt filename=Dockerfile \
                         --output "type=image,name=${IMAGE}:${IMAGE_TAG},push=true" \
                         --progress=plain

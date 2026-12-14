@@ -479,9 +479,11 @@ image builds on `main`.
 
 The `watchparty` job builds WatchParty's image, which upstream does not
 publish. It polls upstream master
-([howardchung/watchparty](https://github.com/howardchung/watchparty)) and,
-when it moved, builds upstream's Dockerfile with rootless BuildKit
-(`apps/production/watchparty/Jenkinsfile`) and pushes
+([howardchung/watchparty](https://github.com/howardchung/watchparty)) at
+night, when a new build that empties the rooms disturbs nobody, and, when
+master moved, builds the image with rootless BuildKit (`apps/production/watchparty/`:
+the Jenkinsfile, and a Dockerfile that installs the way upstream's CI does,
+since upstream's own fails on its lock file) and pushes
 `ghcr.io/barissekerciler/watchparty:master-<commit time>-<commit>`, a private
 package, with the `ghcr-push` token; image automation deploys the newest.
 
