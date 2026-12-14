@@ -1,5 +1,5 @@
-# WatchParty has no sign-in of its own: only Traefik, behind the GitHub
-# sign-in, reaches it.
+# WatchParty has no sign-in of its own: only Traefik, on the LAN and the
+# tailnet, reaches it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

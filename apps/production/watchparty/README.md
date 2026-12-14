@@ -2,10 +2,11 @@
 
 Watching videos together in sync:
 [WatchParty](https://github.com/howardchung/watchparty) on
-`https://watch.home.bariss.dev` (LAN and Tailscale), behind the GitHub
-sign-in (`middleware.yaml`). The NetworkPolicy admits only Traefik. A room
-plays a video URL, YouTube, a magnet link or an HLS stream on every viewer's
-side, or carries one viewer's screen or file to the others.
+`https://watch.home.bariss.dev`, open to everyone on the LAN and the tailnet
+without a sign-in, so guests on the tailnet join directly; like every
+`*.home` host it never reaches the internet. The NetworkPolicy admits only
+Traefik. A room plays a video URL, YouTube, a magnet link or an HLS stream on
+every viewer's side, or carries one viewer's screen or file to the others.
 
 ## Image
 
@@ -27,9 +28,9 @@ and talks to nothing of watchparty.me.
 
 Every optional part of upstream's setup is left out:
 
-- **No accounts** (Firebase): the GitHub sign-in is the only gate, and what
-  needs a WatchParty account is missing (locking a room, room owners,
-  permanent rooms).
+- **No accounts** (Firebase): anyone who reaches the host joins any room
+  whose link they have, and what needs a WatchParty account is missing
+  (locking a room, room owners, permanent rooms).
 - **No PostgreSQL**: rooms live in the pod's memory, so a restart or a new
   build empties them. New builds arrive at night.
 - **No Redis**: uploading a subtitle file fails ("subtitle storage is not
