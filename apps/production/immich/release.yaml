@@ -36,12 +36,10 @@ spec:
               IMMICH_MACHINE_LEARNING_CLIP_MODEL_NAME: immich-app/ViT-SO400M-16-SigLIP2-384__webli
               IMMICH_MACHINE_LEARNING_FACIAL_RECOGNITION_MODEL_NAME: immich-app/antelopev2
               IMMICH_MACHINE_LEARNING_CLASSIFICATION_MODEL_NAME: immich-app/antelopev2
-
     immich:
       persistence:
         library:
           existingClaim: immich-library
-
     valkey:
       enabled: true
       controllers:
@@ -55,7 +53,6 @@ spec:
                 limits:
                   cpu: 250m
                   memory: 256Mi
-
     server:
       controllers:
         main:
@@ -67,8 +64,8 @@ spec:
           containers:
             main:
               image:
-                tag: v3.4.2 # {"$imagepolicy": "flux-system:immich-server:tag"}
-                digest: sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd # {"$imagepolicy": "flux-system:immich-server:digest"}
+                tag: v3.4.3 # {"$imagepolicy": "flux-system:immich-server:tag"}
+                digest: sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440 # {"$imagepolicy": "flux-system:immich-server:digest"}
               resources:
                 requests:
                   cpu: 5m
@@ -94,7 +91,6 @@ spec:
           existingClaim: immich-thumbs
           globalMounts:
             - path: /data/thumbs
-
     machine-learning:
       controllers:
         main:
