@@ -1,7 +1,10 @@
+# Mail clients on the LAN and the tailnet: Traefik ends their TLS for
+# mx.home.bariss.dev on 465 and 993 and opens a new TLS connection to front,
+# checking its mx.bariss.dev certificate.
 apiVersion: traefik.io/v1alpha1
 kind: ServersTransportTCP
 metadata:
-  name: stalwart-tls
+  name: mailu-tls
 spec:
   tls:
     serverName: mx.bariss.dev
@@ -10,14 +13,14 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata:
-  name: stalwart-clients
+  name: mailu-clients
 spec:
   minVersion: VersionTLS12
 ---
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata:
-  name: stalwart-imap-clients
+  name: mailu-imap-clients
 spec:
   minVersion: VersionTLS12
   alpnProtocols:
@@ -26,35 +29,35 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRouteTCP
 metadata:
-  name: stalwart-submissions
+  name: mailu-submissions
 spec:
   entryPoints:
     - submissions
   routes:
     - match: HostSNI(`mx.home.bariss.dev`)
       services:
-        - name: stalwart
+        - name: mailu-front
           port: 465
           tls: true
-          serversTransport: stalwart-tls
+          serversTransport: mailu-tls
   tls:
     options:
-      name: stalwart-clients
+      name: mailu-clients
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRouteTCP
 metadata:
-  name: stalwart-imaps
+  name: mailu-imaps
 spec:
   entryPoints:
     - imaps
   routes:
     - match: HostSNI(`mx.home.bariss.dev`)
       services:
-        - name: stalwart
+        - name: mailu-front
           port: 993
           tls: true
-          serversTransport: stalwart-tls
+          serversTransport: mailu-tls
   tls:
     options:
-      name: stalwart-imap-clients
+      name: mailu-imap-clients

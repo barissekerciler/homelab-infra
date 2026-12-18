@@ -1,0 +1,18 @@
+# HAProxy 3 on Alpine: Mailu's SMTP proxy in Postfix's pod.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: haproxy
+  namespace: flux-system
+  labels:
+    image-automation: flux-system-apps
+spec:
+  imageRepositoryRef:
+    name: haproxy
+  filterTags:
+    pattern: '^(?P<version>\d+\.\d+\.\d+)-alpine$'
+    extract: '$version'
+  policy:
+    semver:
+      range: "^3.5.0"
+  digestReflectionPolicy: IfNotPresent

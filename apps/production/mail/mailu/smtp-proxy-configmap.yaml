@@ -1,0 +1,23 @@
+# HAProxy in Postfix's pod (release.yaml, postfix.extraContainers): takes the
+# SMTP connections the tunnel redirects to 185.182.51.25:2500 and passes them
+# to front:25 with a PROXY header carrying the sender's address.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mailu-smtp-proxy
+data:
+  haproxy.cfg: |
+    global
+      log stdout format raw local0 info
+    defaults
+      mode tcp
+      log global
+      option tcplog
+      timeout connect 10s
+      timeout client 5m
+      timeout server 5m
+    frontend smtp
+      bind 185.182.51.25:2500
+      default_backend front
+    backend front
+      server front mailu-front.mail.svc.cluster.local:25 send-proxy

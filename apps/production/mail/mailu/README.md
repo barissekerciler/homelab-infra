@@ -6,8 +6,22 @@ the admin UI on HTTP), admin, Postfix, Dovecot, Rspamd and Redis. Roundcube
 (`../roundcube`) is the webmail; the chart's own webmail, ClamAV, Tika,
 oletools, WebDAV and Fetchmail are off.
 
-Mailu runs beside Stalwart (`../stalwart`), which still holds the tunnel, the
-client routes and the mailbox until the cutover.
+## Tunnel
+
+The VPS owns the public address 185.182.51.25 (`mx.bariss.dev`) and reaches
+the cluster through one WireGuard tunnel, which lives in Postfix's pod: the
+init container `wireguard` (`release.yaml`, `postfix.initContainers`) sets up
+`wg0` with the key from `mailu-secret`.
+
+- Inbound: the VPS forwards port 25 into `wg0`. The pod redirects it to
+  HAProxy (`smtp-proxy`, `smtp-proxy-configmap.yaml`) on port 2500, which
+  passes it to front's port 25 with a PROXY header, so front, Postfix and
+  Rspamd see the sender's address. `wg0` accepts nothing else.
+- Outbound: Postfix's connections to port 25 outside the cluster leave
+  through `wg0` from 185.182.51.25, which SPF lists. IPv6 port 25 is
+  rejected, so no mail leaves from the nodes' own addresses.
+- DKIM: Mailu signs with selector `dkim` (`dkim._domainkey.bariss.dev` in
+  Cloudflare); the key is on the admin volume.
 
 ## Data
 
@@ -24,6 +38,11 @@ client routes and the mailbox until the cutover.
 
 ## Access
 
+- Mail clients on the LAN and the tailnet: `mx.home.bariss.dev`, 465
+  (submissions) and 993 (IMAPS) through Traefik (`private-client-routes.yaml`),
+  which checks front's `mx.bariss.dev` certificate.
+- Roundcube talks to front directly: IMAPS 993, submissions 465 and
+  ManageSieve 4190 (`mailu-front-ext`, the Service that has 4190).
 - Admin UI: `https://mailu.home.bariss.dev`, behind the GitHub sign-in and
   then Mailu's own login (a mail account with the global admin flag).
 - Front's certificate for `mx.bariss.dev` comes from cert-manager
@@ -32,8 +51,8 @@ client routes and the mailbox until the cutover.
   because Postfix relays for and trusts XCLIENT from the whole pod network,
   front reads the client address from a PROXY header on port 25, and Redis has
   no password. Front also admits Traefik (80, 465, 993) and Roundcube (465,
-  993, 4190). Postfix reaches only DNS and Mailu's pods, so it sends no mail
-  until the tunnel is in its pod.
+  993, 4190). Postfix reaches only DNS, Mailu's pods and the VPS's WireGuard
+  port.
 
 ## Secrets
 
