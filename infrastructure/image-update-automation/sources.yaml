@@ -172,15 +172,6 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: stalwart
-  namespace: flux-system
-spec:
-  image: stalwartlabs/stalwart
-  interval: 12h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
   name: uv-python3-11
   namespace: flux-system
 spec:

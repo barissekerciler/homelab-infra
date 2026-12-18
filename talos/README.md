@@ -125,7 +125,7 @@ Check it with `./scripts/check-network-policies.sh`. It checks that the agents
 run, then, from a throwaway pod in claude-agents on each node in turn (it
 names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
-(`postgres-rw`), and time out on OpenBao, Immich, Nextcloud, Stalwart,
+(`postgres-rw`), and time out on OpenBao, Immich, Nextcloud, Mailu,
 Frigate, the NAS (SeaweedFS's S3 included), the camera DNAT and
 claude-browser's MCP port (every line `ok`). Hubble runs inside each agent (no
 relay, no UI) and shows the flows and verdicts of its own node; pick the agent

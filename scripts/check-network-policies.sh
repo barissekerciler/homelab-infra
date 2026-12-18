@@ -73,7 +73,7 @@ check open    "PostgreSQL (postgres-rw)"            http://postgres-rw.postgresq
 check blocked "openbao"                             http://openbao-active.openbao.svc:8200/v1/sys/health
 check blocked "immich"                              http://immich-server.immich.svc:2283
 check blocked "nextcloud"                           http://nextcloud.nextcloud.svc:8080
-check blocked "mail (stalwart)"                     http://stalwart.mail.svc:8080
+check blocked "mail (mailu-admin)"                  http://mailu-admin.mail.svc:8080
 check blocked "frigate"                             http://frigate.frigate.svc:8971
 check blocked "SeaweedFS S3 on TrueNAS"             http://10.0.0.203:8333
 check blocked "TrueNAS 10.0.0.203"                  https://10.0.0.203
