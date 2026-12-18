@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mail
+resources:
+  - pv.yaml
+  - pvc.yaml
+  - mailu-secret.yaml
+  - mailu-db-secret.yaml
+  - certificate.yaml
+  - release.yaml
+  - networkpolicy.yaml
+  - middleware.yaml
+  - ingress.yaml

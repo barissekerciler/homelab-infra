@@ -1,0 +1,13 @@
+# Front's certificate for SMTP STARTTLS, IMAPS, SMTPS and ManageSieve (DNS-01).
+# Front reloads it when cert-manager renews it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mailu-certificates
+spec:
+  secretName: mailu-certificates
+  dnsNames:
+    - mx.bariss.dev
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-prod

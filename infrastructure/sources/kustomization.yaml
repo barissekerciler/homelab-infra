@@ -15,6 +15,7 @@ resources:
   - jellyfin.yaml
   - jenkins.yaml
   - jetstack.yaml
+  - mailu.yaml
   - metrics-server.yaml
   - nextcloud.yaml
   - oauth2-proxy.yaml

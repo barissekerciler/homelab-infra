@@ -1,0 +1,22 @@
+# Mailu's admin UI, behind the GitHub sign-in and then Mailu's own login.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mailu
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: mail-mailu-auth@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: mailu.home.bariss.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mailu-front
+                port:
+                  number: 80
