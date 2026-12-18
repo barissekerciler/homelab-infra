@@ -196,7 +196,8 @@ commit plaintext secret values.
   `image-automation: flux-system-apps`, which takes the newest release of the
   current major ([docs/gitops.md](docs/gitops.md#image-automation),
   `tests/manifests/test_image_automation.py`). A new major is a manual change
-  of the policy's range.
+  of the policy's range. Immich's images have no policy: they are pinned by
+  hand to the version its database is at until its chart ships it.
 - **Chart CRDs**: `infrastructure` must not contain objects whose CRD a chart in
   it installs; put them under `infrastructure/configs/`. A new kind used after
   `infrastructure` needs its CRD in `infrastructure`'s health checks

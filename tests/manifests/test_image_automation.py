@@ -20,6 +20,8 @@ IMAGE = re.compile(r"^\s*(?:- )?image:\s+(\S+)")
 TAG = re.compile(r"^\s+tag:\s+\S")
 LABEL = {"image-automation": "flux-system-apps"}
 TUPPR = {"talos", "kubelet"}
+# Pinned by hand to the version its database is at, until its chart ships it.
+PINNED = {"apps/production/immich/release.yaml"}
 
 
 def tracked(*patterns):
@@ -60,7 +62,8 @@ def test_every_image_line_has_a_marker():
             # A shell variable in a script is not an image Flux deploys.
             if match and not match.group(1).startswith("$") and not MARKER.search(line):
                 missing.append(f"{path.relative_to(ROOT)}:{number}")
-            if path.name == "release.yaml" and TAG.match(line) and not MARKER.search(line):
+            if (path.name == "release.yaml" and TAG.match(line) and not MARKER.search(line)
+                    and path.relative_to(ROOT).as_posix() not in PINNED):
                 missing.append(f"{path.relative_to(ROOT)}:{number}")
     assert missing == []
 
