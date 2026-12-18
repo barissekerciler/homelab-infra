@@ -79,7 +79,7 @@ The restored tree is Dovecot's `/mail` (one directory per address, owned by
   which checks front's `mx.bariss.dev` certificate.
 - Roundcube talks to front directly: IMAPS 993, submissions 465 and
   ManageSieve 4190 (`mailu-front-ext`, the Service that has 4190).
-- Admin UI: `https://mailu.home.bariss.dev`, behind the GitHub sign-in and
+- Admin UI: `https://mailportal.home.bariss.dev`, behind the GitHub sign-in and
   then Mailu's own login (a mail account with the global admin flag).
 - Front's certificate for `mx.bariss.dev` comes from cert-manager
   (`certificate.yaml`, DNS-01); front reloads it on renewal.
