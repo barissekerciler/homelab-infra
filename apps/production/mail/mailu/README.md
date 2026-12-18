@@ -8,12 +8,12 @@ oletools, WebDAV and Fetchmail are off.
 
 ## Tunnel
 
-The VPS owns the public address 185.182.51.25 (`mx.bariss.dev`) and reaches
-the cluster through one WireGuard tunnel, which lives in Postfix's pod: the
-init container `wireguard` (`release.yaml`, `postfix.initContainers`) sets up
-`wg0` with the key from `mailu-secret`.
+The public address 185.182.51.25 (`mx.bariss.dev`) is rented from a
+provider and reaches the cluster through one WireGuard tunnel, which lives in
+Postfix's pod: the init container `wireguard` (`release.yaml`,
+`postfix.initContainers`) sets up `wg0` with the key from `mailu-secret`.
 
-- Inbound: the VPS forwards port 25 into `wg0`. The pod redirects it to
+- Inbound: the provider forwards port 25 into `wg0`. The pod redirects it to
   HAProxy (`smtp-proxy`, `smtp-proxy-configmap.yaml`) on port 2500, which
   passes it to front's port 25 with a PROXY header, so front, Postfix and
   Rspamd see the sender's address. `wg0` accepts nothing else.
@@ -22,6 +22,17 @@ init container `wireguard` (`release.yaml`, `postfix.initContainers`) sets up
   rejected, so no mail leaves from the nodes' own addresses.
 - DKIM: Mailu signs with selector `dkim` (`dkim._domainkey.bariss.dev` in
   Cloudflare); the key is on the admin volume.
+
+## DMARC reports
+
+Rspamd records the DMARC results of incoming mail in Redis, and the CronJob
+`mailu-dmarc-report` (`dmarc-report.yaml`) sends yesterday's aggregate
+reports at 02:30 to the addresses the senders' DMARC records name, through
+Postfix and the tunnel, signed like any other outgoing mail. Both read
+`dmarc.conf` from the Secret `mailu-dmarc` (`mailu-dmarc-secret.yaml`):
+Rspamd through `rspamd.overrides` (`valuesFrom` in `release.yaml`), the job
+as a mounted file. The job carries Mailu's instance label, so Mailu's pods
+admit it.
 
 ## Data
 
@@ -51,14 +62,15 @@ init container `wireguard` (`release.yaml`, `postfix.initContainers`) sets up
   because Postfix relays for and trusts XCLIENT from the whole pod network,
   front reads the client address from a PROXY header on port 25, and Redis has
   no password. Front also admits Traefik (80, 465, 993) and Roundcube (465,
-  993, 4190). Postfix reaches only DNS, Mailu's pods and the VPS's WireGuard
-  port.
+  993, 4190). Postfix reaches only DNS, Mailu's pods and the tunnel's
+  WireGuard endpoint.
 
 ## Secrets
 
 `secret/mail/mailu-secret` in OpenBao, keys `secret-key` (Mailu's session and
-cookie key) and `wireguard-private-key` (the tunnel's key). The database
-password is generated into `secret/postgresql/mailu-db`.
+cookie key) and `wireguard-private-key` (the tunnel's key);
+`secret/mail/mailu-dmarc`, key `sender` (the address DMARC reports come
+from). The database password is generated into `secret/postgresql/mailu-db`.
 
 ## Commands
 

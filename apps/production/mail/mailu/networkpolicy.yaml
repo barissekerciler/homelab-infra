@@ -55,7 +55,7 @@ spec:
           port: 4190
 ---
 # Postfix sends mail only through the tunnel in its own pod (README.md): it
-# reaches DNS, Mailu's pods and the VPS's WireGuard port, nothing else.
+# reaches DNS, Mailu's pods and the tunnel's WireGuard endpoint, nothing else.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

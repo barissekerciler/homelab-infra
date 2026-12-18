@@ -26,6 +26,13 @@ spec:
   upgrade:
     remediation:
       retries: 3
+  # Rspamd's DMARC settings, with the report sender from OpenBao
+  # (mailu-dmarc-secret.yaml).
+  valuesFrom:
+    - kind: Secret
+      name: mailu-dmarc
+      valuesKey: dmarc.conf
+      targetPath: rspamd.overrides.dmarc\.conf
   values:
     domain: bariss.dev
     # The first name is Postfix's HELO name and the certificate's name.
@@ -123,8 +130,8 @@ spec:
         limits:
           cpu: 500m
           memory: 256Mi
-      # The WireGuard tunnel to the VPS that owns 185.182.51.25 lives in this
-      # pod. Inbound: the VPS forwards port 25 into wg0, where it is
+      # The WireGuard tunnel of the rented address 185.182.51.25 lives in
+      # this pod. Inbound: the provider forwards port 25 into wg0, where it is
       # redirected to HAProxy (smtp-proxy), which hands it to front:25 with a
       # PROXY header, so front and Rspamd see the sender's address. wg0
       # accepts nothing else. Outbound: Postfix's connections to port 25
