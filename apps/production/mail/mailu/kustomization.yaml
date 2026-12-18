@@ -6,6 +6,7 @@ resources:
   - pvc.yaml
   - mailu-secret.yaml
   - mailu-db-secret.yaml
+  - mailu-dmarc-secret.yaml
   - certificate.yaml
   - release.yaml
   - networkpolicy.yaml
@@ -13,3 +14,4 @@ resources:
   - ingress.yaml
   - private-client-routes.yaml
   - smtp-proxy-configmap.yaml
+  - dmarc-report.yaml

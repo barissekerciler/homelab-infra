@@ -1,0 +1,63 @@
+# Sends yesterday's DMARC aggregate reports from Rspamd's data in Redis
+# (README.md). It hands them to Postfix on port 25, which relays for the pod
+# network; Mailu's instance label lets it reach Redis and Postfix
+# (networkpolicy.yaml).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mailu-dmarc-report
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/instance: mailu
+            app.kubernetes.io/component: dmarc-report
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            runAsGroup: 101
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: report
+              image: ghcr.io/mailu/rspamd:2024.06.58@sha256:b89dd13cb02dcb5ca94ed9fde1440bb621ba0b1bc0ad1de0fdcd4abf4b3578eb # {"$imagepolicy": "flux-system:mailu-rspamd"}
+              imagePullPolicy: IfNotPresent
+              command:
+                - rspamadm
+                - dmarc_report
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: dmarc
+                  mountPath: /etc/rspamd/local.d/dmarc.conf
+                  subPath: dmarc.conf
+                  readOnly: true
+          volumes:
+            - name: dmarc
+              secret:
+                secretName: mailu-dmarc
+                items:
+                  - key: dmarc.conf
+                    path: dmarc.conf
