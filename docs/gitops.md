@@ -500,6 +500,7 @@ flowchart LR
     pg["PostgreSQL postgres"]
     pantry["PostgreSQL postgres-pantry<br/>not backed up"]
     bao["OpenBao"]
+    mail["Mailu's Maildir"]
     copy["copy CronJobs"]
     frigate["Frigate"]
   end
@@ -516,6 +517,7 @@ flowchart LR
   bao -- "raft snapshot nightly" --> s3
   s3 -- "keeps its data on" --> swdata
   s3 --> copy -- "plain files, nightly" --> dumps
+  mail -- "encrypted tar, nightly" --> dumps
   dumps -- "Cloud Sync 00:45" --> hz
   appdata -- "Cloud Sync 01:00 to 04:00" --> hz
   frigate -- "every 5 seconds" --> hz
@@ -534,20 +536,23 @@ flowchart LR
   ([PostgreSQL](../apps/production/postgresql/README.md#backups),
   [OpenBao](../apps/production/openbao/README.md),
   [SeaweedFS](../truenas/apps/seaweedfs/README.md)).
+- **Mailu's Maildir goes straight to `db-dumps`.** A container in Dovecot's
+  pod writes it there every night at 00:15 as one compressed tar, encrypted
+  with its own password ([Mailu](../apps/production/mail/mailu/README.md#backup)).
 - **Only database backups go offsite through SeaweedFS.** Its own dataset has
   no Cloud Sync task, so a bucket added later for other backups stays on the
   NAS. OpenBao's raft snapshots count as database backups: the raft store is
   OpenBao's database, and without an offsite copy a lost house would lose
   every secret.
 - **Only data worth keeping is backed up.** The main PostgreSQL cluster
-  `postgres`, OpenBao, Immich, Nextcloud and Frigate are; the
+  `postgres`, OpenBao, Mailu's Maildir, Immich, Nextcloud and Frigate are; the
   `postgres-pantry` cluster holds expendable data and is not.
 - **The Storage Box keeps 10 daily snapshots**, so a sync that copies a
   deletion or a broken file can be undone.
 
 How much can be lost: `postgres` archives WAL continuously, so on site it loses
 at most the last few minutes and offsite the time since the last nightly copy.
-OpenBao, Immich and Nextcloud lose at most a day. `postgres-pantry` loses
+OpenBao, the mail, Immich and Nextcloud lose at most a day. `postgres-pantry` loses
 everything, by design.
 
 | What fails | What happens | Recovery |
@@ -556,5 +561,5 @@ everything, by design.
 | Two control planes | etcd loses its quorum: running pods keep running, but nothing is scheduled, restarted or applied until a second one is back. | Repair or reinstall one with `talos/`. |
 | `homelab4` | Only the tenant workload it is reserved for stops: the node holds no etcd member, no API server and no ingress. tuppr upgrades nothing while it is not Ready. | Bring it back, or reinstall it with `talos/`. |
 | The whole cluster | The volumes, SeaweedFS and the copies are on TrueNAS; at most PostgreSQL's last few minutes are lost. | Install Talos, create the [bootstrap](#bootstrap) Secrets and OpenBao's seal key; Flux rebuilds everything from Git, pinned volumes bind their old disks, and PostgreSQL restores from its Barman Cloud backups. |
-| TrueNAS | All volumes and the on-site backups. | Restore from the Storage Box: PostgreSQL and OpenBao from `db-dumps`, Immich and Nextcloud from their own copies. |
-| The house | Everything on site. | Start over from Git and the Storage Box. That needs the keys kept outside the house: OpenBao's seal key and the Cloud Sync encryption password and salt. |
+| TrueNAS | All volumes and the on-site backups. | Restore from the Storage Box: PostgreSQL, OpenBao and the mail from `db-dumps`, Immich and Nextcloud from their own copies. |
+| The house | Everything on site. | Start over from Git and the Storage Box. That needs the keys kept outside the house: OpenBao's seal key, the Cloud Sync encryption password and salt, and the mail backup's password. |

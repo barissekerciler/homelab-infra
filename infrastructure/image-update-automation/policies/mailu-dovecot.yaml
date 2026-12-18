@@ -1,0 +1,18 @@
+# Mailu's Dovecot image for the Maildir backup container; Dovecot itself
+# runs the chart's own tag.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: mailu-dovecot
+  namespace: flux-system
+  labels:
+    image-automation: flux-system-apps
+spec:
+  imageRepositoryRef:
+    name: mailu-dovecot
+  filterTags:
+    pattern: '^\d+\.\d+\.\d+$'
+  policy:
+    semver:
+      range: "^2024.6.58"
+  digestReflectionPolicy: IfNotPresent

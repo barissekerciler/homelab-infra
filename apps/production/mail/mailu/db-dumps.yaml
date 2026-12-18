@@ -1,0 +1,44 @@
+# The share apps/production/postgresql/backup-copy.yaml mounts (into
+# postgresql/), owned by 999:999; the Maildir backup writes into mail/
+# (backup-configmap.yaml), and Cloud Sync uploads it to the Storage Box.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mail-db-dumps-nfs-pv
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    app: mailu
+spec:
+  capacity:
+    storage: 20Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: freenas-nfs-csi
+  nfs:
+    server: 10.0.0.203
+    path: /mnt/pool1/apps/db-dumps
+  mountOptions:
+    - noatime
+    - nfsvers=4.1
+  # Only this claim may bind it; democratic-csi claims get their own volumes.
+  claimRef:
+    namespace: mail
+    name: db-dumps
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-dumps
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  storageClassName: freenas-nfs-csi
+  volumeName: mail-db-dumps-nfs-pv
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 20Gi
