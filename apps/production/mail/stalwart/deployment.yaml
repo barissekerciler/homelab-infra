@@ -64,7 +64,6 @@ spec:
               while iptables -D INPUT -i wg0 -j STALWART_WG_INPUT 2>/dev/null; do :; done
               iptables -A INPUT -i wg0 -j STALWART_WG_INPUT
               iptables -A STALWART_WG_INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-              iptables -A STALWART_WG_INPUT -p tcp --dport 25 -j ACCEPT
               iptables -A STALWART_WG_INPUT -j DROP
           securityContext:
             allowPrivilegeEscalation: false
