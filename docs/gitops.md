@@ -412,10 +412,10 @@ delete them.
 
 Every image Flux deploys that a chart does not pick itself follows an
 ImagePolicy: container images in hand-written manifests and the image tags
-set in HelmRelease values (Immich, Jellyfin, Vikunja, oauth2-proxy,
-democratic-csi). The image line carries an `$imagepolicy` marker, and Flux
-commits the newest matching tag to `main`
-(`tests/manifests/test_image_automation.py`).
+set in HelmRelease values (Jellyfin, Vikunja, oauth2-proxy, democratic-csi).
+The image line carries an `$imagepolicy` marker, and Flux commits the newest
+matching tag to `main` (`tests/manifests/test_image_automation.py`). Immich's
+images come from its chart version.
 
 `infrastructure/image-update-automation/` contains:
 
@@ -432,7 +432,7 @@ commits the newest matching tag to `main`
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`, `-noble`,
   `-3.13-trixie`) and extracts the version from it. Policies record the
   image's digest, so the manifests pin `<tag>@sha256:...` where the
-  manifest or chart takes one (`:digest` markers for Immich's chart).
+  manifest takes one.
   Images without usable version tags follow a floating tag and its digest:
   LinuxServer.io's WireGuard image, whose `-ls<build>` tags are not semver
   and whose build counter restarts, `latest` of Redlib's fork, whose

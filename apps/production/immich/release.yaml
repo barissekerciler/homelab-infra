@@ -16,6 +16,12 @@ spec:
         name: immich
         namespace: flux-system
   interval: 1h0m0s
+  # The chart's values.schema.json $refs bjw-s common's schema by URL, and
+  # helm-controller does not fetch remote schemas.
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   values:
     controllers:
       main:
@@ -63,9 +69,6 @@ spec:
             priorityClassName: homelab-critical
           containers:
             main:
-              image:
-                tag: v3.4.3 # {"$imagepolicy": "flux-system:immich-server:tag"}
-                digest: sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440 # {"$imagepolicy": "flux-system:immich-server:digest"}
               resources:
                 requests:
                   cpu: 5m
@@ -99,9 +102,6 @@ spec:
           strategy: Recreate
           containers:
             main:
-              image:
-                tag: v3.4.3 # {"$imagepolicy": "flux-system:immich-machine-learning:tag"}
-                digest: sha256:a8a8c972335745250e80b45d4bbaa5f011c3d66f17729f4ecb0ce9147d07525d # {"$imagepolicy": "flux-system:immich-machine-learning:digest"}
               # Loading the 8.5 GB SigLIP2 model blocks /ping for minutes on one
               # core; the chart's 1 s / 3 failure probes would kill it mid-load.
               probes:
