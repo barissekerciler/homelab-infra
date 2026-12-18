@@ -8,6 +8,9 @@ metadata:
 data:
   haproxy.cfg: |
     global
+      # Without a limit HAProxy sizes itself from the open-file limit and
+      # outgrows its memory limit.
+      maxconn 200
       log stdout format raw local0 info
     defaults
       mode tcp
