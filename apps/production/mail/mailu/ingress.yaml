@@ -1,4 +1,7 @@
-# Mailu's admin UI, behind the GitHub sign-in and then Mailu's own login.
+# Mailu's admin UI at mail.home.bariss.dev/admin, behind the GitHub sign-in and
+# then Mailu's own login. Roundcube serves the rest of the host
+# (../roundcube/ingress.yaml); /sso/ and /static/ are the admin UI's login and
+# assets.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -10,10 +13,24 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: mailportal.home.bariss.dev
+    - host: mail.home.bariss.dev
       http:
         paths:
-          - path: /
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: mailu-front
+                port:
+                  number: 80
+          - path: /sso/
+            pathType: Prefix
+            backend:
+              service:
+                name: mailu-front
+                port:
+                  number: 80
+          - path: /static/
             pathType: Prefix
             backend:
               service:
