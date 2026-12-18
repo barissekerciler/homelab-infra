@@ -415,7 +415,8 @@ ImagePolicy: container images in hand-written manifests and the image tags
 set in HelmRelease values (Jellyfin, Vikunja, oauth2-proxy, democratic-csi).
 The image line carries an `$imagepolicy` marker, and Flux commits the newest
 matching tag to `main` (`tests/manifests/test_image_automation.py`). Immich's
-images come from its chart version.
+images are pinned by hand to v3.4.2, the version its database is at, until
+its chart ships that version; then the chart picks them.
 
 `infrastructure/image-update-automation/` contains:
 
