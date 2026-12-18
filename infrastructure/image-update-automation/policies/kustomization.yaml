@@ -14,8 +14,6 @@ resources:
   - frigate.yaml
   - gluetun.yaml
   - haproxy.yaml
-  - immich-machine-learning.yaml
-  - immich-server.yaml
   - intel-gpu-plugin.yaml
   - jellyfin.yaml
   - oauth2-proxy.yaml
