@@ -4,4 +4,5 @@ namespace: mail
 resources:
   - namespace.yaml
   - stalwart
+  - mailu
   - roundcube

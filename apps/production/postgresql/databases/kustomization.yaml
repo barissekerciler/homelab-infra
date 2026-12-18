@@ -10,6 +10,8 @@ resources:
   - stalwart-db-secret.yaml
   - roundcube.yaml
   - roundcube-db-secret.yaml
+  - mailu.yaml
+  - mailu-db-secret.yaml
   - vikunja.yaml
   - vikunja-db-secret.yaml
   - dispatcharr.yaml

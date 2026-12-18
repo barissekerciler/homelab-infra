@@ -1,0 +1,178 @@
+# Mailu: front (nginx and a Dovecot proxy), admin, Postfix, Dovecot, Rspamd
+# and Redis. The existing Roundcube (../roundcube) is the webmail, so the
+# chart's own is off. Each component keeps its data on its own pinned iSCSI
+# volume (pv.yaml, pvc.yaml), so the Deployments are Recreate.
+#
+# Mail reaches the internet through Postfix's pod only; README.md describes
+# the tunnel and the client routes.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mailu
+spec:
+  releaseName: mailu
+  chart:
+    spec:
+      chart: mailu
+      version: "2.x"
+      sourceRef:
+        kind: HelmRepository
+        name: mailu
+        namespace: flux-system
+  interval: 1h0m0s
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    domain: bariss.dev
+    # The first name is Postfix's HELO name and the certificate's name.
+    hostnames:
+      - mx.bariss.dev
+    # Key secret-key (mailu-secret.yaml).
+    existingSecret: mailu-secret
+    # The pod network (talos/patches/common.yaml): Postfix relays for it and
+    # trusts its XCLIENT, so only Mailu's own pods reach Postfix
+    # (networkpolicy.yaml).
+    subnet: 10.42.0.0/16
+    # The account and its aliases are copied from the old server, not created
+    # with a welcome mail.
+    # Unused (initialAccount is off); without a name the chart generates a
+    # password Secret of its own.
+    initialAccount:
+      existingSecret: mailu-secret
+    welcomeMessage:
+      enabled: false
+    externalDatabase:
+      enabled: true
+      type: postgresql
+      host: postgres-rw.postgresql.svc.cluster.local
+      port: "5432"
+      database: mailu
+      username: mailu
+      existingSecret: mailu-db
+      existingSecretPasswordKey: password
+    persistence:
+      single_pvc: false
+    # The admin UI has its own Ingress behind the GitHub sign-in
+    # (ingress.yaml); front serves it over plain HTTP on port 80.
+    ingress:
+      enabled: false
+      tlsFlavorOverride: mail
+      existingSecret: mailu-certificates
+      # Trusted for the PROXY header on port 25 (from the forwarder beside
+      # Postfix) and Traefik's X-Real-IP on the admin UI; the chart refuses a
+      # realIpHeader together with PROXY protocol, and nginx reads X-Real-IP
+      # without one.
+      realIpFrom: 10.42.0.0/16
+      realIpHeader: ""
+      proxyProtocol:
+        smtp: true
+    # Our own NetworkPolicies (networkpolicy.yaml): the chart's admit port 25
+    # from every pod in the cluster.
+    networkPolicy:
+      enabled: false
+    front:
+      priorityClassName: homelab-critical
+      hostPort:
+        enabled: false
+      # A second ClusterIP Service with only these ports; it also turns on
+      # PROXY protocol and ManageSieve in front.
+      externalService:
+        enabled: true
+        type: ClusterIP
+        ports:
+          pop3s: false
+          imaps: true
+          smtp: true
+          smtps: true
+          submission: false
+          manageSieve: true
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+    admin:
+      priorityClassName: homelab-critical
+      persistence:
+        existingClaim: mailu-admin
+      updateStrategy:
+        type: Recreate
+      resources:
+        requests:
+          cpu: 20m
+          memory: 192Mi
+        limits:
+          cpu: "1"
+          memory: 512Mi
+    postfix:
+      priorityClassName: homelab-critical
+      persistence:
+        existingClaim: mailu-postfix
+      updateStrategy:
+        type: Recreate
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+    dovecot:
+      priorityClassName: homelab-critical
+      persistence:
+        existingClaim: mailu-dovecot
+      updateStrategy:
+        type: Recreate
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+    rspamd:
+      priorityClassName: homelab-critical
+      persistence:
+        existingClaim: mailu-rspamd
+      updateStrategy:
+        type: Recreate
+      resources:
+        requests:
+          cpu: 20m
+          memory: 192Mi
+        limits:
+          cpu: "1"
+          memory: 512Mi
+    redis:
+      # Only Mailu's own pods reach it (networkpolicy.yaml).
+      networkPolicy:
+        enabled: false
+      master:
+        priorityClassName: homelab-critical
+        persistence:
+          existingClaim: mailu-redis
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 250m
+            memory: 128Mi
+    webmail:
+      enabled: false
+    clamav:
+      enabled: false
+    tika:
+      enabled: false
+    oletools:
+      enabled: false
+    webdav:
+      enabled: false
+    fetchmail:
+      enabled: false

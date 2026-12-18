@@ -19,6 +19,7 @@ Runbooks sit next to what they describe:
 | [SeaweedFS](../truenas/apps/seaweedfs/README.md) | The S3 staging area for backups on TrueNAS: buckets, keys, install, offsite copy |
 | [node-exporter](../truenas/apps/node-exporter/README.md) | The NAS's metrics for Prometheus |
 | [Exit VPS](../vps/README.md) | The VPS Dispatcharr reaches the internet through, also the tailnet's exit node: firewall, peers, keys, proxy, tailnet policy, set-up |
+| [Mailu](../apps/production/mail/mailu/README.md) | The mail server: components, volumes, access, secrets |
 | [Umami](../apps/production/umami/README.md) | Web analytics: the dashboard, the tracker on the blog, first sign-in, secrets |
 | [WatchParty](../apps/production/watchparty/README.md) | Watching videos together: the image built from upstream, what is left out |
 | [Frigate](../apps/production/frigate/README.md) | The camera, offsite recordings, restore after losing the house |

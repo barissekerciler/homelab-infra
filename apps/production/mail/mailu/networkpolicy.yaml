@@ -1,0 +1,86 @@
+# Postfix relays for and trusts XCLIENT from the whole pod network (Mailu's
+# SUBNET), front takes the client address from any PROXY header on port 25,
+# and Redis has no password: Mailu's pods admit only each other.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailu-internal
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: mailu
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: mailu
+---
+# Front's mail ports for clients, which all log in: Traefik's routes for
+# mx.home.bariss.dev and the admin UI, and Roundcube.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailu-front
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: mailu
+      app.kubernetes.io/component: front
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 465
+        - protocol: TCP
+          port: 993
+    - from:
+        - podSelector:
+            matchLabels:
+              app: roundcube
+      ports:
+        - protocol: TCP
+          port: 465
+        - protocol: TCP
+          port: 993
+        - protocol: TCP
+          port: 4190
+---
+# Postfix sends mail only through the tunnel in its own pod (README.md): it
+# reaches DNS and Mailu's pods, nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailu-postfix
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: mailu
+      app.kubernetes.io/component: postfix
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: mailu
