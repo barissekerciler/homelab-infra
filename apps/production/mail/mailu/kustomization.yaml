@@ -4,6 +4,7 @@ namespace: mail
 resources:
   - pv.yaml
   - pvc.yaml
+  - wireguard-configmap.yaml
   - mailu-secret.yaml
   - mailu-db-secret.yaml
   - mailu-dmarc-secret.yaml

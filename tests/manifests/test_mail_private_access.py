@@ -38,31 +38,33 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
         cls.infrastructure = render(REPO_ROOT / "infrastructure")
 
     def test_public_wireguard_accepts_only_server_smtp(self):
+        config = resource(self.mail, "ConfigMap", "mailu-wireguard-template")
+        post_up = [
+            line.split("=", 1)[1].strip()
+            for line in config["data"]["wg0.conf"].splitlines()
+            if line.startswith("PostUp")
+        ]
+        inbound = [line for line in post_up if "INPUT -i %i" in line]
+
+        self.assertEqual(
+            inbound,
+            [
+                "iptables -A INPUT -i %i -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+                "iptables -A INPUT -i %i -p tcp --dport 2500 -m conntrack --ctstate DNAT --ctorigdstport 25 -j ACCEPT",
+                "iptables -A INPUT -i %i -j DROP",
+            ],
+        )
+
+    def test_postfix_sends_only_from_the_tunnel_address_over_ipv4(self):
         values = yaml.safe_load(
             (REPO_ROOT / "apps/production/mail/mailu/release.yaml").read_text()
         )["spec"]["values"]
-        wireguard = next(
-            item
-            for item in values["postfix"]["initContainers"]
-            if item["name"] == "wireguard"
-        )
-        script = "\n".join(wireguard["args"])
-        lines = [line.strip() for line in script.splitlines()]
-        public_accepts = [
-            line
-            for line in lines
-            if "MAILU_WG_INPUT" in line and "-j ACCEPT" in line
-        ]
+        settings = values["postfix"]["overrides"]["postfix.cf"].splitlines()
 
-        self.assertEqual(
-            public_accepts,
-            [
-                "iptables -A MAILU_WG_INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
-                "iptables -A MAILU_WG_INPUT -p tcp --dport 2500 -m conntrack --ctstate DNAT --ctorigdstport 25 -j ACCEPT",
-            ],
+        self.assertIn("inet_protocols = ipv4", settings)
+        self.assertTrue(
+            any(line.startswith("smtp_bind_address = ") for line in settings)
         )
-        self.assertEqual(lines[-1], "iptables -A MAILU_WG_INPUT -j DROP")
-        self.assertIn("ip6tables -A OUTPUT -p tcp --dport 25 -j REJECT", lines)
 
     def test_private_routes_terminate_home_tls_and_reencrypt_to_mailu(self):
         transport = resource(self.mail, "ServersTransportTCP", "mailu-tls")
