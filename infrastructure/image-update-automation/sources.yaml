@@ -46,15 +46,6 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: democratic-csi
-  namespace: flux-system
-spec:
-  image: ghcr.io/democratic-csi/democratic-csi
-  interval: 12h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
   name: devcontainers-python
   namespace: flux-system
 spec:
@@ -95,24 +86,6 @@ metadata:
   namespace: flux-system
 spec:
   image: intel/intel-gpu-plugin
-  interval: 12h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
-  name: jellyfin
-  namespace: flux-system
-spec:
-  image: ghcr.io/jellyfin/jellyfin
-  interval: 6h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
-  name: oauth2-proxy
-  namespace: flux-system
-spec:
-  image: quay.io/oauth2-proxy/oauth2-proxy
   interval: 12h
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
@@ -185,15 +158,6 @@ metadata:
   namespace: flux-system
 spec:
   image: valkey/valkey
-  interval: 12h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
-  name: vikunja
-  namespace: flux-system
-spec:
-  image: vikunja/vikunja
   interval: 12h
 ---
 apiVersion: image.toolkit.fluxcd.io/v1

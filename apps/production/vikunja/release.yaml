@@ -23,9 +23,6 @@ spec:
       retries: 3
   values:
     vikunja:
-      image:
-        repository: vikunja/vikunja
-        tag: 2.8.0 # {"$imagepolicy": "flux-system:vikunja:tag"}
       controller:
         annotations:
           reloader.stakater.com/auto: "true"
