@@ -42,13 +42,15 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+              # rspamadm loads Rspamd's whole configuration: about 270Mi at
+              # its peak.
               resources:
                 requests:
                   cpu: 10m
                   memory: 64Mi
                 limits:
                   cpu: 500m
-                  memory: 256Mi
+                  memory: 512Mi
               volumeMounts:
                 - name: dmarc
                   mountPath: /etc/rspamd/local.d/dmarc.conf
