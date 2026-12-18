@@ -6,8 +6,6 @@ resources:
   - immich-db-secret.yaml
   - nextcloud.yaml
   - nextcloud-db-secret.yaml
-  - stalwart.yaml
-  - stalwart-db-secret.yaml
   - roundcube.yaml
   - roundcube-db-secret.yaml
   - mailu.yaml

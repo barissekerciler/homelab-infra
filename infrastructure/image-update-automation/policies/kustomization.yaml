@@ -22,7 +22,6 @@ resources:
   - redis.yaml
   - roundcube.yaml
   - seerr.yaml
-  - stalwart.yaml
   - uv-python3-11.yaml
   - valkey.yaml
   - vikunja.yaml
