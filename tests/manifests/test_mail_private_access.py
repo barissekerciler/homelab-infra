@@ -37,23 +37,35 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
         cls.mail = render(REPO_ROOT / "apps" / "production" / "mail")
         cls.infrastructure = render(REPO_ROOT / "infrastructure")
 
-    def test_public_wireguard_accepts_nothing_new(self):
-        deployment = resource(self.mail, "Deployment", "stalwart")
-        init_containers = deployment["spec"]["template"]["spec"]["initContainers"]
-        wireguard = next(item for item in init_containers if item["name"] == "wireguard")
+    def test_public_wireguard_accepts_only_server_smtp(self):
+        values = yaml.safe_load(
+            (REPO_ROOT / "apps/production/mail/mailu/release.yaml").read_text()
+        )["spec"]["values"]
+        wireguard = next(
+            item
+            for item in values["postfix"]["initContainers"]
+            if item["name"] == "wireguard"
+        )
         script = "\n".join(wireguard["args"])
+        lines = [line.strip() for line in script.splitlines()]
         public_accepts = [
-            line.strip()
-            for line in script.splitlines()
-            if "STALWART_WG_INPUT" in line
-            and "-p tcp" in line
-            and "-j ACCEPT" in line
+            line
+            for line in lines
+            if "MAILU_WG_INPUT" in line and "-j ACCEPT" in line
         ]
 
-        self.assertEqual(public_accepts, [])
+        self.assertEqual(
+            public_accepts,
+            [
+                "iptables -A MAILU_WG_INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+                "iptables -A MAILU_WG_INPUT -p tcp --dport 2500 -m conntrack --ctstate DNAT --ctorigdstport 25 -j ACCEPT",
+            ],
+        )
+        self.assertEqual(lines[-1], "iptables -A MAILU_WG_INPUT -j DROP")
+        self.assertIn("ip6tables -A OUTPUT -p tcp --dport 25 -j REJECT", lines)
 
-    def test_private_routes_terminate_home_tls_and_reencrypt_to_stalwart(self):
-        transport = resource(self.mail, "ServersTransportTCP", "stalwart-tls")
+    def test_private_routes_terminate_home_tls_and_reencrypt_to_mailu(self):
+        transport = resource(self.mail, "ServersTransportTCP", "mailu-tls")
         self.assertEqual(
             transport["spec"],
             {
@@ -64,14 +76,14 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
             },
         )
 
-        client_tls = resource(self.mail, "TLSOption", "stalwart-clients")
+        client_tls = resource(self.mail, "TLSOption", "mailu-clients")
         self.assertEqual(
             client_tls["spec"],
             {"minVersion": "VersionTLS12"},
         )
 
         imap_client_tls = resource(
-            self.mail, "TLSOption", "stalwart-imap-clients"
+            self.mail, "TLSOption", "mailu-imap-clients"
         )
         self.assertEqual(
             imap_client_tls["spec"],
@@ -82,8 +94,8 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
         )
 
         expectations = {
-            "stalwart-submissions": ("submissions", 465, "stalwart-clients"),
-            "stalwart-imaps": ("imaps", 993, "stalwart-imap-clients"),
+            "mailu-submissions": ("submissions", 465, "mailu-clients"),
+            "mailu-imaps": ("imaps", 993, "mailu-imap-clients"),
         }
         for name, (entrypoint, port, tls_option) in expectations.items():
             route = resource(self.mail, "IngressRouteTCP", name)
@@ -99,10 +111,10 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
                 rule["services"],
                 [
                     {
-                        "name": "stalwart",
+                        "name": "mailu-front",
                         "port": port,
                         "tls": True,
-                        "serversTransport": "stalwart-tls",
+                        "serversTransport": "mailu-tls",
                     },
                 ],
             )

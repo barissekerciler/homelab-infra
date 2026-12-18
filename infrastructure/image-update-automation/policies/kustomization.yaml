@@ -13,6 +13,7 @@ resources:
   - dispatcharr.yaml
   - frigate.yaml
   - gluetun.yaml
+  - haproxy.yaml
   - immich-machine-learning.yaml
   - immich-server.yaml
   - intel-gpu-plugin.yaml

@@ -11,3 +11,5 @@ resources:
   - networkpolicy.yaml
   - middleware.yaml
   - ingress.yaml
+  - private-client-routes.yaml
+  - smtp-proxy-configmap.yaml

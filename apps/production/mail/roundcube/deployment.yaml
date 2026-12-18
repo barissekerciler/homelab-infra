@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: roundcube-config
 data:
-  zzz-stalwart.php: |
+  zzz-mail.php: |
     <?php
     $config['smtp_user'] = '%u';
     $config['smtp_pass'] = '%p';
@@ -21,7 +21,7 @@ data:
         'peer_name' => 'mx.bariss.dev',
       ],
     ];
-    $config['managesieve_host'] = 'tls://stalwart:4190';
+    $config['managesieve_host'] = 'tls://mailu-front-ext:4190';
     $config['managesieve_conn_options'] = [
       'ssl' => [
         'verify_peer' => true,
@@ -63,11 +63,11 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: ROUNDCUBEMAIL_DEFAULT_HOST
-              value: ssl://stalwart
+              value: ssl://mailu-front
             - name: ROUNDCUBEMAIL_DEFAULT_PORT
               value: "993"
             - name: ROUNDCUBEMAIL_SMTP_SERVER
-              value: ssl://stalwart
+              value: ssl://mailu-front
             - name: ROUNDCUBEMAIL_SMTP_PORT
               value: "465"
             - name: ROUNDCUBEMAIL_PLUGINS
@@ -117,8 +117,8 @@ spec:
             runAsUser: 33
           volumeMounts:
             - name: roundcube-config
-              mountPath: /var/roundcube/config/zzz-stalwart.php
-              subPath: zzz-stalwart.php
+              mountPath: /var/roundcube/config/zzz-mail.php
+              subPath: zzz-mail.php
               readOnly: true
             - name: roundcube-secret
               mountPath: /run/secrets

@@ -123,6 +123,111 @@ spec:
         limits:
           cpu: 500m
           memory: 256Mi
+      # The WireGuard tunnel to the VPS that owns 185.182.51.25 lives in this
+      # pod. Inbound: the VPS forwards port 25 into wg0, where it is
+      # redirected to HAProxy (smtp-proxy), which hands it to front:25 with a
+      # PROXY header, so front and Rspamd see the sender's address. wg0
+      # accepts nothing else. Outbound: Postfix's connections to port 25
+      # outside the cluster leave through wg0 from 185.182.51.25; IPv6 port
+      # 25 is rejected.
+      initContainers:
+        - name: wireguard
+          image: lscr.io/linuxserver/wireguard:latest@sha256:8788ed1dbd7987b8bd2bf099bc0b5fe575d6ed3182001ffd9f8bd04b99911f0b # {"$imagepolicy": "flux-system:wireguard"}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              ip link delete wg0 2>/dev/null || true
+              ip link add wg0 type wireguard
+              ip address add 172.16.6.2/30 dev wg0
+              ip address add 185.182.51.25/32 dev wg0
+              wg set wg0 \
+                private-key /run/mail-secrets/wireguard-private-key \
+                peer cvg3cSk4ZdVKhmlW+cayse4vcsvcLsYItGhdEVvb7nI= \
+                endpoint 185.182.51.2:36075 \
+                allowed-ips 0.0.0.0/0 \
+                persistent-keepalive 25
+              ip link set mtu 1420 up dev wg0
+              ip route add default dev wg0 table 252
+              ip rule del from 185.182.51.25/32 table 252 priority 100 2>/dev/null || true
+              ip rule del fwmark 25 table 252 priority 101 2>/dev/null || true
+              ip rule del fwmark 25 prohibit priority 102 2>/dev/null || true
+              ip rule add from 185.182.51.25/32 table 252 priority 100
+              ip rule add fwmark 25 table 252 priority 101
+              ip rule add fwmark 25 prohibit priority 102
+              iptables -t mangle -F OUTPUT
+              iptables -t mangle -A OUTPUT -d 10.42.0.0/16 -j RETURN
+              iptables -t mangle -A OUTPUT -d 10.43.0.0/16 -j RETURN
+              iptables -t mangle -A OUTPUT -p tcp --dport 25 -j MARK --set-mark 25
+              iptables -t nat -F POSTROUTING
+              iptables -t nat -A POSTROUTING -o wg0 -p tcp --dport 25 -j SNAT --to-source 185.182.51.25
+              iptables -t nat -F PREROUTING
+              iptables -t nat -A PREROUTING -i wg0 -d 185.182.51.25 -p tcp --dport 25 -j DNAT --to-destination 185.182.51.25:2500
+              ip6tables -F OUTPUT
+              ip6tables -A OUTPUT -p tcp --dport 25 -j REJECT
+              iptables -N MAILU_WG_INPUT 2>/dev/null || iptables -F MAILU_WG_INPUT
+              while iptables -D INPUT -i wg0 -j MAILU_WG_INPUT 2>/dev/null; do :; done
+              iptables -A INPUT -i wg0 -j MAILU_WG_INPUT
+              iptables -A MAILU_WG_INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+              iptables -A MAILU_WG_INPUT -p tcp --dport 2500 -m conntrack --ctstate DNAT --ctorigdstport 25 -j ACCEPT
+              iptables -A MAILU_WG_INPUT -j DROP
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - NET_ADMIN
+                - NET_RAW
+            runAsNonRoot: false
+            runAsUser: 0
+          volumeMounts:
+            - name: wireguard-key
+              mountPath: /run/mail-secrets
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      extraContainers:
+        - name: smtp-proxy
+          image: docker.io/library/haproxy:3.5.0-alpine@sha256:e2f143f24f03c0139b94fb8a5bc833e8921c895baec9eb598b643924d51c2e68 # {"$imagepolicy": "flux-system:haproxy"}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 99
+            runAsGroup: 99
+          volumeMounts:
+            - name: smtp-proxy-config
+              mountPath: /usr/local/etc/haproxy
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+      extraVolumes:
+        - name: wireguard-key
+          secret:
+            secretName: mailu-secret
+            items:
+              - key: wireguard-private-key
+                path: wireguard-private-key
+        - name: smtp-proxy-config
+          configMap:
+            name: mailu-smtp-proxy
     dovecot:
       priorityClassName: homelab-critical
       persistence:
