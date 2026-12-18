@@ -37,7 +37,7 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
         cls.mail = render(REPO_ROOT / "apps" / "production" / "mail")
         cls.infrastructure = render(REPO_ROOT / "infrastructure")
 
-    def test_public_wireguard_accepts_only_server_smtp(self):
+    def test_public_wireguard_accepts_nothing_new(self):
         deployment = resource(self.mail, "Deployment", "stalwart")
         init_containers = deployment["spec"]["template"]["spec"]["initContainers"]
         wireguard = next(item for item in init_containers if item["name"] == "wireguard")
@@ -50,12 +50,7 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
             and "-j ACCEPT" in line
         ]
 
-        self.assertEqual(
-            public_accepts,
-            [
-                "iptables -A STALWART_WG_INPUT -p tcp --dport 25 -j ACCEPT",
-            ],
-        )
+        self.assertEqual(public_accepts, [])
 
     def test_private_routes_terminate_home_tls_and_reencrypt_to_stalwart(self):
         transport = resource(self.mail, "ServersTransportTCP", "stalwart-tls")
