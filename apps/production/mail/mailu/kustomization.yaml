@@ -7,6 +7,7 @@ resources:
   - mailu-secret.yaml
   - mailu-db-secret.yaml
   - mailu-dmarc-secret.yaml
+  - mailu-backup-secret.yaml
   - certificate.yaml
   - release.yaml
   - networkpolicy.yaml
@@ -15,3 +16,5 @@ resources:
   - private-client-routes.yaml
   - smtp-proxy-configmap.yaml
   - dmarc-report.yaml
+  - backup-configmap.yaml
+  - db-dumps.yaml

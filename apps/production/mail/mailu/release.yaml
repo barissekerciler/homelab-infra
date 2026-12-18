@@ -248,6 +248,70 @@ spec:
         limits:
           cpu: 500m
           memory: 512Mi
+      # The Maildir's nightly backup (backup-configmap.yaml, README.md): it
+      # reads the Maildir as root, so it keeps only the capabilities to read
+      # any file and to switch to the share's user.
+      extraContainers:
+        - name: backup
+          image: ghcr.io/mailu/dovecot:2024.06.58@sha256:a03363ef7c041b28058044452d2235b1519ec7c733bbe64da662250ded298053 # {"$imagepolicy": "flux-system:mailu-dovecot"}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - /scripts/backup.sh
+          env:
+            - name: TZ
+              value: Europe/Berlin
+            # Before Cloud Sync uploads db-dumps at 00:45.
+            - name: AT
+              value: "00:15"
+            - name: KEEP_DAYS
+              value: "14"
+            - name: PASSWORD_FILE
+              value: /run/backup/password
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - DAC_READ_SEARCH
+                - SETUID
+                - SETGID
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              subPath: dovecotmail
+              mountPath: /mail
+              readOnly: true
+            - name: dumps
+              mountPath: /dumps
+            - name: backup-script
+              mountPath: /scripts
+              readOnly: true
+            - name: backup-password
+              mountPath: /run/backup
+              readOnly: true
+      extraVolumes:
+        - name: dumps
+          persistentVolumeClaim:
+            claimName: db-dumps
+        - name: backup-script
+          configMap:
+            name: mailu-backup
+        # Optional, so Dovecot starts while the password is not in OpenBao
+        # yet; the script then skips the copy and says so.
+        - name: backup-password
+          secret:
+            secretName: mailu-backup
+            optional: true
     rspamd:
       priorityClassName: homelab-critical
       persistence:

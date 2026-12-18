@@ -13,6 +13,7 @@ resources:
   - frigate.yaml
   - gluetun.yaml
   - haproxy.yaml
+  - mailu-dovecot.yaml
   - mailu-rspamd.yaml
   - intel-gpu-plugin.yaml
   - playwright.yaml

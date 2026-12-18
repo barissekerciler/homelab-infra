@@ -1,0 +1,55 @@
+# The Maildir backup script, run by the `backup` container in Dovecot's pod
+# (release.yaml, README.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mailu-backup
+data:
+  backup.sh: |
+    #!/bin/sh
+    # Every night at $AT: the Maildir as one gzip-compressed tar, encrypted with
+    # AES-256 (openssl, PBKDF2), into db-dumps/mail/, kept $KEEP_DAYS days.
+    # Reading the Maildir needs root; the share takes files only from 999:999,
+    # so the writing steps drop to that user. `backup.sh once` makes one copy
+    # now. A failed copy is logged and retried the next night: the container
+    # keeps running, since a stopped one would take Dovecot's pod out of
+    # service.
+    set -u -o pipefail
+
+    as_share() {
+      python3 -c '
+    import os, sys
+    os.setgroups([]); os.setgid(999); os.setuid(999)
+    os.execvp(sys.argv[1], sys.argv[1:])' "$@"
+    }
+
+    once() {
+      if [ ! -s "$PASSWORD_FILE" ]; then
+        echo "no password in $PASSWORD_FILE" >&2
+        return 1
+      fi
+      out="/dumps/mail/mail-$(date +%Y-%m-%d).tar.gz.enc"
+      tar -C /mail -czf - . \
+        | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass file:"$PASSWORD_FILE" \
+        | as_share sh -c 'mkdir -p /dumps/mail && cat > "$1"' sh "$out.partial" \
+        || return 1
+      as_share sh -c '
+        set -eu
+        mv "$1.partial" "$1"
+        find /dumps/mail -name "mail-*" -mtime +"$2" -delete
+        ls -l "$1"' sh "$out" "$KEEP_DAYS"
+    }
+
+    if [ "${1:-}" = once ]; then
+      once
+      exit
+    fi
+    while :; do
+      now=$(date +%s)
+      next=$(date -d "$(date +%Y-%m-%d) $AT" +%s)
+      if [ "$next" -le "$now" ]; then
+        next=$(date -d "$(date -d "@$((now + 86400))" +%Y-%m-%d) $AT" +%s)
+      fi
+      sleep $((next - now))
+      once || echo "mail backup failed" >&2
+    done

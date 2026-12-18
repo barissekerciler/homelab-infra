@@ -44,8 +44,33 @@ admit it.
   Rspamd and Redis (Rspamd's statistics, rate limits). The chart's single
   shared volume would need ReadWriteMany, and democratic-csi's NFS shares
   squash root, which Mailu's containers need.
-- **The Maildir is not backed up.** No TrueNAS snapshot or Cloud Sync task
-  covers the democratic-csi volumes ([Backups](../../../../docs/gitops.md#backups-and-disaster-recovery)).
+- The Maildir is backed up every night ([Backup](#backup)); the other
+  volumes hold nothing that is not rebuilt or relearned.
+
+## Backup
+
+The container `backup` in Dovecot's pod (`release.yaml`,
+`dovecot.extraContainers`) runs `backup.sh` (`backup-configmap.yaml`): at 00:15
+Berlin time it packs the Maildir into one gzip-compressed tar, encrypts it with
+AES-256 (`openssl enc`, PBKDF2, the password from `mailu-backup`) and writes
+`mail/mail-<date>.tar.gz.enc` on the TrueNAS share `pool1/apps/db-dumps`
+(`db-dumps.yaml`), keeping 14 days. The Cloud Sync task "Hetzner: database
+dumps" uploads the share, rclone-encrypted once more, at 00:45
+([Backups](../../../../docs/gitops.md#backups-and-disaster-recovery)). The
+container reads the Maildir as root and writes as 999:999, the share's owner.
+A failed copy is only logged (`kubectl -n mail logs deploy/mailu-dovecot -c
+backup`) and tried again the next night, since a stopped container would take
+Dovecot out of service; no alert watches it.
+
+A copy now, and a restore:
+
+```sh
+kubectl -n mail exec deploy/mailu-dovecot -c backup -- sh /scripts/backup.sh once
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in mail-<date>.tar.gz.enc | tar -xzf - -C <dir>
+```
+
+The restored tree is Dovecot's `/mail` (one directory per address, owned by
+8:12); copy it back with Dovecot stopped.
 
 ## Access
 
@@ -70,7 +95,9 @@ admit it.
 `secret/mail/mailu-secret` in OpenBao, keys `secret-key` (Mailu's session and
 cookie key) and `wireguard-private-key` (the tunnel's key);
 `secret/mail/mailu-dmarc`, key `sender` (the address DMARC reports come
-from). The database password is generated into `secret/postgresql/mailu-db`.
+from); `secret/mail/mailu-backup`, key `password` (the Maildir backup's
+encryption password, also kept outside the house, or the copies cannot be
+read). The database password is generated into `secret/postgresql/mailu-db`.
 
 ## Commands
 
