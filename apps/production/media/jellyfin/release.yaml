@@ -17,10 +17,6 @@ spec:
   # wait on homelab2.
   timeout: 15m0s
   values:
-    image:
-      repository: ghcr.io/jellyfin/jellyfin
-      # The build tag is unique, so it needs no digest (the chart takes none).
-      tag: 12.4.20261026-211555 # {"$imagepolicy": "flux-system:jellyfin:tag"}
     # One writer for the SQLite database on the RWO volume.
     deploymentStrategy:
       type: Recreate

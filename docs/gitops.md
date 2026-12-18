@@ -411,12 +411,13 @@ delete them.
 ## Image automation
 
 Every image Flux deploys that a chart does not pick itself follows an
-ImagePolicy: container images in hand-written manifests and the image tags
-set in HelmRelease values (Jellyfin, Vikunja, oauth2-proxy, democratic-csi).
-The image line carries an `$imagepolicy` marker, and Flux commits the newest
-matching tag to `main` (`tests/manifests/test_image_automation.py`). Immich's
-images are pinned by hand to v3.4.2, the version its database is at, until
-its chart ships that version; then the chart picks them.
+ImagePolicy: container images in hand-written manifests and containers added
+in HelmRelease values (Jellyfin's busybox init container). The image line
+carries an `$imagepolicy` marker, and Flux commits the newest matching tag to
+`main` (`tests/manifests/test_image_automation.py`). An app on its official
+chart takes its version only from the chart version: HelmRelease values set
+no image tag for it. The exception is Immich, pinned by hand to v3.4.2, the
+version its database is at, until its chart ships that version.
 
 `infrastructure/image-update-automation/` contains:
 
@@ -428,8 +429,8 @@ its chart ships that version; then the chart picks them.
   arrive by themselves and a new major is a manual change of the range.
   Exceptions, each explained in its file: 0.x images keep their minor where a
   minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
-  (Dispatcharr, the Intel GPU plugin); democratic-csi stays on 1.9.x for
-  TrueNAS 25.x; cloudflared's calendar versions have no upper bound.
+  (Dispatcharr, the Intel GPU plugin); cloudflared's calendar versions have no
+  upper bound.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`, `-noble`,
   `-3.13-trixie`) and extracts the version from it. Policies record the
   image's digest, so the manifests pin `<tag>@sha256:...` where the
@@ -438,11 +439,9 @@ its chart ships that version; then the chart picks them.
   LinuxServer.io's WireGuard image, whose `-ls<build>` tags are not semver
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
-  for Frigate's model export. Jellyfin's build tags (`12.<minor>.<date>-<time>`)
-  are unique, so the newest 12.x build wins by its timestamp, and WatchParty's
-  own builds (`master-<commit time>-<commit>`, [CI](#ci)) by their commit
-  time. `talos` and
-  `kubelet` pick the newest patch release
+  for Frigate's model export. WatchParty's own builds
+  (`master-<commit time>-<commit>`, [CI](#ci)) win by their commit time.
+  `talos` and `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers
   anywhere in the repository for the policies labelled
   `image-automation: flux-system-apps` and pushes to `main`

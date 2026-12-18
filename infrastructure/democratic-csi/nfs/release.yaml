@@ -24,11 +24,6 @@ spec:
       hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
       driver:
         enabled: true
-        image:
-          registry: ghcr.io/democratic-csi/democratic-csi
-          # The policy keeps 1.9.x, the line for TrueNAS 25.x (newer releases need
-          # TrueNAS 27). The chart takes no digest.
-          tag: v1.9.5 # {"$imagepolicy": "flux-system:democratic-csi:tag"}
         resources:
           requests:
             cpu: 10m
@@ -75,10 +70,6 @@ spec:
       kubeletHostPath: /var/lib/kubelet
       # NodeStage runs the NFS mounts in the driver container.
       driver:
-        image:
-          registry: ghcr.io/democratic-csi/democratic-csi
-          # Same release as the controller.
-          tag: v1.9.5 # {"$imagepolicy": "flux-system:democratic-csi:tag"}
         resources:
           requests:
             cpu: 10m

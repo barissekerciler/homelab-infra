@@ -79,7 +79,9 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   its range says so) waits for me ([Helm](gitops.md#helm)).
 - **Images update themselves inside their major.** Every image outside a
   chart's defaults follows an ImagePolicy that takes the newest minor and
-  patch of its current major, and Flux deploys it without review; a new major
+  patch of its current major, and Flux deploys it without review. An app on
+  its official chart is not one of them: its version comes only from the
+  chart version, so it waits for a chart release that ships it. A new major
   is a manual change of the range. Downtime from a bad minor is accepted: it
   reaches the cluster within hours of its release, with no test before, and
   the fix is a revert in Git. Images without semver tags (LinuxServer.io,

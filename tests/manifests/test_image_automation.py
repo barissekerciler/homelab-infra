@@ -1,9 +1,9 @@
 """Every image Flux deploys outside a chart's own defaults follows an ImagePolicy.
 
-Container images and the image tags set in HelmRelease values carry an
-`$imagepolicy` marker; the markers name policies that flux-system-apps takes
-(label `image-automation: flux-system-apps`), and Jobs that follow a policy
-are recreated on change.
+Container images carry an `$imagepolicy` marker; the markers name policies
+that flux-system-apps takes (label `image-automation: flux-system-apps`), and
+Jobs that follow a policy are recreated on change. An app on its official chart
+takes its version from the chart: HelmRelease values set no image tag.
 """
 
 from pathlib import Path
@@ -62,10 +62,18 @@ def test_every_image_line_has_a_marker():
             # A shell variable in a script is not an image Flux deploys.
             if match and not match.group(1).startswith("$") and not MARKER.search(line):
                 missing.append(f"{path.relative_to(ROOT)}:{number}")
-            if (path.name == "release.yaml" and TAG.match(line) and not MARKER.search(line)
-                    and path.relative_to(ROOT).as_posix() not in PINNED):
-                missing.append(f"{path.relative_to(ROOT)}:{number}")
     assert missing == []
+
+
+def test_helm_releases_set_no_image_tag():
+    tagged = []
+    for path in manifest_files():
+        if path.name != "release.yaml" or path.relative_to(ROOT).as_posix() in PINNED:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if TAG.match(line):
+                tagged.append(f"{path.relative_to(ROOT)}:{number}")
+    assert tagged == []
 
 
 def test_markers_name_policies_of_the_apps_automation():
