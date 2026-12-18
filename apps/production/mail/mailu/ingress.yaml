@@ -10,7 +10,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: mailu.home.bariss.dev
+    - host: mailportal.home.bariss.dev
       http:
         paths:
           - path: /
