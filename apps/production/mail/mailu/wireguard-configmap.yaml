@@ -1,0 +1,30 @@
+# The tunnel's wg-quick configuration (README.md#tunnel), rendered with the
+# private key into the Secret mailu-secret (mailu-secret.yaml) and brought up
+# by the init container wireguard in Postfix's pod (release.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mailu-wireguard-template
+data:
+  wg0.conf: |
+    [Interface]
+    PrivateKey = {{ index . "wireguard-private-key" }}
+    Address = 172.16.6.2/30, 185.182.51.25/32
+    MTU = 1420
+    # Only traffic from the public address uses the tunnel: Postfix sends
+    # from it (smtp_bind_address), the pod's other traffic stays on the
+    # cluster network.
+    Table = 252
+    PostUp = ip rule add from 185.182.51.25 table 252
+    # Inbound port 25 goes to HAProxy (smtp-proxy-configmap.yaml); wg0
+    # accepts nothing else.
+    PostUp = iptables -t nat -A PREROUTING -i %i -p tcp --dport 25 -j DNAT --to-destination 185.182.51.25:2500
+    PostUp = iptables -A INPUT -i %i -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+    PostUp = iptables -A INPUT -i %i -p tcp --dport 2500 -m conntrack --ctstate DNAT --ctorigdstport 25 -j ACCEPT
+    PostUp = iptables -A INPUT -i %i -j DROP
+
+    [Peer]
+    PublicKey = cvg3cSk4ZdVKhmlW+cayse4vcsvcLsYItGhdEVvb7nI=
+    Endpoint = 185.182.51.2:36075
+    AllowedIPs = 0.0.0.0/0
+    PersistentKeepalive = 25

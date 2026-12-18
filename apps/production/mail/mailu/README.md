@@ -11,15 +11,19 @@ oletools, WebDAV and Fetchmail are off.
 The public address 185.182.51.25 (`mx.bariss.dev`) is rented from a
 provider and reaches the cluster through one WireGuard tunnel, which lives in
 Postfix's pod: the init container `wireguard` (`release.yaml`,
-`postfix.initContainers`) sets up `wg0` with the key from `mailu-secret`.
+`postfix.initContainers`) runs `wg-quick up` with `wg0.conf`, which the
+ExternalSecret `mailu-secret` renders from the ConfigMap
+`mailu-wireguard-template` (`wireguard-configmap.yaml`) and the key in
+OpenBao.
 
 - Inbound: the provider forwards port 25 into `wg0`. The pod redirects it to
   HAProxy (`smtp-proxy`, `smtp-proxy-configmap.yaml`) on port 2500, which
   passes it to front's port 25 with a PROXY header, so front, Postfix and
   Rspamd see the sender's address. `wg0` accepts nothing else.
-- Outbound: Postfix's connections to port 25 outside the cluster leave
-  through `wg0` from 185.182.51.25, which SPF lists. IPv6 port 25 is
-  rejected, so no mail leaves from the nodes' own addresses.
+- Outbound: Postfix sends from 185.182.51.25 (`smtp_bind_address`, over IPv4
+  only), which SPF lists, and only traffic from that address goes through
+  `wg0`. Postfix's NetworkPolicy admits nothing else to the internet, so no
+  mail leaves from the nodes' own addresses.
 - DKIM: Mailu signs with selector `dkim` (`dkim._domainkey.bariss.dev` in
   Cloudflare); the key is on the admin volume.
 
