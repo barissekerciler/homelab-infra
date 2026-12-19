@@ -91,7 +91,8 @@ of them.
 - `gluetun` (`apps/production/gluetun`): VPN proxy for the clients its
   NetworkPolicy admits; also a sidecar in both Dispatcharr pods, whose
   traffic leaves through WireGuard to the VPS (`vps/README.md`)
-- `democratic-csi`: TrueNAS iSCSI and NFS storage
+- `democratic-csi`: TrueNAS iSCSI and NFS storage; `freenas-iscsi-csi-delete`,
+  the one class whose disks go with their claims, serves only `claude-agents`
 - `external-secrets` + `openbao` (`apps/production/openbao`): every Secret except
   the bootstrap ones
 - `postgresql`: CloudNativePG with two clusters, `postgres` (backed up) and
