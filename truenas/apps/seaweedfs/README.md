@@ -54,9 +54,9 @@ published, on the LAN address. Everything else stays on that network:
   (`secret/seaweedfs/seaweedfs-admin`) only guards it inside the app.
 
 In the cluster, the `postgresql` and `openbao` namespaces have no egress
-policy and reach the NAS directly. The Claude box's policy blocks the whole
-NAS, and `scripts/check-network-policies.sh` checks that 8333 stays blocked
-from there.
+policy and reach the NAS directly. The Claude box's policy allows no private
+address, the NAS included, and `scripts/check-network-policies.sh` checks that
+8333 stays blocked from there.
 
 ## Install or rebuild
 

@@ -24,13 +24,16 @@ Nothing listens, so there is no Service or Ingress.
   push the node into swap and stall every Remote Control session. The script copies the working
   directory in, runs the command with a memory limit, streams the log, copies
   the results back and deletes the pod.
-- The NetworkPolicy keeps the box away from private data: the NAS
-  (10.0.0.203), the camera and its DNAT on the Cudy, the IoT network, and the
-  frigate, immich, nextcloud, mail, vaultwarden and openbao namespaces.
-  Internet, the rest of the LAN and the other namespaces stay reachable.
-  Cilium enforces it (`talos/README.md`);
-  `scripts/check-network-policies.sh` checks it from claude-agents, which has
-  the same egress rules.
+- The NetworkPolicy is an allow list. The box reaches the internet, the
+  nodes on three ports (the Kubernetes API, AdGuard, Traefik's hostPort),
+  cluster DNS and the pods of namespaces labelled
+  `home.bariss.dev/claude-box-client: "true"`: claude-agents, traefik,
+  monitoring and postgresql here, and whatever the tenant labels in its own
+  repository. No private address range is allowed, so the NAS, the camera,
+  the IoT network, the rest of the LAN and the tailnet are out of reach, and
+  so is every namespace without the label. Cilium enforces it
+  (`talos/README.md`); `scripts/check-network-policies.sh` checks it from
+  claude-agents, which has the same egress rules.
 - Rights: `view` plus read access to the cluster-scoped and platform kinds
   (`rbac.yaml`), no Secrets; admin only in claude-agents, within the guards in
   its README (`admission.yaml`). OpenBao's store does not serve either

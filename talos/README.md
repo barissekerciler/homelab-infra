@@ -102,12 +102,14 @@ What the policies in this repository depend on:
 - Services, hostPorts and NodePorts are translated when a connection opens,
   before any policy sees it, so a rule sees the pod behind a Service. The
   claude-code and claude-agents egress policies rely on that: their ipBlock
-  excludes 10.42.0.0/16 and 10.43.0.0/16 and allows pods by namespace.
+  excludes every private range, the pod and Service ranges included, and
+  they allow pods by namespace label.
 - An ipBlock matches addresses outside the cluster and, with
   `policyCIDRMatchMode: [nodes]`, the nodes' own addresses: the API server and
   host-network pods such as AdGuard. Pods match only pod and namespace
   selectors. A `0.0.0.0/0` block does not select the pod's own node, so the
-  claude-code and claude-agents egress rules list every node address.
+  claude-code and claude-agents egress rules list every node address, with
+  the ports of the API server (6443), AdGuard (53) and Traefik (443).
 - hostPorts and NodePorts answer on the addresses of Cilium's `devices`: the
   LAN NIC (`en+`) and `tailscale0`, so Traefik answers on the nodes' LAN and
   Tailscale addresses. A hostPort's backend is on the same node, so the client
@@ -125,9 +127,12 @@ Check it with `./scripts/check-network-policies.sh`. It checks that the agents
 run, then, from a throwaway pod in claude-agents on each node in turn (it
 names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
-(`postgres-rw`), and time out on OpenBao, Immich, Nextcloud, Mailu,
-Frigate, the NAS (SeaweedFS's S3 included), the camera DNAT and
-claude-browser's MCP port (every line `ok`). Hubble runs inside each agent (no
+(`postgres-rw`), and time out on everything no rule allows: Jenkins (a
+namespace without the client label), Talos apid and the kubelet on a node,
+the Raspberry Pi (a LAN host; its address comes from `.env`, and the line is
+skipped without it), OpenBao, Immich, Nextcloud, Mailu, Frigate, the NAS
+(SeaweedFS's S3 included), the camera DNAT and claude-browser's MCP port
+(every line `ok`). Hubble runs inside each agent (no
 relay, no UI) and shows the flows and verdicts of its own node; pick the agent
 on the pod's node:
 

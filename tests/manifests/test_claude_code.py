@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+import re
 import subprocess
 
 import yaml
@@ -12,13 +13,51 @@ from private_values import home, need, oauth2_proxy_url
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "apps/production/claude-code"
+# Every path a Flux Kustomization in clusters/homelab applies.
+PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
+                for f in (ROOT / "clusters/homelab").glob("*.yaml")
+                for line in f.read_text(encoding="utf-8").splitlines()
+                if line.strip().startswith("path: ./")})
+BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-code"}
+# Photos, files, mail, recordings and every secret: the box reads nothing
+# there, over the API or over the network.
+PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
+# Namespaces that exist without a manifest in this repository.
+BUILT_IN = {"default", "flux-system", "kube-system"}
+CLIENT = "home.bariss.dev/claude-box-client"
+# Every private range: LAN and IoT hosts, pods, Services, the tailnet, link-local.
+PRIVATE_RANGES = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16"]
+INTERNET = {"to": [{"ipBlock": {"cidr": "0.0.0.0/0", "except": PRIVATE_RANGES}}]}
+DNS = {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+               "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
+       "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}]}
+NODES = ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")
 
 
 @lru_cache
-def rendered():
-    result = subprocess.run(["kustomize", "build", APP], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
+def build(path):
+    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
+                            text=True, encoding="utf-8", timeout=120, check=True)
     return [row for row in yaml.safe_load_all(result.stdout) if row]
+
+
+def rendered():
+    return build(APP)
+
+
+def everything():
+    """Every object Flux applies from this repository."""
+    return [row for path in PATHS for row in build(path)]
+
+
+def node_rule(rule, ports):
+    """A rule for single addresses on `ports` and nothing else; returns the addresses."""
+    assert set(rule) == {"to", "ports"}
+    assert sorted((port["protocol"], port["port"]) for port in rule["ports"]) == sorted(ports)
+    assert all(set(peer) == {"ipBlock"} and set(peer["ipBlock"]) == {"cidr"} for peer in rule["to"])
+    blocks = [peer["ipBlock"]["cidr"] for peer in rule["to"]]
+    assert all(block.endswith("/32") for block in blocks)
+    return set(blocks)
 
 
 def one(kind, name):
@@ -74,21 +113,27 @@ def test_the_box_reads_the_cluster_but_no_secrets():
 
 
 def test_private_data_is_out_of_network_reach():
-    egress = one("NetworkPolicy", "claude-code")["spec"]["egress"]
-    blocks = [peer["ipBlock"] for rule in egress for peer in rule["to"] if "ipBlock" in peer]
-    wide = next(block for block in blocks if block["cidr"] == "0.0.0.0/0")
-    # NAS, camera, router DNAT, IoT network; pods and services only by namespace.
-    dnat = need("ROUTER_DNAT_IP") + "/32"
-    assert {need("NAS_IP") + "/32", need("CAMERA_IP") + "/32", dnat, need("IOT_SUBNET"),
-            "10.42.0.0/16", "10.43.0.0/16"} <= set(wide["except"])
-    cudy = next(rule for rule in egress if rule["to"][0].get("ipBlock", {}).get("cidr") == dnat)
-    assert sorted(port["port"] for port in cudy["ports"]) == [22, 80, 443]
-    namespaces = next(peer["namespaceSelector"] for rule in egress for peer in rule["to"]
-                      if "namespaceSelector" in peer)
-    [expression] = namespaces["matchExpressions"]
-    assert expression["operator"] == "NotIn"
-    assert {"frigate", "immich", "nextcloud", "mail", "vaultwarden", "openbao"} <= set(expression["values"])
-    assert all("podSelector" not in peer for rule in egress for peer in rule["to"])
+    internet, nodes, dns, clients = one("NetworkPolicy", "claude-code")["spec"]["egress"]
+    # An allow list: the internet without any private range, the nodes on
+    # three ports, cluster DNS and the namespaces that carry the label.
+    assert internet == INTERNET
+    # The API, AdGuard and Traefik's hostPort; not Talos apid (50000), etcd
+    # (2379) or the kubelet (10250).
+    assert len(node_rule(nodes, [("TCP", 6443), ("TCP", 53), ("UDP", 53), ("TCP", 443)])) == len(NODES)
+    assert dns == DNS
+    assert clients == {"to": [{"namespaceSelector": {"matchLabels": {CLIENT: "true"}}}]}
+
+
+def test_the_node_rule_names_the_nodes():
+    nodes = one("NetworkPolicy", "claude-code")["spec"]["egress"][1]
+    assert {peer["ipBlock"]["cidr"] for peer in nodes["to"]} == {need(key) + "/32" for key in NODES}
+
+
+def test_only_these_namespaces_admit_the_box():
+    # A tenant namespace sets the label in the tenant's repository.
+    labelled = {row["metadata"]["name"] for row in everything() if row["kind"] == "Namespace"
+                and CLIENT in (row["metadata"].get("labels") or {})}
+    assert labelled == {"claude-agents", "traefik", "monitoring", "postgresql"}
 
 
 def test_claude_runs_as_the_non_root_user():
@@ -99,11 +144,8 @@ def test_claude_runs_as_the_non_root_user():
     assert not {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"} & set(env)
 
 
-@lru_cache
 def agents():
-    result = subprocess.run(["kustomize", "build", "apps/production/claude-agents"], cwd=ROOT,
-                            capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
+    return build("apps/production/claude-agents")
 
 
 def agents_one(kind, name):
@@ -135,9 +177,9 @@ def test_claude_agents_pods_stay_off_the_host_and_the_nas():
     namespace = agents_one("Namespace", "claude-agents")
     assert namespace["metadata"]["labels"]["pod-security.kubernetes.io/enforce"] == "baseline"
     assert namespace["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
-    # Same egress as the box itself.
+    # Same egress as the box itself, for every pod but the browser.
     policy = agents_one("NetworkPolicy", "claude-agents-egress")
-    assert policy["spec"]["podSelector"] == {}
+    assert policy["spec"]["policyTypes"] == ["Egress"]
     assert policy["spec"]["egress"] == one("NetworkPolicy", "claude-code")["spec"]["egress"]
     volumes = agents_one("ValidatingAdmissionPolicy", "claude-agents-volumes")
     expression = volumes["spec"]["validations"][0]["expression"]
@@ -216,6 +258,32 @@ def test_only_the_box_and_traefik_reach_the_browser():
     assert box == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "claude-code"}},
                     "podSelector": {"matchLabels": {"app": "claude-code"}}}]
     assert traefik == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]
+
+
+def test_the_browser_reaches_only_the_internet_dns_and_traefik():
+    policy = agents_one("NetworkPolicy", "claude-browser-egress")
+    assert policy["spec"]["policyTypes"] == ["Egress"]
+    internet, dns, traefik, nodes = policy["spec"]["egress"]
+    assert internet == INTERNET and dns == DNS
+    assert traefik == {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]}
+    # The home hosts resolve to the nodes; no API (6443) and no AdGuard (53) for the browser.
+    box_nodes = one("NetworkPolicy", "claude-code")["spec"]["egress"][1]
+    assert node_rule(nodes, [("TCP", 443)]) == node_rule(
+        box_nodes, [("TCP", 6443), ("TCP", 53), ("UDP", 53), ("TCP", 443)])
+
+
+def test_every_claude_agents_pod_has_exactly_one_egress_policy():
+    # NetworkPolicies add up, so the wider one must leave the browser out, and
+    # a pod without the label must not fall between the two.
+    label = {"app": "claude-browser"}
+    selectors = {row["metadata"]["name"]: row["spec"]["podSelector"] for row in agents()
+                 if row["kind"] == "NetworkPolicy" and "Egress" in row["spec"]["policyTypes"]}
+    assert selectors == {
+        "claude-browser-egress": {"matchLabels": label},
+        "claude-agents-egress": {"matchExpressions": [
+            {"key": "app", "operator": "NotIn", "values": ["claude-browser"]}]},
+    }
+    assert agents_one("Deployment", "claude-browser")["spec"]["template"]["metadata"]["labels"] == label
 
 
 def test_the_browser_screen_sits_behind_the_github_sign_in():

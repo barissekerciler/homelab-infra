@@ -12,12 +12,16 @@ here, within the memory rules in `limits.yaml`. Guards:
     port on the nodes.
 - The ClusterSecretStore `openbao` does not serve this namespace or
   claude-code.
-- The egress NetworkPolicy: no NAS, camera, IoT network or apps that hold
-  private data. Every node's address is listed explicitly (API servers,
-  AdGuard), because Cilium's `0.0.0.0/0` does not cover a pod's own node.
-  Cilium enforces it (`talos/README.md`);
-  `scripts/check-network-policies.sh` proves it with a throwaway pod here on
-  each node.
+- The egress NetworkPolicies, which are allow lists. `claude-agents-egress`
+  has the box's own rules: the internet without any private address range,
+  the nodes on the ports of the Kubernetes API, AdGuard and Traefik, cluster
+  DNS and the pods of namespaces labelled
+  `home.bariss.dev/claude-box-client: "true"`. It selects every pod except
+  the browser, which `claude-browser-egress` selects; a pod carries the label
+  `app: claude-browser` or it does not, so one of the two always applies.
+  Cilium enforces them (`talos/README.md`);
+  `scripts/check-network-policies.sh` proves the first with a throwaway pod
+  here on each node.
 
 ## claude-browser
 
@@ -30,7 +34,10 @@ somewhere without the box's Claude, GitHub and cluster tokens.
   for the browser. Claude Code's own computer use is macOS only.
 - Chromium runs as root without its sandbox. The node blocks the unprivileged
   user namespaces the sandbox needs, so the pod (no ServiceAccount token, no
-  Secrets, claude-agents egress limits) is the sandbox.
+  Secrets, its own egress policy) is the sandbox.
+- Egress (`claude-browser-egress`): the internet, cluster DNS and the home
+  hosts behind Traefik. No Kubernetes API, no AdGuard and no other namespace,
+  so the browser cannot open a Service in claude-agents either.
 - `/data` is the iSCSI claim `claude-browser-data`: the profile with site
   logins, the Playwright Chromium build, apt downloads and screenshots.
 - Only the box reaches 8931. noVNC on 6080 is reachable only from Traefik:

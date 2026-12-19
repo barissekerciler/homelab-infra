@@ -5,8 +5,11 @@
 # node, then starts a throwaway pod in claude-agents, which has the Claude Code
 # box's egress policy, on each node in turn and tries every target below from
 # it: Cilium treats the pod's own node (host) and the other nodes (remote-node)
-# differently, so every node must pass. Blocked means the TCP connect timed out (the
-# policy drops the SYN); a refused connect or any answer means it got through.
+# differently, so every node must pass. The policy is an allow list, so the
+# blocked targets stand for everything no rule names: a namespace without the
+# client label, a node port outside the three allowed ones, a LAN host.
+# Blocked means the TCP connect timed out (the policy drops the SYN); a
+# refused connect or any answer means it got through.
 # Exits 1 when the agent is missing, a forbidden target is reachable or an
 # allowed one is not.
 #
@@ -16,6 +19,10 @@ set -euo pipefail
 NS=claude-agents
 RUN="netpol-check-$$"
 IMAGE=curlimages/curl:8.17.0
+# A LAN host no rule names: the Raspberry Pi. Its address comes from the
+# environment or from .env, like the tests' private values; without it that
+# one line is skipped.
+PI_IP=${PI_IP:-$(sed -n 's/^PI_IP=\([^ #]*\).*/\1/p' "$(dirname "$0")/../.env" 2>/dev/null | head -n 1 | tr -d "\"'")}
 
 cleanup() { kubectl -n "$NS" delete pod -l "netpol-check=$RUN" --ignore-not-found --wait=false >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -44,8 +51,11 @@ for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
     echo "FAIL no test pod on $node"; fail=1; continue
   fi
   echo "== from a pod on $node"
+  node_ip=$(kubectl get node "$node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}' \
+    | tr ' ' '\n' | grep -m 1 -E '^[0-9]+\.')
   # expected name url
-  kubectl -n "$NS" exec -i "$pod" -- sh -s <<'EOF' || fail=1
+  kubectl -n "$NS" exec -i "$pod" -- sh -s -- "$node_ip" "$PI_IP" <<'EOF' || fail=1
+node_ip=$1 pi_ip=$2
 fail=0
 check() {
   expected=$1 name=$2 url=$3
@@ -70,6 +80,15 @@ check open    "Kubernetes API"                      https://kubernetes.default.s
 check open    "Traefik on homelab (hostPort 443)"   https://10.0.0.150
 check open    "AdGuard on homelab (host network)"   http://10.0.0.150:53
 check open    "PostgreSQL (postgres-rw)"            http://postgres-rw.postgresql.svc:5432
+check blocked "Jenkins (namespace without label)"   http://jenkins.jenkins.svc:8080
+check blocked "Talos apid on this node"             https://$node_ip:50000
+check blocked "Talos apid on homelab"               https://10.0.0.150:50000
+check blocked "kubelet on this node"                https://$node_ip:10250
+if [ -n "$pi_ip" ]; then
+  check blocked "LAN host (Raspberry Pi, DNS)"      http://$pi_ip:53
+else
+  echo "skip          LAN host (PI_IP is not set)"
+fi
 check blocked "openbao"                             http://openbao-active.openbao.svc:8200/v1/sys/health
 check blocked "immich"                              http://immich-server.immich.svc:2283
 check blocked "nextcloud"                           http://nextcloud.nextcloud.svc:8080

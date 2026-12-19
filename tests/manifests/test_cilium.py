@@ -84,7 +84,8 @@ def test_ipblocks_also_match_node_addresses():
     # Cilium matches node addresses in an ipBlock only in this mode, and even
     # then 0.0.0.0/0 (with except) does not select the pod's own node (seen on
     # 1.20.4). claude-code and claude-agents list every node explicitly, so
-    # the API servers and host-network pods stay reachable from any node.
+    # the API servers, AdGuard and Traefik's hostPort stay reachable from any
+    # node, on those ports only.
     assert "nodes" in values()["policyCIDRMatchMode"]
     nodes = {need(key) + "/32" for key in ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")}
     for path in ("apps/production/claude-code/networkpolicy.yaml",
@@ -94,7 +95,8 @@ def test_ipblocks_also_match_node_addresses():
                  for rule in policy["spec"]["egress"]]
         assert any("0.0.0.0/0" in blocks for blocks in rules), path
         node_rule = next(rule for rule, blocks in zip(policy["spec"]["egress"], rules) if blocks == nodes)
-        assert "ports" not in node_rule, path
+        assert sorted((port["protocol"], port["port"]) for port in node_rule["ports"]) == [
+            ("TCP", 53), ("TCP", 443), ("TCP", 6443), ("UDP", 53)], path
 
 
 def test_pod_traffic_is_encrypted_and_no_open_status_ports():

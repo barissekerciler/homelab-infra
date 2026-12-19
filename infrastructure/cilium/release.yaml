@@ -79,8 +79,8 @@ spec:
     # Cilium leaves node addresses out of NetworkPolicy ipBlocks by default;
     # in this mode an ipBlock naming a node address selects that node. Even
     # so, 0.0.0.0/0 does not select the pod's own node, so the claude-code and
-    # claude-agents egress rules list every node for the API servers and
-    # host-network pods (AdGuard).
+    # claude-agents egress rules list every node, with the ports of the API
+    # servers, AdGuard (host network) and Traefik's hostPort.
     policyCIDRMatchMode:
       - nodes
     # Only Kubernetes NetworkPolicies (L3/L4) here: no Envoy DaemonSet.
