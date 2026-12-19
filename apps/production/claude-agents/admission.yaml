@@ -34,6 +34,42 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: claude-agents
 ---
+# A pod here runs at the default priority or below it. With a PriorityClass
+# such as homelab-critical it would evict the workloads that class protects.
+# The rule holds for every user: Deployments and Jobs the box creates get
+# their pods from the controllers' ServiceAccounts, not from the box's.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: claude-agents-priority
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        !has(object.spec.priorityClassName) || object.spec.priorityClassName == "" ||
+        object.spec.priorityClassName == "homelab-batch"
+      message: >-
+        Pods in claude-agents may set no priorityClassName or homelab-batch;
+        any other class could evict workloads outside the namespace.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: claude-agents-priority
+spec:
+  policyName: claude-agents-priority
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: claude-agents
+---
 # The box is admin in claude-agents, so it could otherwise drop the egress
 # NetworkPolicy or the browser's ingress limits, or publish the browser's
 # screen through an Ingress without the GitHub sign-in, itself or through a

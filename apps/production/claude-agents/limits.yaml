@@ -1,8 +1,10 @@
 # Every container gets its memory as request and limit, so the scheduler
 # places only what fits and a runaway job is OOM-killed in its own pod instead
 # of pushing a node into swap. CPU stays a small request with no cap:
-# it slows things down, never freezes the node. The box cannot change
-# either object (the admin role has no write access to them).
+# it slows things down, never freezes the node. The quota also caps how many
+# pods and claims the namespace holds and how much storage the claims ask
+# the NAS for. The box cannot change either object (the admin role has no
+# write access to them).
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -27,3 +29,6 @@ metadata:
 spec:
   hard:
     requests.memory: 14Gi
+    pods: "40"
+    persistentvolumeclaims: "10"
+    requests.storage: 200Gi

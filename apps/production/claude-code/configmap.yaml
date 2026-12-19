@@ -60,8 +60,10 @@ data:
     - claude-agents is your sandbox: create, exec into and delete anything
       there (test pods, Jobs, Deployments, Secrets). Pods there may not run
       privileged or mount hostPath, nfs: or iscsi: volumes written inline in
-      the pod spec, and you cannot change its NetworkPolicy, LimitRange or
-      ResourceQuota. PersistentVolumeClaims are allowed: create your own
+      the pod spec, and may set no priorityClassName other than
+      homelab-batch. You cannot change its NetworkPolicies, LimitRange or
+      ResourceQuota. The quota allows 40 pods, 10 PersistentVolumeClaims and
+      200Gi of requested storage. PersistentVolumeClaims are allowed: create your own
       iSCSI disks from democratic-csi (StorageClass freenas-iscsi-csi) in
       claude-agents whenever a pod needs to keep data, and grow them when
       they fill up. Never move data off a PVC or delete a PVC to "comply"
