@@ -99,7 +99,8 @@ data:
       data crunching of any kind) runs as its own pod in claude-agents with
       `/opt/box/job.sh`:
         /opt/box/job.sh -m 6Gi NAME -- uv run --with duckdb python script.py
-      It copies the current directory (or `-d DIR`) into the pod's /work,
+      It copies the current directory (or `-d DIR`), without .git, .claude
+      and .venv, into the pod's /work,
       runs the command there, streams the output, copies /work back, and
       deletes the pod. Start it in the background and poll its log when
       the job will take long. Ask for the memory the job really needs: the
@@ -196,12 +197,13 @@ data:
     #
     #   job.sh [-m MEMORY] [-c CPU] [-s STORAGE] [-d DIR] [-i IMAGE] NAME -- COMMAND...
     #
-    # DIR (default: the current directory, minus .git and .venv) is copied to
-    # /work in the pod, COMMAND runs there with /work as its working directory,
-    # its output streams here, /work is copied back over DIR, and the pod is
-    # deleted. The exit status is the command's. Nothing comes back under
-    # .git or .claude: code in the job pod must not plant hooks, git config
-    # or Claude settings beside the box's credentials. The pod gets MEMORY
+    # DIR (default: the current directory, minus .git, .claude and .venv) is
+    # copied to /work in the pod, COMMAND runs there with /work as its working
+    # directory, its output streams here, /work is copied back over DIR, and
+    # the pod is deleted. The exit status is the command's. .git and .claude
+    # go neither way: the job needs neither, its code should not read the
+    # project's Claude settings, and it must not plant hooks, git config or
+    # Claude settings beside the box's credentials. The pod gets MEMORY
     # (default 4Gi) as request and limit, so a runaway job is OOM-killed
     # there instead of stalling the node, CPU (default 50m) as request with
     # the sandbox's two-core limit, and STORAGE (default 10Gi) as its limit
@@ -294,7 +296,7 @@ data:
     # The archives hold the directory's entries, not the directory itself:
     # /work belongs to root and DIR keeps its own mode.
     pack() { (cd "$1" && shift && find . -mindepth 1 -maxdepth 1 -print0 | tar "$@" -cf - --null -T -); }
-    pack "$dir" --exclude=./.git --exclude=./.venv | kubectl -n "$ns" exec -i "$name" -- tar -C /work -xf -
+    pack "$dir" --exclude=./.git --exclude=./.claude --exclude=./.venv | kubectl -n "$ns" exec -i "$name" -- tar -C /work -xf -
     kubectl -n "$ns" exec "$name" -- touch /work/.start
     kubectl -n "$ns" logs -f "$name" &
     logs=$!

@@ -542,13 +542,17 @@ def test_job_pods_start_from_a_release_that_image_automation_follows():
     assert [volume["configMap"]["name"] for volume in volumes if "configMap" in volume] == ["claude-code-box"]
 
 
-def test_job_results_never_bring_back_git_or_claude_settings():
+def test_jobs_never_carry_git_or_claude_settings_either_way():
     # Code in the job pod must not plant hooks, git config or Claude
     # settings beside the box's credentials.
     job = one("ConfigMap", "claude-code-box")["data"]["job.sh"]
     [download] = [line for line in job.splitlines() if "| tar -C \"$dir\" -xf -" in line]
     for name in (".git", ".claude", ".start", ".exit"):
         assert f"--exclude=./{name} " in download, name
+    # Nor does the job pod get them.
+    [upload] = [line for line in job.splitlines() if line.strip().startswith('pack "$dir"')]
+    for name in (".git", ".claude"):
+        assert f"--exclude=./{name} " in upload, name
     # The pod states its node disk, which the sandbox's quota counts.
     assert "ephemeral-storage: $disk" in job
 
