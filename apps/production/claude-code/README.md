@@ -12,10 +12,13 @@ belong to its browser ([claude-browser](#claude-browser)).
   filesystem resets) and, when the home volume is empty, Claude Code, uv and
   mise into `~/.local/bin` and Node into `~/.local/node`. Claude Code comes
   from its installer and updates itself there. uv, mise and Node are the
-  releases `start.sh` names, each checked against its published SHA-256; on
-  the volume they change only with `uv self update` and `mise self-update`.
-  mise installs the CLIs in `mise-tools.txt` (kubectl, flux, helm, kustomize,
-  kubeconform, sops, yq).
+  releases `start.sh` names. Each download is checked against a SHA-256
+  that comes from the same origin as the file, which catches a broken
+  download but not a compromised origin, and the `mise.run` script itself is
+  not pinned. On the volume they change only with `uv self update` and
+  `mise self-update`. mise installs the CLIs in `mise-tools.txt` (kubectl,
+  flux, helm, kustomize, kubeconform, sops, yq); they follow the version
+  prefix written there and are resolved and fetched again at every start.
 - Browser: the `playwright` MCP server (user scope, re-added at every start)
   is the claude-browser pod beside the box, over HTTP. Chromium runs there,
   away from the box's tokens ([claude-browser](#claude-browser)).
@@ -26,8 +29,10 @@ belong to its browser ([claude-browser](#claude-browser)).
   pod of its own in claude-agents instead of in the box. The box has 4 GiB and
   may run on homelab2, which has 8 GB in all; one large job there would
   push the node into swap and stall every Remote Control session. The script copies the working
-  directory in, runs the command with a memory limit, streams the log, copies
-  the results back and deletes the pod. The pod's image is a uv release with
+  directory in, runs the command with memory and disk limits, streams the
+  log, copies the results back and deletes the pod. Nothing under `.git` or
+  `.claude` comes back, so code in the job pod cannot plant git hooks, git
+  config or Claude settings beside the box's credentials. The pod's image is a uv release with
   Python 3.13, which image automation keeps current in the ConfigMap
   `box-job` in claude-agents; the script reads it there, so a new release
   does not restart the box.
@@ -38,7 +43,11 @@ belong to its browser ([claude-browser](#claude-browser)).
   monitoring and postgresql here, and whatever the tenant labels in its own
   repository. No private address range is allowed, so the NAS, the camera,
   the IoT network, the rest of the LAN and the tailnet are out of reach, and
-  so is every namespace without the label. Cilium enforces it
+  so are the pods of every namespace without the label, frigate, immich,
+  mail, nextcloud and openbao among them. Their routes on Traefik are not:
+  the box reaches every home host (login pages, share links), the mail ports
+  Traefik serves and the PostgreSQL port in `postgresql`. Only logins and
+  passwords stand between the box and the apps behind them. Cilium enforces it
   (`talos/README.md`); `scripts/check-network-policies.sh` checks it from
   claude-agents, which has the same egress rules apart from the browser's.
 - Rights: read access per namespace, never cluster-wide. Two RoleBindings in
@@ -47,8 +56,11 @@ belong to its browser ([claude-browser](#claude-browser)).
   Operator, VPA). They come from the component `read-access/`, which every
   kustomization that creates a namespace lists; `system-namespaces/` does the
   same for `default`, `flux-system` and `kube-system`. frigate, immich, mail,
-  nextcloud and openbao do not list it, so the box reads nothing there: no
-  pods, logs or ConfigMaps. `kubectl get ... -A` is therefore refused. The
+  nextcloud and openbao do not list it, so the box reads no objects there
+  through the API: no pods, logs or ConfigMaps. It still learns about them:
+  Prometheus gives their pod names, images, restarts, claims and usage, and
+  the PersistentVolumes' `claimRef`s and the nodes' image lists name them.
+  `kubectl get ... -A` is refused. The
   ClusterRoleBinding `claude-code-read` covers cluster-scoped kinds only
   (namespaces, nodes, PersistentVolumes, storage, CRDs, admission policies,
   node metrics). The box is admin only in claude-agents, within the guards in
@@ -57,6 +69,12 @@ belong to its browser ([claude-browser](#claude-browser)).
   Role `claude-code-delete-pods`, with which it restarts a stuck browser. It
   reads no Secrets here, runs nothing in another pod (no exec) and changes
   no Deployment.
+- Prometheus: the box reads it in `monitoring` without a login, every series
+  included: the cluster's, the NAS's and Home Assistant's. Prometheus runs
+  with `--web.enable-lifecycle`, which its config reloader needs, so the box
+  could also stop it through `/-/quit` (the pod restarts it) or reload its
+  configuration. Both are accepted: the box follows the cluster through
+  those metrics.
 - Home (`/home/vscode`) is the iSCSI claim `claude-code-home`: login,
   `~/homelab-claude-agent`, the SSH key `~/.ssh/id_ed25519` and anything installed under home.
   To keep an extra apt package after restarts, add it to `~/.apt-packages`.
@@ -106,7 +124,7 @@ somewhere without the box's Claude, GitHub and cluster tokens.
 - Over the network only the box's pod reaches 8931, and only Traefik
   reaches noVNC on 6080: https://agent-browser.home.bariss.dev/vnc.html (LAN
   and Tailscale), behind the GitHub sign-in. Use it to watch or to sign in to
-  sites by hand. Inside the pod both also answer on loopback, which Chromium
+  sites by hand, with the agent's own accounts only ([GitHub](#github-once)). Inside the pod both also answer on loopback, which Chromium
   reaches. The MCP server accepts only the Host the box uses
   (`claude-browser.claude-code.svc.cluster.local:8931`), and websockify hands
   out the screen, whose VNC server has no password, only to a WebSocket with
@@ -159,6 +177,16 @@ kubectl -n claude-code exec -it deploy/claude-code -- /opt/box/git-login.sh
 ```
 
 Open the printed URL, enter the code and authorize. The script makes git push
-over HTTPS with that account. Commits are authored as
-the repository owner, so they show on the owner's GitHub profile and
-contribution graph.
+over HTTPS with that account. Commits are authored as the owner of this
+repository, under the noreply address the script reads from the GitHub API,
+so they show on the owner's GitHub profile and contribution graph.
+
+Only accounts made for the agent are signed in on the box and in its
+browser, never the owner's GitHub account. The owner's account can push to
+both repositories, and Flux applies the tenant's as `cluster-admin`, so the
+agent, which drives the box and the browser completely, would hold the
+cluster and everything in Git. `git-login.sh` refuses an account that can
+push to either repository (or cannot read them) and signs it out again;
+`/opt/box/git-login.sh --check` runs that check against the account signed
+in now. Nothing checks the browser: sign in there by hand only with the
+agent's own accounts.

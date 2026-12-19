@@ -54,9 +54,16 @@ data:
       repository's validation and focused tests yourself first, as its
       AGENTS.md says. Flux applies main within a minute of the merge.
     - GitHub: git and gh push with the box's own GitHub account (set up by
-      /opt/box/git-login.sh); commits are authored as the user
-      (barissekerciler <17232161+barissekerciler@users.noreply.github.com>) so they count on the
-      user's profile. Push only to repositories the user names.
+      /opt/box/git-login.sh); commits are authored as the user, under the
+      GitHub noreply address of the account that owns homelab-infra, which
+      git-login.sh reads from the GitHub API, so they count on the user's
+      profile. Push only to repositories the user names.
+    - Only accounts made for the agent are signed in here and in the
+      browser, never the user's own GitHub account: that one can push to both
+      repositories, and Flux applies the tenant's as cluster-admin, so a
+      session signed in as the user would own the cluster. git-login.sh
+      refuses and signs out again an account that can push to either
+      repository. Do not sign in to sites as the user.
     - Commits and pull requests are the user's alone: never add yourself as a
       co-author. No Co-Authored-By trailer, no "Generated with Claude Code"
       line, no session link (also off in ~/.claude/settings.json).
@@ -64,17 +71,24 @@ data:
       there (test pods, Jobs, Deployments, Secrets). Pods there may not run
       privileged or mount hostPath, nfs: or iscsi: volumes written inline in
       the pod spec, and may set no priorityClassName other than
-      homelab-batch. You cannot change its NetworkPolicies, LimitRange or
-      ResourceQuota. The quota allows 40 pods, 10 PersistentVolumeClaims and
-      200Gi of requested storage. PersistentVolumeClaims are allowed: create your own
-      iSCSI disks from democratic-csi (StorageClass freenas-iscsi-csi) in
-      claude-agents whenever a pod needs to keep data, and grow them when
-      they fill up. Never move data off a PVC or delete a PVC to "comply"
-      with the volume rule; it is only about inline volumes.
+      homelab-batch. You cannot change its NetworkPolicies, Ingresses,
+      LimitRange or ResourceQuota, nor create Flux, External Secrets or
+      cert-manager objects there. The quota allows 40 pods, 2 CPUs and 14Gi
+      of requests, 50Gi of node disk in limits, 50 Secrets and 50
+      ConfigMaps, 10 PersistentVolumeClaims and 200Gi of requested storage
+      (`kubectl -n claude-agents describe quota`). PersistentVolumeClaims are
+      allowed: create your own iSCSI disks with
+      `storageClassName: freenas-iscsi-csi-delete` (the only class allowed
+      there; a claim without a class gets the cluster default and is
+      refused) whenever a pod needs to keep data, and grow them when they
+      fill up. Deleting the claim deletes the disk, so keep the claim as
+      long as you need the data. Never move data off a PVC or delete a PVC to
+      "comply" with the volume rule; it is only about inline volumes.
     - Memory in claude-agents: every container's memory request must equal
-      its limit, at most 6Gi per container and 14Gi requested in total
-      (`kubectl -n claude-agents describe quota`). Containers that set
-      nothing get 512Mi. Long-running pods get what they really use; big
+      its limit, at most 6Gi per container and 14Gi requested in total.
+      Containers that set nothing get 512Mi, a 10m CPU request with a limit
+      of two cores (the most a container may have) and 1Gi of node disk
+      (at most 20Gi; a pod that writes more is evicted). Long-running pods get what they really use; big
       one-off work goes through job.sh and frees its memory when it ends.
       A pod that does not fit stays Pending: shrink it or wait, never ask
       for more than the job needs.
@@ -89,7 +103,8 @@ data:
       runs the command there, streams the output, copies /work back, and
       deletes the pod. Start it in the background and poll its log when
       the job will take long. Ask for the memory the job really needs: the
-      pod lands on homelab (31 GiB) when it fits. Run only small, quick
+      pod lands on homelab (31 GiB) when it fits. `-s` sets its disk (default
+      10Gi, for /work and everything the command writes). Run only small, quick
       commands in the box itself, and kill anything here that turns out to
       be heavy.
     - Network, from this pod and from pods in claude-agents: the internet,
@@ -99,10 +114,13 @@ data:
       monitoring, postgresql and the tenant namespaces that set the label in
       the tenant's repository. Everything else times out on purpose: every
       private address (the LAN, the NAS, the camera, the IoT network, the
-      tailnet), the nodes' other ports (Talos, etcd, kubelet) and every other
-      namespace, among them frigate, immich, nextcloud, mail and openbao,
-      which hold the user's private files, recordings, mail, secrets and
-      backups. Do not try to reach them another way.
+      tailnet), the nodes' other ports (Talos, etcd, kubelet) and the pods of
+      every other namespace, among them frigate, immich, nextcloud, mail and
+      openbao, which hold the user's private files, recordings, mail, secrets
+      and backups. Their routes on Traefik (login pages, share links), the
+      mail ports on Traefik and the PostgreSQL port are reachable; only their
+      logins and passwords stand in the way. Do not try to get past them or
+      reach those apps another way.
     - Secret values live in OpenBao; Git holds ExternalSecrets that list each
       Secret's keys (the repo's AGENTS.md). You cannot read or write OpenBao:
       commit the ExternalSecret and ask the user to put the values in.
@@ -115,12 +133,16 @@ data:
       namespace while a job runs (`kubectl -n jenkins get pods -w`); read them
       with `kubectl -n jenkins logs <pod> --all-containers -f`, and the
       controller with `kubectl -n jenkins logs jenkins-0 -c jenkins`.
-    - claude.ai connectors (Gmail, Drive, Calendar...) are off on this box.
+    - claude.ai connectors (Gmail, Drive, Calendar...) are off by default
+      (ENABLE_CLAUDEAI_MCP_SERVERS=false in the pod). That is a default, not
+      a guard: this box holds the user's full claude.ai sign-in. Do not turn
+      them on.
     - Browser: the playwright MCP server drives Chromium in the claude-browser
       pod (claude-code, beside this one), with a persistent profile, so site
       logins stay. Its vision tools click by screen coordinates; that is your
       computer use, limited to the browser. The user watches or signs in to
-      sites by hand at https://agent-browser.home.bariss.dev/vnc.html. The
+      sites by hand at https://agent-browser.home.bariss.dev/vnc.html, with
+      accounts made for the agent only. The
       browser pod reaches only the internet and the `*.home.bariss.dev`
       hosts: it cannot open a Service in claude-agents or in any other
       namespace. In claude-code you read the pod and its logs and may delete
@@ -132,44 +154,73 @@ data:
   git-login.sh: |
     #!/usr/bin/env bash
     # Signs gh in to GitHub and lets git push over HTTPS with that account.
-    # Commits carry the user's name and email, so they count on the user's
+    # Commits carry the name and noreply address of the account that owns
+    # homelab-infra, read from the GitHub API, so they count on the user's
     # GitHub profile. The token stays in ~/.config/gh on the home volume.
+    #
+    # The box works from forks: an account that can push to either
+    # repository is the wrong one (the user's own, most likely), so the
+    # script signs it out again. `git-login.sh --check` runs only that check
+    # against the account signed in now.
     set -euo pipefail
-    gh auth login --hostname github.com --git-protocol https --web
-    gh auth setup-git
+    repos="barissekerciler/homelab-infra barissekerciler-org/homelab-private"
+    [ "${1:-}" = --check ] || {
+      gh auth login --hostname github.com --git-protocol https --web
+      gh auth setup-git
+    }
     login=$(gh api user --jq .login)
-    git config --global user.name "barissekerciler"
-    git config --global user.email "17232161+barissekerciler@users.noreply.github.com"
-    echo "git now pushes as $login and commits as barissekerciler"
+    for repo in $repos; do
+      if ! push=$(gh api "repos/$repo" --jq '.permissions.push'); then
+        reason="cannot read $repo"
+      elif [ "$push" != false ]; then
+        reason="can push to $repo"
+      else
+        continue
+      fi
+      echo "refused: $login $reason; sign in with the box's own account" >&2
+      [ "${1:-}" = --check ] || gh auth logout --hostname github.com --user "$login" >&2
+      exit 1
+    done
+    if [ "${1:-}" = --check ]; then
+      echo "ok: $login cannot push to $repos"
+      exit 0
+    fi
+    owner=$(gh api repos/barissekerciler/homelab-infra --jq '.owner | "\(.id) \(.login)"')
+    git config --global user.name "${owner#* }"
+    git config --global user.email "${owner% *}+${owner#* }@users.noreply.github.com"
+    echo "git now pushes as $login and commits as ${owner#* }"
   job.sh: |
     #!/usr/bin/env bash
     # Runs a heavy command in its own pod in claude-agents instead of in the
     # box, which shares a small node with every Remote Control session.
     #
-    #   job.sh [-m MEMORY] [-c CPU] [-d DIR] [-i IMAGE] NAME -- COMMAND...
+    #   job.sh [-m MEMORY] [-c CPU] [-s STORAGE] [-d DIR] [-i IMAGE] NAME -- COMMAND...
     #
     # DIR (default: the current directory, minus .git and .venv) is copied to
     # /work in the pod, COMMAND runs there with /work as its working directory,
     # its output streams here, /work is copied back over DIR, and the pod is
-    # deleted. The exit status is the command's. The pod gets MEMORY (default
-    # 4Gi) as request and limit, so a runaway job is OOM-killed there instead
-    # of stalling the node, and CPU (default 50m) as request only: it may use
-    # every idle core. CPU requests on both nodes are nearly full, so a larger
-    # CPU request usually leaves the pod Pending. IMAGE defaults to the uv
+    # deleted. The exit status is the command's. Nothing comes back under
+    # .git or .claude: code in the job pod must not plant hooks, git config
+    # or Claude settings beside the box's credentials. The pod gets MEMORY
+    # (default 4Gi) as request and limit, so a runaway job is OOM-killed
+    # there instead of stalling the node, CPU (default 50m) as request with
+    # the sandbox's two-core limit, and STORAGE (default 10Gi) as its limit
+    # on node disk (/work included). CPU requests on the nodes are half
+    # full, so a large CPU request can leave the pod Pending. IMAGE defaults to the uv
     # release in the ConfigMap box-job in claude-agents, which image automation
     # keeps current (apps/production/claude-agents/job-configmap.yaml).
     set -euo pipefail
     ns=claude-agents
-    mem=4Gi cpu=50m dir=. image=
-    while getopts "m:c:d:i:" opt; do
+    mem=4Gi cpu=50m disk=10Gi dir=. image=
+    while getopts "m:c:s:d:i:" opt; do
       case $opt in
-        m) mem=$OPTARG ;; c) cpu=$OPTARG ;; d) dir=$OPTARG ;; i) image=$OPTARG ;;
+        m) mem=$OPTARG ;; c) cpu=$OPTARG ;; s) disk=$OPTARG ;; d) dir=$OPTARG ;; i) image=$OPTARG ;;
         *) exit 2 ;;
       esac
     done
     shift $((OPTIND - 1))
     [ "${1:-}" ] && [ "${2:-}" = "--" ] && [ "${3:-}" ] \
-      || { echo "usage: job.sh [-m MEMORY] [-c CPU] [-d DIR] [-i IMAGE] NAME -- COMMAND..." >&2; exit 2; }
+      || { echo "usage: job.sh [-m MEMORY] [-c CPU] [-s STORAGE] [-d DIR] [-i IMAGE] NAME -- COMMAND..." >&2; exit 2; }
     name="job-$1"; shift 2
     [ -d "$dir" ] || { echo "no such directory: $dir" >&2; exit 2; }
     if [ -z "$image" ]; then
@@ -215,8 +266,10 @@ data:
             requests:
               cpu: "$cpu"
               memory: $mem
+              ephemeral-storage: 256Mi
             limits:
               memory: $mem
+              ephemeral-storage: $disk
           volumeMounts:
             - name: work
               mountPath: /work
@@ -234,7 +287,7 @@ data:
     done
     if [ "$sched" != True ]; then
       kubectl -n "$ns" get pod "$name" -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}' >&2
-      echo "job pod $name cannot be scheduled; ask for less memory (-m) or CPU (-c)" >&2
+      echo "job pod $name cannot be scheduled; ask for less memory (-m), CPU (-c) or disk (-s)" >&2
       exit 1
     fi
     kubectl -n "$ns" wait --for=condition=Ready "pod/$name" --timeout=15m >/dev/null
@@ -256,7 +309,8 @@ data:
       esac
     done
     sleep 1; kill "$logs" 2>/dev/null; wait "$logs" 2>/dev/null || true
-    kubectl -n "$ns" exec "$name" -- sh -c 'cd /work && find . -mindepth 1 -maxdepth 1 -print0 | tar --exclude=./.start --exclude=./.exit --exclude=./.venv -cf - --null -T -' | tar -C "$dir" -xf -
+    # .git and .claude stay behind (see the top), and so does .venv.
+    kubectl -n "$ns" exec "$name" -- sh -c 'cd /work && find . -mindepth 1 -maxdepth 1 -print0 | tar --exclude=./.start --exclude=./.exit --exclude=./.venv --exclude=./.git --exclude=./.claude -cf - --null -T -' | tar -C "$dir" -xf -
     exit "$status"
   start.sh: |
     #!/usr/bin/env bash
@@ -276,10 +330,15 @@ data:
     # These live in the home volume, so they survive restarts and are
     # installed only when it is empty. Claude Code updates itself there.
     command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash || exit 1
-    # uv, mise and Node are the releases named here, each checked against its
-    # published SHA-256: uv's versioned installer carries the checksums of its
-    # release, mise's reads SHASUMS256.txt from the GitHub release. On the
-    # volume they change only with `uv self update` and `mise self-update`.
+    # uv, mise and Node are the releases named here. Each download is checked
+    # against a SHA-256 from the same origin as the file (uv's versioned
+    # installer carries its release's checksums, mise's reads SHASUMS256.txt
+    # from the GitHub release, Node's from nodejs.org), which catches a broken
+    # download, not a compromised origin; the mise.run script itself is not
+    # pinned. On the volume they change only with `uv self update` and
+    # `mise self-update`. The tools in mise-tools.txt follow the version
+    # prefix written there (a major, or a minor for kubectl and flux), and
+    # mise resolves and fetches them again at every start.
     command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_NO_MODIFY_PATH=1 sh || exit 1
     # Node for MCP servers started with npx; the image ships only nvm, and
     # Debian's npm drags in hundreds of packages.

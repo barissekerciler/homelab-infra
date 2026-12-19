@@ -19,8 +19,10 @@ PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
                 for line in f.read_text(encoding="utf-8").splitlines()
                 if line.strip().startswith("path: ./")})
 BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-code"}
-# Photos, files, mail, recordings and every secret: the box reads nothing
-# there, over the API or over the network.
+# Photos, files, mail, recordings and every secret: the box reads no objects
+# there over the API and reaches none of their pods over the network. Their
+# Traefik routes and the PostgreSQL port stay within reach, behind their
+# logins, and Prometheus still names their pods and claims (README.md).
 PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
 # Namespaces that exist without a manifest in this repository.
 BUILT_IN = {"default", "flux-system", "kube-system"}
@@ -271,6 +273,7 @@ def test_claude_agents_claims_use_only_a_class_that_deletes_its_disk():
             assert key not in hard, name
         else:
             assert hard.get(key) == "0", name
+    assert "freenas-iscsi-csi-delete" in one("ConfigMap", "claude-code-box")["data"]["box.md"]
 
 
 def test_claude_agents_pods_stay_off_the_host_and_the_nas():
@@ -537,6 +540,48 @@ def test_job_pods_start_from_a_release_that_image_automation_follows():
     assert "ghcr.io" not in job
     volumes = pod()["volumes"]
     assert [volume["configMap"]["name"] for volume in volumes if "configMap" in volume] == ["claude-code-box"]
+
+
+def test_job_results_never_bring_back_git_or_claude_settings():
+    # Code in the job pod must not plant hooks, git config or Claude
+    # settings beside the box's credentials.
+    job = one("ConfigMap", "claude-code-box")["data"]["job.sh"]
+    [download] = [line for line in job.splitlines() if "| tar -C \"$dir\" -xf -" in line]
+    for name in (".git", ".claude", ".start", ".exit"):
+        assert f"--exclude=./{name} " in download, name
+    # The pod states its node disk, which the sandbox's quota counts.
+    assert "ephemeral-storage: $disk" in job
+
+
+def test_the_box_refuses_an_account_that_can_push():
+    login = one("ConfigMap", "claude-code-box")["data"]["git-login.sh"]
+    repos = re.search(r'^repos="([^"]+)"', login, re.M).group(1).split()
+    assert repos == ["barissekerciler/homelab-infra", "barissekerciler-org/homelab-private"]
+    assert "--jq '.permissions.push'" in login
+    assert 'gh auth logout --hostname github.com --user "$login"' in login
+    # The check runs before git is configured for the account.
+    assert login.index("permissions.push") < login.index("git config --global")
+
+
+NOT_PERSONAL = {"fluxcdbot@users.noreply.github.com"}
+
+
+def test_no_email_address_in_the_repository():
+    files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True,
+                           encoding="utf-8", check=True).stdout.split()
+    # A literal address, noreply ones included; tests build theirs from .env.
+    address = re.compile(r"[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}", re.I)
+    found = []
+    for name in files:
+        path = ROOT / name
+        if path.suffix in {".png", ".jpg", ".ico", ".svg"} or not path.is_file():
+            continue
+        for match in address.findall(path.read_text(encoding="utf-8", errors="ignore")):
+            if (match.lower() in NOT_PERSONAL or match.lower().startswith("git@")
+                    or match.endswith((".service", ".socket", ".target"))):
+                continue  # Flux's bot, SSH remotes, systemd unit instances
+            found.append(f"{name}: {match}")
+    assert found == []
 
 
 def test_the_box_has_no_claude_ai_connectors():
