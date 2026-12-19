@@ -381,6 +381,9 @@ def test_the_browser_pod_installs_nothing_at_start():
         assert installer not in start, installer
     # The default seccomp profile refuses the user namespaces Chromium's own sandbox creates.
     assert "--no-sandbox" in start
+    # A killed pod's lock names a host that is gone; with it the profile would not open.
+    assert "rm -f /data/profile/SingletonLock" in start
+    assert start.index("rm -f /data/profile/SingletonLock") < start.index("node /app/cli.js")
 
 
 def test_only_the_box_and_traefik_reach_the_browser():
