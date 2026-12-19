@@ -95,17 +95,25 @@ somewhere without the box's Claude, GitHub and cluster tokens.
   unprivileged user in a container with no ServiceAccount token, no mounted
   Secret and an egress policy of its own. It still reaches everything
   Chromium does: the profile with its site logins, and the internet.
-- Egress (`claude-browser-egress`): the internet, cluster DNS and the home
-  hosts behind Traefik. No Kubernetes API, no AdGuard, no other namespace and
+- Egress (`claude-browser-egress`): the internet, cluster DNS, the nodes on
+  443 (Traefik's hostPort, where the home hosts resolve) and every port of
+  every Traefik pod. No Kubernetes API, no AdGuard, no other namespace and
   not the box's pod.
 - `/data` is the iSCSI claim `claude-browser-data`: the profile with site
   logins, and screenshots. `fsGroup` hands the volume to the pod's group.
   The start script removes the lock a killed Chromium leaves in the profile,
   so a deleted pod comes back usable.
-- Only the box's pod reaches 8931. noVNC on 6080 is reachable only from
-  Traefik: https://agent-browser.home.bariss.dev/vnc.html (LAN and
-  Tailscale), behind the GitHub sign-in. Use it to watch or to sign in to
-  sites by hand.
+- Over the network only the box's pod reaches 8931, and only Traefik
+  reaches noVNC on 6080: https://agent-browser.home.bariss.dev/vnc.html (LAN
+  and Tailscale), behind the GitHub sign-in. Use it to watch or to sign in to
+  sites by hand. Inside the pod both also answer on loopback, which Chromium
+  reaches. The MCP server accepts only the Host the box uses
+  (`claude-browser.claude-code.svc.cluster.local:8931`), and websockify hands
+  out the screen, whose VNC server has no password, only to a WebSocket with
+  the screen host's Origin. Both checks stop web pages, whose requests carry
+  their own site's Host and Origin, and Chromium already refuses public pages
+  any request to loopback. Code that takes over a Chromium process sets its
+  own headers and passes both; the pod is what holds it.
 - The sign-in cookie is valid for every home host, and a page that takes over
   Chromium could read whatever reaches its pod. The Ingress therefore runs a
   second middleware after the sign-in check, `claude-browser-strip-cookie`,

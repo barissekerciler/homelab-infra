@@ -19,16 +19,28 @@ data:
 
     Xvfb :99 -screen 0 1440x960x24 -nolisten tcp &
     sleep 2
+    # x11vnc has no password and listens on loopback only. websockify hands
+    # it out only to a WebSocket whose Origin is the screen's own host, so a
+    # web page open in this pod's Chromium (its Origin is its own site)
+    # cannot open it over loopback. A process that sets its own headers is
+    # not held by this; the pod holds it (README.md).
     x11vnc -display :99 -localhost -forever -shared -nopw -quiet -rfbport 5900 &
-    websockify --web /usr/share/novnc 6080 localhost:5900 &
+    websockify --web /usr/share/novnc \
+      --auth-plugin websockify.auth_plugins.ExpectOrigin \
+      --auth-source https://agent-browser.home.bariss.dev \
+      6080 localhost:5900 &
 
     # Chromium runs without its own sandbox: that has to create user
     # namespaces, which the runtime's default seccomp profile refuses. What
     # contains a page instead is the pod: uid 1000 without capabilities, no
-    # tokens and its own egress policy (README.md). Only the box reaches 8931
-    # (networkpolicy). vision adds coordinate clicks on screenshots, the
-    # browser's computer use.
-    node /app/cli.js --host 0.0.0.0 --port 8931 --allowed-hosts '*' \
+    # tokens and its own egress policy (README.md). Over the network only the
+    # box reaches 8931 (networkpolicy); inside the pod the server answers
+    # only requests whose Host is the name the box uses, so a web page that
+    # reaches loopback under another name (localhost, a rebound DNS name) is
+    # refused. vision adds coordinate
+    # clicks on screenshots, the browser's computer use.
+    node /app/cli.js --host 0.0.0.0 --port 8931 \
+      --allowed-hosts claude-browser.claude-code.svc.cluster.local:8931 \
       --browser chromium --no-sandbox --user-data-dir /data/profile \
       --shared-browser-context --caps vision,pdf --viewport-size 1280x800 \
       --output-dir /data/output &
