@@ -8,10 +8,13 @@ Nothing listens, so there is no Service or Ingress.
 - Image: `mcr.microsoft.com/devcontainers/python` (Debian trixie with git, ssh,
   python, pipx, jq and passwordless sudo for `vscode`).
 - `start.sh` installs `packages.txt` with apt on every start (the root
-  filesystem resets) and, once, Claude Code and uv into `~/.local/bin` and
-  Node LTS into `~/.local/node`.
-  Claude Code updates itself there. mise installs the CLIs in `mise-tools.txt`
-  (kubectl, flux, helm, kustomize, kubeconform, sops, yq).
+  filesystem resets) and, when the home volume is empty, Claude Code, uv and
+  mise into `~/.local/bin` and Node into `~/.local/node`. Claude Code comes
+  from its installer and updates itself there. uv, mise and Node are the
+  releases `start.sh` names, each checked against its published SHA-256; on
+  the volume they change only with `uv self update` and `mise self-update`.
+  mise installs the CLIs in `mise-tools.txt` (kubectl, flux, helm, kustomize,
+  kubeconform, sops, yq).
 - Browser: the `playwright` MCP server (user scope, re-added at every start)
   is the claude-browser pod in claude-agents, over HTTP. Chromium runs there,
   away from the box's tokens; see apps/production/claude-agents/README.md.
@@ -23,7 +26,10 @@ Nothing listens, so there is no Service or Ingress.
   may run on homelab2, which has 8 GB in all; one large job there would
   push the node into swap and stall every Remote Control session. The script copies the working
   directory in, runs the command with a memory limit, streams the log, copies
-  the results back and deletes the pod.
+  the results back and deletes the pod. The pod's image is a uv release with
+  Python 3.13, which image automation keeps current in the ConfigMap
+  `box-job` in claude-agents; the script reads it there, so a new release
+  does not restart the box.
 - The NetworkPolicy is an allow list. The box reaches the internet, the
   nodes on three ports (the Kubernetes API, AdGuard, Traefik's hostPort),
   cluster DNS and the pods of namespaces labelled

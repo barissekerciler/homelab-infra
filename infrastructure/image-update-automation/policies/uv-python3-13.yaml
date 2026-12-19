@@ -1,0 +1,20 @@
+# The image of the Claude Code box's job pods
+# (apps/production/claude-agents/job-configmap.yaml): Python 3.13 on Debian
+# trixie. uv is 0.x and its minors change little for a job: every 0.x release.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: uv-python3-13
+  namespace: flux-system
+  labels:
+    image-automation: flux-system-apps
+spec:
+  imageRepositoryRef:
+    name: uv
+  filterTags:
+    pattern: '^(?P<version>\d+\.\d+\.\d+)-python3\.13-trixie-slim$'
+    extract: '$version'
+  policy:
+    semver:
+      range: ">=0.14.0 <1.0.0"
+  digestReflectionPolicy: IfNotPresent

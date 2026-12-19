@@ -9,7 +9,7 @@ metadata:
     image-automation: flux-system-apps
 spec:
   imageRepositoryRef:
-    name: uv-python3-11
+    name: uv
   filterTags:
     pattern: '^python3\.11-bookworm-slim$'
   policy:
