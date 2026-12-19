@@ -1,4 +1,6 @@
-# Only the box's pod reaches the MCP port, and only Traefik the screen.
+# Over the network only the box's pod reaches the MCP port, and only Traefik
+# the screen. Inside the pod both also answer on loopback; the servers'
+# own Host and Origin checks cover that (browser-configmap.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -25,8 +27,8 @@ spec:
         - protocol: TCP
           port: 6080
 ---
-# The browser gets less than the box: the internet, DNS and the home hosts
-# behind Traefik. No Kubernetes API, no AdGuard, no other namespace and not
+# The browser gets less than the box: the internet, DNS, the nodes on 443
+# and every port of every Traefik pod. No Kubernetes API, no AdGuard, no other namespace and not
 # the box's pod, so a page that takes over Chromium finds nothing else to
 # talk to. The box's policy (networkpolicy.yaml) selects only the box's pod,
 # since NetworkPolicies add up.

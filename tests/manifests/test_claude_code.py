@@ -446,6 +446,18 @@ def test_only_the_box_and_traefik_reach_the_browser():
     assert traefik == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]
 
 
+def test_the_browser_listeners_check_who_calls_from_loopback():
+    # Loopback is inside the pod, past the NetworkPolicy: the MCP server takes
+    # only the Host the box uses, websockify only the screen host's Origin.
+    start = one("ConfigMap", "claude-browser")["data"]["start.sh"]
+    [url] = re.findall(r"http://[^\s/]+:8931/mcp", one("ConfigMap", "claude-code-box")["data"]["start.sh"])
+    host = url.removeprefix("http://").removesuffix("/mcp")
+    assert re.findall(r"--allowed-hosts (\S+)", start) == [host]
+    assert "--auth-plugin websockify.auth_plugins.ExpectOrigin" in start
+    [ingress_host] = [rule["host"] for rule in one("Ingress", "claude-browser")["spec"]["rules"]]
+    assert re.findall(r"--auth-source (\S+)", start) == [f"https://{ingress_host}"]
+
+
 def test_the_browser_reaches_only_the_internet_dns_and_traefik():
     # None of the box's reach: no API, no client-labelled namespaces, no pod beside it.
     policy = one("NetworkPolicy", "claude-browser-egress")
