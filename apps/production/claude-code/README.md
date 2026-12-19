@@ -30,9 +30,9 @@ belong to its browser ([claude-browser](#claude-browser)).
   may run on homelab2, which has 8 GB in all; one large job there would
   push the node into swap and stall every Remote Control session. The script copies the working
   directory in, runs the command with memory and disk limits, streams the
-  log, copies the results back and deletes the pod. Nothing under `.git` or
-  `.claude` comes back, so code in the job pod cannot plant git hooks, git
-  config or Claude settings beside the box's credentials. The pod's image is a uv release with
+  log, copies the results back and deletes the pod. `.git` and `.claude` go
+  neither way: the job pod does not see them, and code there cannot plant
+  git hooks, git config or Claude settings beside the box's credentials. The pod's image is a uv release with
   Python 3.13, which image automation keeps current in the ConfigMap
   `box-job` in claude-agents; the script reads it there, so a new release
   does not restart the box.

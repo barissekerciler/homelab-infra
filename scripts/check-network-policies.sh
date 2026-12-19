@@ -20,9 +20,15 @@ NS=claude-agents
 RUN="netpol-check-$$"
 IMAGE=curlimages/curl:8.17.0
 # A LAN host no rule names: the Raspberry Pi. Its address comes from the
-# environment or from .env, like the tests' private values; without it that
-# one line is skipped.
-PI_IP=${PI_IP:-$(sed -n 's/^PI_IP=\([^ #]*\).*/\1/p' "$(dirname "$0")/../.env" 2>/dev/null | head -n 1 | tr -d "\"'")}
+# environment or from .env, like the tests' private values. Without .env, or
+# without PI_IP in it, the script says so once and skips that check on every
+# node. (sed -n 1p reads all its input, so no pipe breaks under pipefail.)
+ENV_FILE="$(dirname "$0")/../.env"
+if [ -z "${PI_IP:-}" ] && [ -f "$ENV_FILE" ]; then
+  PI_IP=$(sed -n 's/^PI_IP=\([^ #]*\).*/\1/p' "$ENV_FILE" | tr -d "\"'" | sed -n 1p)
+fi
+PI_IP=${PI_IP:-}
+[ -n "$PI_IP" ] || echo "skip LAN host check (Raspberry Pi): PI_IP is not set and not in .env"
 
 cleanup() { kubectl -n "$NS" delete pod -l "netpol-check=$RUN" --ignore-not-found --wait=false >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -86,8 +92,6 @@ check blocked "Talos apid on homelab"               https://10.0.0.150:50000
 check blocked "kubelet on this node"                https://$node_ip:10250
 if [ -n "$pi_ip" ]; then
   check blocked "LAN host (Raspberry Pi, DNS)"      http://$pi_ip:53
-else
-  echo "skip          LAN host (PI_IP is not set)"
 fi
 check blocked "openbao"                             http://openbao-active.openbao.svc:8200/v1/sys/health
 check blocked "immich"                              http://immich-server.immich.svc:2283

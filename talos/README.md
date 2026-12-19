@@ -129,8 +129,8 @@ names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
 (`postgres-rw`), and time out on everything no rule allows: Jenkins (a
 namespace without the client label), Talos apid and the kubelet on a node,
-the Raspberry Pi (a LAN host; its address comes from `.env`, and the line is
-skipped without it), OpenBao, Immich, Nextcloud, Mailu, Frigate, the NAS
+the Raspberry Pi (a LAN host; its address comes from `PI_IP` or `.env`, and
+without it the script says so once and skips that check), OpenBao, Immich, Nextcloud, Mailu, Frigate, the NAS
 (SeaweedFS's S3 included), the camera DNAT and claude-browser's MCP port
 (every line `ok`). Hubble runs inside each agent (no
 relay, no UI) and shows the flows and verdicts of its own node; pick the agent
