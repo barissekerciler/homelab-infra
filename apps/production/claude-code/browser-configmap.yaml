@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: claude-browser
+data:
+  start.sh: |
+    #!/usr/bin/env bash
+    # A virtual screen, Chromium driven by Playwright MCP for the box, and
+    # noVNC so the user can watch the screen or sign in to sites by hand.
+    # Every program comes with the image (browser/Dockerfile); nothing is
+    # installed here.
+    set -u
+    export DISPLAY=:99
+    mkdir -p /data/profile /data/output
+
+    Xvfb :99 -screen 0 1440x960x24 -nolisten tcp &
+    sleep 2
+    x11vnc -display :99 -localhost -forever -shared -nopw -quiet -rfbport 5900 &
+    websockify --web /usr/share/novnc 6080 localhost:5900 &
+
+    # Chromium runs without its own sandbox: that has to create user
+    # namespaces, which the runtime's default seccomp profile refuses. What
+    # contains a page instead is the pod: uid 1000 without capabilities, no
+    # tokens and its own egress policy (README.md). Only the box reaches 8931
+    # (networkpolicy). vision adds coordinate clicks on screenshots, the
+    # browser's computer use.
+    node /app/cli.js --host 0.0.0.0 --port 8931 --allowed-hosts '*' \
+      --browser chromium --no-sandbox --user-data-dir /data/profile \
+      --shared-browser-context --caps vision,pdf --viewport-size 1280x800 \
+      --output-dir /data/output &
+
+    # Any part dying restarts the pod.
+    wait -n
+    echo "a browser process exited" >&2
+    exit 1

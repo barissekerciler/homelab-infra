@@ -33,5 +33,5 @@ spec:
       storage.kubernetes.io/csiProvisionerIdentity: 1792151047345-5199-org.democratic-csi.iscsi
     volumeHandle: pvc-4a371959-152f-4f64-9c97-d83269eec779
   claimRef:
-    namespace: claude-agents
+    namespace: claude-code
     name: claude-browser-data

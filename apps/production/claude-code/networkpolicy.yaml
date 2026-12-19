@@ -1,5 +1,7 @@
-# An allow list: whatever no rule names is dropped. claude-agents-egress
-# (apps/production/claude-agents) carries the same rules.
+# The box's pod. An allow list: whatever no rule names is dropped, and
+# nothing connects to the box. claude-agents-egress
+# (apps/production/claude-agents) carries the same rules without the browser.
+# The browser pod has its own policies (browser-networkpolicy.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -62,3 +64,11 @@ spec:
         - namespaceSelector:
             matchLabels:
               home.bariss.dev/claude-box-client: "true"
+    # The browser pod beside the box, on its MCP port.
+    - to:
+        - podSelector:
+            matchLabels:
+              app: claude-browser
+      ports:
+        - protocol: TCP
+          port: 8931

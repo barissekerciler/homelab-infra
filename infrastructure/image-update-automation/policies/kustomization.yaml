@@ -17,7 +17,6 @@ resources:
   - mailu-dovecot.yaml
   - mailu-rspamd.yaml
   - intel-gpu-plugin.yaml
-  - playwright.yaml
   - rclone.yaml
   - redis.yaml
   - roundcube.yaml

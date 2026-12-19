@@ -120,7 +120,7 @@ kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrad
             }
         }
         stage('Browser image') {
-            // The claude-browser pod's image (apps/production/claude-agents/browser):
+            // The claude-browser pod's image (apps/production/claude-code/browser):
             // built on main, after the checks, when that directory changed
             // since the last successful build or there is none to compare with.
             when {
@@ -129,7 +129,7 @@ kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrad
                 expression {
                     def last = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
                     return !last || sh(returnStatus: true,
-                        script: "git diff --quiet ${last} HEAD -- apps/production/claude-agents/browser") != 0
+                        script: "git diff --quiet ${last} HEAD -- apps/production/claude-code/browser") != 0
                 }
             }
             agent {
@@ -201,8 +201,8 @@ spec:
                     tag="main-$(git log -1 --format=%ct)-$(git rev-parse HEAD | cut -c1-8)"
                     buildctl-daemonless.sh build \
                         --frontend=dockerfile.v0 \
-                        --local context=apps/production/claude-agents/browser \
-                        --local dockerfile=apps/production/claude-agents/browser \
+                        --local context=apps/production/claude-code/browser \
+                        --local dockerfile=apps/production/claude-code/browser \
                         --opt filename=Dockerfile \
                         --output "type=image,name=${IMAGE}:${tag},push=true" \
                         --progress=plain

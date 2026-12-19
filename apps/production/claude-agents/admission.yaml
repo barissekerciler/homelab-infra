@@ -71,9 +71,9 @@ spec:
         kubernetes.io/metadata.name: claude-agents
 ---
 # The box is admin in claude-agents, so it could otherwise drop the egress
-# NetworkPolicy or the browser's ingress limits, or publish the browser's
-# screen through an Ingress without the GitHub sign-in, itself or through a
-# ServiceAccount it creates there. Flux keeps managing both kinds.
+# NetworkPolicy or publish a pod through an Ingress without the GitHub
+# sign-in, itself or through a ServiceAccount it creates there. Flux keeps
+# managing both kinds.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -95,8 +95,7 @@ spec:
     - expression: "false"
       message: >-
         NetworkPolicies and Ingresses in claude-agents keep the box away from
-        private data and the browser's screen behind the sign-in; change them
-        through Git.
+        private data and its pods off the home hosts; change them through Git.
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

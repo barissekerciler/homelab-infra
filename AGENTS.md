@@ -47,7 +47,7 @@ of them.
 - `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
   (`scripts/validate.sh`, the tests and a flate render of every Kustomization
   and HelmRelease) and, on `main`, the build of the Claude Code box's browser
-  image (`apps/production/claude-agents/browser/Dockerfile`)
+  image (`apps/production/claude-code/browser/Dockerfile`)
 - `docs/`: [gitops.md](docs/gitops.md) (overview diagram and hosts,
   Kustomization order, bootstrap, network, secrets, Helm, monitoring, image
   automation, CI, backups and disaster recovery),

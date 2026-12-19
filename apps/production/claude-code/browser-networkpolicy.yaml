@@ -1,3 +1,4 @@
+# Only the box's pod reaches the MCP port, and only Traefik the screen.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -10,10 +11,7 @@ spec:
     - Ingress
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: claude-code
-          podSelector:
+        - podSelector:
             matchLabels:
               app: claude-code
       ports:
@@ -27,10 +25,11 @@ spec:
         - protocol: TCP
           port: 6080
 ---
-# The browser needs less than the other pods here: the internet, DNS and the
-# home hosts behind Traefik. No Kubernetes API, no AdGuard and no other
-# namespace, so a page that takes over Chromium finds nothing else to talk to.
-# claude-agents-egress leaves this pod out, since NetworkPolicies add up.
+# The browser gets less than the box: the internet, DNS and the home hosts
+# behind Traefik. No Kubernetes API, no AdGuard, no other namespace and not
+# the box's pod, so a page that takes over Chromium finds nothing else to
+# talk to. The box's policy (networkpolicy.yaml) selects only the box's pod,
+# since NetworkPolicies add up.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -1,16 +1,11 @@
-# The box's own egress rules (apps/production/claude-code), for every pod here
-# except the browser, which claude-browser-egress selects: a pod carries the
-# label app: claude-browser or it does not, so one of the two always applies.
+# The box's own egress rules (apps/production/claude-code) without the one
+# for its browser, for every pod here, whatever labels it carries.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: claude-agents-egress
 spec:
-  podSelector:
-    matchExpressions:
-      - key: app
-        operator: NotIn
-        values: [claude-browser]
+  podSelector: {}
   policyTypes:
     - Egress
   egress:

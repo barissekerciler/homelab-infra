@@ -84,3 +84,29 @@ rules:
       - autoscaling.k8s.io
     resources: ["*"]
     verbs: [get, list, watch]
+---
+# The box restarts a stuck browser by deleting its pod; the Deployment starts
+# a new one. Pods are the only kind and delete the only verb: no exec, no
+# Secrets, and no write on the Deployment, which could mount the pull secret
+# into a pod of the box's choosing.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: claude-code-delete-pods
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: claude-code-delete-pods
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: claude-code-delete-pods
+subjects:
+  - kind: ServiceAccount
+    name: claude-code
+    namespace: claude-code

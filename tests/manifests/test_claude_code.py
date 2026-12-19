@@ -89,9 +89,14 @@ def test_the_box_preempts_rather_than_waits():
     assert priority["value"] > 0
 
 
-def test_nothing_listens():
-    assert not [row for row in rendered() if row["kind"] in {"Service", "Ingress", "IngressRoute"}]
+def test_nothing_listens_on_the_box():
+    # The Service and the Ingress in the namespace are the browser's.
+    assert {(row["kind"], row["metadata"]["name"]) for row in rendered()
+            if row["kind"] in {"Service", "Ingress", "IngressRoute"}} == {
+        ("Service", "claude-browser"), ("Ingress", "claude-browser")}
+    assert one("Service", "claude-browser")["spec"]["selector"] == {"app": "claude-browser"}
     policy = one("NetworkPolicy", "claude-code")
+    assert policy["spec"]["podSelector"] == {"matchLabels": {"app": "claude-code"}}
     assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
     assert "ingress" not in policy["spec"]
 
@@ -130,8 +135,10 @@ def test_the_box_reads_only_cluster_scoped_kinds_cluster_wide():
         "tuppr.home-operations.com": {"talosupgrades", "kubernetesupgrades"},
         "postgresql.cnpg.io": {"clusterimagecatalogs"},
     }
-    assert not [row for row in rendered() if row["kind"] in {"Role", "ClusterRole"}
-                and row["metadata"]["name"] not in {"claude-code-read", "claude-code-read-namespaced"}]
+    assert {(row["kind"], row["metadata"]["name"]) for row in rendered()
+            if row["kind"] in {"Role", "ClusterRole"}} == {
+        ("ClusterRole", "claude-code-read"), ("ClusterRole", "claude-code-read-namespaced"),
+        ("Role", "claude-code-delete-pods")}
 
 
 def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
@@ -140,28 +147,45 @@ def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
     bound = {}
     for row in box_bindings("RoleBinding"):
         assert row["subjects"] == [BOX], row["metadata"]
-        assert row["roleRef"]["kind"] == "ClusterRole"
+        # The one Role is the box's own, in its own namespace.
+        assert row["roleRef"]["kind"] == (
+            "Role" if row["roleRef"]["name"] == "claude-code-delete-pods" else "ClusterRole")
         bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
     # `view` holds no Secrets; the box is admin only in its sandbox.
     read = {"view", "claude-code-read-namespaced"}
     expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE}
     expected["claude-agents"] = read | {"admin"}
+    expected["claude-code"] = read | {"claude-code-delete-pods"}
     assert bound == expected
     [rule] = one("ClusterRole", "claude-code-read-namespaced")["rules"]
     assert rule["verbs"] == ["get", "list", "watch"]
     assert "" not in rule["apiGroups"]
 
 
+def test_the_box_restarts_its_browser_and_does_nothing_else_in_its_namespace():
+    # Deleting the pod is enough for a restart. exec would run commands beside
+    # the profile, and a write on the Deployment could mount the pull secret.
+    role = one("Role", "claude-code-delete-pods")
+    assert role["metadata"]["namespace"] == "claude-code"
+    assert role["rules"] == [{"apiGroups": [""], "resources": ["pods"], "verbs": ["delete"]}]
+    binding = one("RoleBinding", "claude-code-delete-pods")
+    assert binding["metadata"]["namespace"] == "claude-code" and binding["subjects"] == [BOX]
+    assert "delete pod -l app=claude-browser" in one("ConfigMap", "claude-code-box")["data"]["box.md"]
+
+
 def test_private_data_is_out_of_network_reach():
-    internet, nodes, dns, clients = one("NetworkPolicy", "claude-code")["spec"]["egress"]
+    internet, nodes, dns, clients, browser = one("NetworkPolicy", "claude-code")["spec"]["egress"]
     # An allow list: the internet without any private range, the nodes on
-    # three ports, cluster DNS and the namespaces that carry the label.
+    # three ports, cluster DNS, the namespaces that carry the label and the
+    # browser pod's MCP port.
     assert internet == INTERNET
     # The API, AdGuard and Traefik's hostPort; not Talos apid (50000), etcd
     # (2379) or the kubelet (10250).
     assert len(node_rule(nodes, [("TCP", 6443), ("TCP", 53), ("UDP", 53), ("TCP", 443)])) == len(NODES)
     assert dns == DNS
     assert clients == {"to": [{"namespaceSelector": {"matchLabels": {CLIENT: "true"}}}]}
+    assert browser == {"to": [{"podSelector": {"matchLabels": {"app": "claude-browser"}}}],
+                       "ports": [{"protocol": "TCP", "port": 8931}]}
 
 
 def test_the_node_rule_names_the_nodes():
@@ -211,18 +235,20 @@ def test_claude_agents_memory_is_requested_in_full_and_capped():
     # Pods, claims and the storage they ask the NAS for are counted too.
     assert {"requests.memory", "pods", "persistentvolumeclaims", "requests.storage"} <= set(
         agents_one("ResourceQuota", "claude-agents")["spec"]["hard"])
-    browser = agents_one("Deployment", "claude-browser")["spec"]["template"]["spec"]["containers"][0]["resources"]
-    assert browser["requests"]["memory"] == browser["limits"]["memory"]
 
 
 def test_claude_agents_pods_stay_off_the_host_and_the_nas():
     namespace = agents_one("Namespace", "claude-agents")
     assert namespace["metadata"]["labels"]["pod-security.kubernetes.io/enforce"] == "baseline"
     assert namespace["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
-    # Same egress as the box itself, for every pod but the browser.
+    # Same egress as the box itself, without the rule for the box's browser.
     policy = agents_one("NetworkPolicy", "claude-agents-egress")
     assert policy["spec"]["policyTypes"] == ["Egress"]
-    assert policy["spec"]["egress"] == one("NetworkPolicy", "claude-code")["spec"]["egress"]
+    assert policy["spec"]["egress"] == one("NetworkPolicy", "claude-code")["spec"]["egress"][:4]
+    # Every pod, whatever labels the box gives it: no label opts out.
+    assert policy["spec"]["podSelector"] == {}
+    assert [row["metadata"]["name"] for row in agents() if row["kind"] == "NetworkPolicy"] == [
+        "claude-agents-egress"]
     volumes = agents_one("ValidatingAdmissionPolicy", "claude-agents-volumes")
     expression = volumes["spec"]["validations"][0]["expression"]
     for kind in ("nfs", "iscsi", "hostPath", "csi"):
@@ -265,13 +291,14 @@ def test_claude_service_accounts_cannot_go_through_controllers_or_publish_ports(
     expression = services["spec"]["validations"][0]["expression"]
     assert '"ClusterIP"' in expression and "externalIPs" in expression
     assert "system:serviceaccount:claude-code:" in services["spec"]["matchConditions"][0]["expression"]
-    # The store itself refuses both claude namespaces.
+    # The store itself refuses the sandbox. It serves claude-code, where the
+    # box writes no ExternalSecrets and reads no Secrets.
     store = yaml.safe_load((ROOT / "infrastructure/external-secrets/store/cluster-secret-store.yaml")
                            .read_text(encoding="utf-8"))
     [condition] = store["spec"]["conditions"]
     [expression] = condition["namespaceSelector"]["matchExpressions"]
     assert expression["operator"] == "NotIn"
-    assert {"claude-agents", "claude-code"} <= set(expression["values"])
+    assert expression["values"] == ["claude-agents"]
 
 
 def test_claude_agents_pods_cannot_evict_other_workloads():
@@ -296,8 +323,27 @@ def test_the_box_reads_the_platform_kinds_and_no_leftover_groups():
     assert not {"helm.cattle.io", "k3s.cattle.io", "clickhouse.com"} & groups
 
 
+def test_the_browser_runs_outside_the_sandbox():
+    # Its pull secret opens every private package of the account, and the box
+    # reads the Secrets of claude-agents.
+    assert not [row["metadata"]["name"] for row in agents()
+                if "browser" in row["metadata"]["name"] or row["kind"] in {
+                    "Deployment", "Service", "Ingress", "Middleware", "PersistentVolumeClaim",
+                    "PersistentVolume", "ExternalSecret", "Secret"}]
+    spec = one("Deployment", "claude-browser")["spec"]["template"]["spec"]
+    assert spec["imagePullSecrets"] == [{"name": "ghcr-pull"}]
+    secret = one("ExternalSecret", "ghcr-pull")
+    assert secret["metadata"]["namespace"] == "claude-code"
+    assert secret["spec"]["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+    # The profile's disk follows the claim into this namespace.
+    claim = one("PersistentVolumeClaim", "claude-browser-data")
+    volume = one("PersistentVolume", claim["spec"]["volumeName"])
+    assert volume["spec"]["claimRef"] == {"namespace": "claude-code", "name": "claude-browser-data"}
+    assert volume["spec"]["persistentVolumeReclaimPolicy"] == "Retain"
+
+
 def test_the_browser_pod_holds_no_tokens():
-    deployment = agents_one("Deployment", "claude-browser")
+    deployment = one("Deployment", "claude-browser")
     assert deployment["spec"]["strategy"] == {"type": "Recreate"}
     spec = deployment["spec"]["template"]["spec"]
     assert spec["automountServiceAccountToken"] is False
@@ -308,18 +354,48 @@ def test_the_browser_pod_holds_no_tokens():
         next(key for key in volume if key != "name") for volume in spec["volumes"]}
 
 
+def test_the_browser_pod_runs_as_an_unprivileged_user():
+    spec = one("Deployment", "claude-browser")["spec"]["template"]["spec"]
+    context = spec["securityContext"]
+    assert context["runAsNonRoot"] is True and context["runAsUser"] == 1000
+    assert context["seccompProfile"] == {"type": "RuntimeDefault"}
+    # Root wrote the profile volume once; the kubelet hands it to the pod's group.
+    assert context["fsGroup"] == context["runAsGroup"] == 1000
+    assert "initContainers" not in spec
+    [container] = spec["containers"]
+    assert container["securityContext"] == {"allowPrivilegeEscalation": False,
+                                            "capabilities": {"drop": ["ALL"]}}
+
+
+def test_the_browser_pod_installs_nothing_at_start():
+    spec = one("Deployment", "claude-browser")["spec"]["template"]["spec"]
+    [container] = spec["containers"]
+    # The repository's own image, a build of one commit, pinned by its digest.
+    assert re.fullmatch(r"ghcr\.io/[^/]+/claude-browser:main-\d+-[0-9a-f]{8}@sha256:[0-9a-f]{64}", container["image"])
+    dockerfile = (ROOT / "apps/production/claude-code/browser/Dockerfile").read_text(encoding="utf-8")
+    [base] = re.findall(r"^FROM (\S+)$", dockerfile, re.M)
+    assert re.fullmatch(r"mcr\.microsoft\.com/playwright/mcp:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}", base)
+    assert re.findall(r"^USER (\S+)$", dockerfile, re.M)[-1] == "1000:1000"
+    start = one("ConfigMap", "claude-browser")["data"]["start.sh"]
+    for installer in ("apt-get", "npx", "npm ", "curl", "wget", "pip "):
+        assert installer not in start, installer
+    # The default seccomp profile refuses the user namespaces Chromium's own sandbox creates.
+    assert "--no-sandbox" in start
+
+
 def test_only_the_box_and_traefik_reach_the_browser():
-    rules = agents_one("NetworkPolicy", "claude-browser")["spec"]["ingress"]
+    rules = one("NetworkPolicy", "claude-browser")["spec"]["ingress"]
     assert [rule["ports"] for rule in rules] == [[{"protocol": "TCP", "port": 8931}],
                                                  [{"protocol": "TCP", "port": 6080}]]
     box, traefik = (rule["from"] for rule in rules)
-    assert box == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "claude-code"}},
-                    "podSelector": {"matchLabels": {"app": "claude-code"}}}]
+    # No namespaceSelector: the box's pod in this namespace, and no pod of the sandbox.
+    assert box == [{"podSelector": {"matchLabels": {"app": "claude-code"}}}]
     assert traefik == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]
 
 
 def test_the_browser_reaches_only_the_internet_dns_and_traefik():
-    policy = agents_one("NetworkPolicy", "claude-browser-egress")
+    # None of the box's reach: no API, no client-labelled namespaces, no pod beside it.
+    policy = one("NetworkPolicy", "claude-browser-egress")
     assert policy["spec"]["policyTypes"] == ["Egress"]
     internet, dns, traefik, nodes = policy["spec"]["egress"]
     assert internet == INTERNET and dns == DNS
@@ -330,44 +406,45 @@ def test_the_browser_reaches_only_the_internet_dns_and_traefik():
         box_nodes, [("TCP", 6443), ("TCP", 53), ("UDP", 53), ("TCP", 443)])
 
 
-def test_every_claude_agents_pod_has_exactly_one_egress_policy():
-    # NetworkPolicies add up, so the wider one must leave the browser out, and
-    # a pod without the label must not fall between the two.
-    label = {"app": "claude-browser"}
-    selectors = {row["metadata"]["name"]: row["spec"]["podSelector"] for row in agents()
-                 if row["kind"] == "NetworkPolicy" and "Egress" in row["spec"]["policyTypes"]}
+def test_the_box_and_its_browser_each_have_their_own_policies():
+    # NetworkPolicies add up, so the box's wider egress must not select the
+    # browser, and each of the two pods carries exactly one of the labels.
+    selectors = {row["metadata"]["name"]: row["spec"]["podSelector"] for row in rendered()
+                 if row["kind"] == "NetworkPolicy"}
     assert selectors == {
-        "claude-browser-egress": {"matchLabels": label},
-        "claude-agents-egress": {"matchExpressions": [
-            {"key": "app", "operator": "NotIn", "values": ["claude-browser"]}]},
+        "claude-code": {"matchLabels": {"app": "claude-code"}},
+        "claude-browser": {"matchLabels": {"app": "claude-browser"}},
+        "claude-browser-egress": {"matchLabels": {"app": "claude-browser"}},
     }
-    assert agents_one("Deployment", "claude-browser")["spec"]["template"]["metadata"]["labels"] == label
+    labels = {row["metadata"]["name"]: row["spec"]["template"]["metadata"]["labels"]
+              for row in rendered() if row["kind"] == "Deployment"}
+    assert labels == {"claude-code": {"app": "claude-code"}, "claude-browser": {"app": "claude-browser"}}
 
 
 def test_the_browser_screen_sits_behind_the_github_sign_in():
     host = home("agent-browser")
-    ingress = agents_one("Ingress", "claude-browser")
+    ingress = one("Ingress", "claude-browser")
     assert [rule["host"] for rule in ingress["spec"]["rules"]] == [host]
     # The sign-in check needs the cookie, so it runs before the cookie is removed.
     assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
-        "claude-agents-claude-browser-auth@kubernetescrd,claude-agents-claude-browser-strip-cookie@kubernetescrd"
+        "claude-code-claude-browser-auth@kubernetescrd,claude-code-claude-browser-strip-cookie@kubernetescrd"
     backend = ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]
     assert backend == {"name": "claude-browser", "port": {"number": 6080}}
-    auth = agents_one("Middleware", "claude-browser-auth")["spec"]["forwardAuth"]
+    auth = one("Middleware", "claude-browser-auth")["spec"]["forwardAuth"]
     assert auth["address"] == oauth2_proxy_url()
     for client in ("local", "tailscale"):
         assert resolve(host, client) == CLUSTER[client], client
 
 
 def test_the_sign_in_cookie_never_reaches_the_browser_pod():
-    # The cookie is valid for every home host, and the box can read what
-    # arrives at the pod behind the Service.
-    strip = agents_one("Middleware", "claude-browser-strip-cookie")
+    # The cookie is valid for every home host, and a page that takes over
+    # Chromium could read what arrives at its pod.
+    strip = one("Middleware", "claude-browser-strip-cookie")
     assert strip["spec"] == {"headers": {"customRequestHeaders": {"Cookie": ""}}}
-    middlewares = agents_one("Ingress", "claude-browser")["metadata"]["annotations"][
+    middlewares = one("Ingress", "claude-browser")["metadata"]["annotations"][
         "traefik.ingress.kubernetes.io/router.middlewares"].split(",")
-    assert middlewares.index("claude-agents-claude-browser-auth@kubernetescrd") < middlewares.index(
-        "claude-agents-claude-browser-strip-cookie@kubernetescrd")
+    assert middlewares.index("claude-code-claude-browser-auth@kubernetescrd") < middlewares.index(
+        "claude-code-claude-browser-strip-cookie@kubernetescrd")
 
 
 def test_the_tools_on_the_home_volume_are_named_releases():

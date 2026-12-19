@@ -3,7 +3,8 @@
 Claude Code runs here 24/7 on the Claude Max subscription. `claude remote-control`
 (server mode) dials out to Anthropic. Its sessions appear in the Claude app and
 at claude.ai/code under the `homelab` prefix, where new ones can be started too.
-Nothing listens, so there is no Service or Ingress.
+Nothing listens on the box; the Service and the Ingress in this namespace
+belong to its browser ([claude-browser](#claude-browser)).
 
 - Image: `mcr.microsoft.com/devcontainers/python` (Debian trixie with git, ssh,
   python, pipx, jq and passwordless sudo for `vscode`).
@@ -16,8 +17,8 @@ Nothing listens, so there is no Service or Ingress.
   mise installs the CLIs in `mise-tools.txt` (kubectl, flux, helm, kustomize,
   kubeconform, sops, yq).
 - Browser: the `playwright` MCP server (user scope, re-added at every start)
-  is the claude-browser pod in claude-agents, over HTTP. Chromium runs there,
-  away from the box's tokens; see apps/production/claude-agents/README.md.
+  is the claude-browser pod beside the box, over HTTP. Chromium runs there,
+  away from the box's tokens ([claude-browser](#claude-browser)).
 - `box.md` is imported by `~/.claude/CLAUDE.md` and tells every session the
   rules of the box: changes through Git only, which namespaces it reads and
   which places are out of reach.
@@ -32,14 +33,14 @@ Nothing listens, so there is no Service or Ingress.
   does not restart the box.
 - The NetworkPolicy is an allow list. The box reaches the internet, the
   nodes on three ports (the Kubernetes API, AdGuard, Traefik's hostPort),
-  cluster DNS and the pods of namespaces labelled
+  cluster DNS, the browser pod's MCP port and the pods of namespaces labelled
   `home.bariss.dev/claude-box-client: "true"`: claude-agents, traefik,
   monitoring and postgresql here, and whatever the tenant labels in its own
   repository. No private address range is allowed, so the NAS, the camera,
   the IoT network, the rest of the LAN and the tailnet are out of reach, and
   so is every namespace without the label. Cilium enforces it
   (`talos/README.md`); `scripts/check-network-policies.sh` checks it from
-  claude-agents, which has the same egress rules.
+  claude-agents, which has the same egress rules apart from the browser's.
 - Rights: read access per namespace, never cluster-wide. Two RoleBindings in
   a namespace give the box `view` (no Secrets) and the platform kinds of
   `claude-code-read-namespaced` (Traefik, Cilium, CloudNativePG, Prometheus
@@ -51,8 +52,11 @@ Nothing listens, so there is no Service or Ingress.
   ClusterRoleBinding `claude-code-read` covers cluster-scoped kinds only
   (namespaces, nodes, PersistentVolumes, storage, CRDs, admission policies,
   node metrics). The box is admin only in claude-agents, within the guards in
-  its README (`admission.yaml`). OpenBao's store does not serve either
-  namespace.
+  its README (`admission.yaml`); OpenBao's store does not serve that
+  namespace. In its own namespace the box has one right beyond reading: the
+  Role `claude-code-delete-pods`, with which it restarts a stuck browser. It
+  reads no Secrets here, runs nothing in another pod (no exec) and changes
+  no Deployment.
 - Home (`/home/vscode`) is the iSCSI claim `claude-code-home`: login,
   `~/homelab-claude-agent`, the SSH key `~/.ssh/id_ed25519` and anything installed under home.
   To keep an extra apt package after restarts, add it to `~/.apt-packages`.
@@ -62,6 +66,49 @@ Nothing listens, so there is no Service or Ingress.
   Claude app, and their transcripts stay in `~/.claude/projects`. The box runs
   in the `claude-code` PriorityClass, so after a drain the scheduler evicts a
   lower-priority pod on another node rather than leave the box Pending.
+
+## claude-browser
+
+The box's browser, in its own pod so a page that breaks Chromium lands
+somewhere without the box's Claude, GitHub and cluster tokens.
+
+- Xvfb screen `:99` with headed Chromium, driven by `@playwright/mcp` on 8931
+  (streamable HTTP at `/mcp`). The box adds it as the `playwright` MCP server.
+  The `vision` capability adds coordinate clicks on screenshots: computer use
+  for the browser. Claude Code's own computer use is macOS only.
+- Image: `ghcr.io/barissekerciler/claude-browser`, which Jenkins builds from
+  `browser/Dockerfile` ([CI](../../../docs/gitops.md#ci)): Microsoft's
+  Playwright MCP image (Node, `@playwright/mcp`, the Chromium build it
+  drives, Xvfb, fonts) plus x11vnc, noVNC and websockify. The pod installs
+  nothing when it starts.
+- The package is private, and the pod pulls it with the Secret `ghcr-pull`
+  (`ghcr-pull-secret.yaml`), whose token opens every private package of the
+  account. That is why the browser runs here and not in claude-agents, where
+  the box reads Secrets. Here the box reads the pod and its logs and may
+  delete it (`kubectl -n claude-code delete pod -l app=claude-browser`).
+- The pod runs as uid 1000 (`runAsNonRoot`) without capabilities or privilege
+  escalation, under the runtime's default seccomp profile.
+- Chromium still runs with `--no-sandbox`. Its own sandbox has to create user
+  namespaces, and the default seccomp profile refuses that to a process
+  without `CAP_SYS_ADMIN`; the pod keeps the profile. So a page that takes
+  over a renderer is not held by Chromium. What holds it is the pod: an
+  unprivileged user in a container with no ServiceAccount token, no mounted
+  Secret and an egress policy of its own. It still reaches everything
+  Chromium does: the profile with its site logins, and the internet.
+- Egress (`claude-browser-egress`): the internet, cluster DNS and the home
+  hosts behind Traefik. No Kubernetes API, no AdGuard, no other namespace and
+  not the box's pod.
+- `/data` is the iSCSI claim `claude-browser-data`: the profile with site
+  logins, and screenshots. `fsGroup` hands the volume to the pod's group.
+- Only the box's pod reaches 8931. noVNC on 6080 is reachable only from
+  Traefik: https://agent-browser.home.bariss.dev/vnc.html (LAN and
+  Tailscale), behind the GitHub sign-in. Use it to watch or to sign in to
+  sites by hand.
+- The sign-in cookie is valid for every home host, and a page that takes over
+  Chromium could read whatever reaches its pod. The Ingress therefore runs a
+  second middleware after the sign-in check, `claude-browser-strip-cookie`,
+  which removes the `Cookie` header before the request is forwarded. noVNC
+  uses no cookies.
 
 ## What the guards depend on
 

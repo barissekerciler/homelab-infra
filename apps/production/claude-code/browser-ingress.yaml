@@ -7,8 +7,8 @@ spec:
     address: http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/
 ---
 # The sign-in cookie is valid for every home host, and Traefik forwards the
-# request's headers to the backend. The box is admin in this namespace and
-# can read whatever arrives at the pod behind the Service, so the Cookie
+# request's headers to the backend. That is the pod Chromium runs in, where a
+# page that takes over the browser could read what arrives, so the Cookie
 # header stops here. noVNC uses no cookies.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -29,7 +29,7 @@ metadata:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
     # In this order: the sign-in check reads the cookie, then it is removed.
-    traefik.ingress.kubernetes.io/router.middlewares: claude-agents-claude-browser-auth@kubernetescrd,claude-agents-claude-browser-strip-cookie@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: claude-code-claude-browser-auth@kubernetescrd,claude-code-claude-browser-strip-cookie@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
