@@ -81,9 +81,10 @@ jobs:
       }
   # The tenant repository homelab-private (docs/tenants.md), the same way: its
   # Jenkinsfile runs its checks and, on main, builds its images. The repository
-  # is private, belongs to the organization barissekerciler-org and has no
-  # forks, and Jenkins reaches it through the organization's GitHub App
-  # (github-app-org).
+  # is private and belongs to the organization barissekerciler-org, and Jenkins
+  # reaches it through the organization's GitHub App (github-app-org). The
+  # Claude Code box works from a fork of it; pull requests from forks are not
+  # built, as for homelab-infra.
   - script: |
       multibranchPipelineJob('homelab-private') {
         description('Checks and image builds for the tenant homelab-private (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
