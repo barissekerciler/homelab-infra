@@ -42,7 +42,7 @@ spec:
         - name: browser
           # Built by Jenkins from browser/Dockerfile: a private package,
           # pulled with ghcr-pull.
-          image: ghcr.io/barissekerciler/claude-browser:main-1797649618-895a85dc@sha256:9d8d8365fc12af153b9a381d293e2b7fe9eb4542dd4db244b6716517b90ddd4a # {"$imagepolicy": "flux-system:claude-browser"}
+          image: ghcr.io/barissekerciler/claude-browser:main-1797669455-75406767@sha256:ba10d448b4e1cf7e1fd7ae3f7de136bb8c7275138cd1327c844e925e49922d00 # {"$imagepolicy": "flux-system:claude-browser"}
           # tini, as in the image's own entrypoint, reaps what Chromium leaves behind.
           command:
             - /usr/bin/tini
