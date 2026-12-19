@@ -81,6 +81,9 @@ creates its own Namespaces and pinned PersistentVolumes, and its database
 objects live in the shared `postgresql` namespace; rules narrow enough to mean
 something would have to list those namespaces here, in public. The split is
 about what the public repository shows, not about isolating a hostile tenant.
+Whoever can push to the tenant repository can therefore change anything in the
+cluster. The Claude Code box's GitHub account cannot; it opens pull requests
+([claude-code](../apps/production/claude-code/README.md#what-the-guards-depend-on)).
 
 The Flux controllers run without the multi-tenancy lockdown flags
 (`--no-cross-namespace-refs`, `--default-service-account`): platform

@@ -102,6 +102,11 @@ of them.
   (`infrastructure/goldilocks/namespace-defaults`); the recommender uses the
   same rule as the requests in Git (memory median, CPU p90 over 14 days, plus
   10 %), and its admission controller stays off until its targets match them
+- `claude-code` (`apps/production/claude-code`) and its sandbox
+  `claude-agents`: Claude Code around the clock through Remote Control. It
+  reads the namespaces that bind it, is admin only in `claude-agents` and
+  leaves through an allow-list egress policy; its GitHub account has no
+  write access to this repository or the tenant's and opens pull requests
 - `priority-classes` (`infrastructure/priority-classes`): `homelab-critical`
   (data, sign-in, public access; `postgres`, `frigate-camera` and
   `claude-code` share its value) evicts others when there is no room,
