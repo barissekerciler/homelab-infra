@@ -237,7 +237,9 @@ Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
 namespaces have egress policies that are allow lists: the internet, the
 Kubernetes API, DNS, Traefik and the namespaces labelled
 `home.bariss.dev/claude-box-client: "true"`, nothing else on the LAN or in the
-cluster ([claude-code](../apps/production/claude-code/README.md)).
+cluster. Through Traefik the box still reaches every home host's route,
+those of the private apps included, behind their logins
+([claude-code](../apps/production/claude-code/README.md)).
 
 Dispatcharr's two pods reach the internet through WireGuard to a VPS in
 Switzerland: each has a gluetun sidecar that blocks whatever would go around
@@ -354,7 +356,13 @@ delete them.
   out (`reloader.stakater.com/auto: "false"`), since a restart would take it
   away for a minute on every PrometheusRule change. node-exporter listens on the nodes' addresses, so a
   kube-rbac-proxy in front of it serves the metrics over HTTPS only to
-  Prometheus' ServiceAccount token (`node-exporter-rbac.yaml`).
+  Prometheus' ServiceAccount token (`node-exporter-rbac.yaml`). Prometheus
+  itself has no login, and the Claude Code box reaches it (`monitoring`
+  carries the box's client label): it reads every series, Home Assistant's
+  and the pods of the namespaces it cannot read through the API included,
+  and could stop or reload Prometheus through the lifecycle endpoint
+  (`--web.enable-lifecycle`, which the config reloader needs). That is an
+  accepted trade-off; the box follows the cluster through these metrics.
 - `grafana`: Grafana at `https://grafana.home.bariss.dev` (LAN and Tailscale)
   with its own login; the admin login is in the Secret `grafana-admin` (OpenBao).
   Its sidecars load the Prometheus datasource and the Kubernetes dashboards
