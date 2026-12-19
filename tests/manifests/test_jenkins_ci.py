@@ -24,10 +24,12 @@ def pod():
 
 def test_each_job_builds_its_own_repository_and_never_a_fork():
     scripts = job_scripts()
-    assert set(scripts) == {"homelab-infra", "homelab-private"}
+    # Each repository's owner has its own GitHub App.
+    credentials = {"homelab-infra": "github-app", "homelab-private": "github-app-org"}
+    assert set(scripts) == set(credentials)
     for name, script in scripts.items():
         assert f"repository('{name}')" in script
-        assert "credentialsId('github-app')" in script
+        assert f"credentialsId('{credentials[name]}')" in script
         assert "scriptPath('Jenkinsfile')" in script
         assert "gitHubPullRequestDiscovery" in script
         # A fork's Jenkinsfile would run in the cluster.

@@ -2,27 +2,37 @@ credentials:
   system:
     domainCredentials:
       - credentials:
+          # One GitHub App per repository owner, since a private App installs
+          # only on the account that owns it. This one belongs to the personal
+          # account and serves homelab-infra.
           - gitHubApp:
               appID: "3452704"
               id: "github-app"
               privateKey: "${GITHUB_APP_PRIVATE_KEY}"
-          # The GitHub App's webhook secret. /github-webhook/ is public through
-          # the Cloudflare tunnel, so Jenkins rejects deliveries without a valid
-          # X-Hub-Signature-256.
+          # The organization barissekerciler-org's App, which serves the
+          # tenant repository homelab-private.
+          - gitHubApp:
+              appID: "6292960"
+              id: "github-app-org"
+              privateKey: "${GITHUB_APP_ORG_PRIVATE_KEY}"
+          # The webhook secret, which both Apps share: they deliver to the same
+          # URL. /github-webhook/ is public through the Cloudflare tunnel, so
+          # Jenkins rejects deliveries without a valid X-Hub-Signature-256.
           - string:
               id: "github-webhook-secret"
               scope: SYSTEM
-              description: "GitHub App webhook secret"
+              description: "Webhook secret of both GitHub Apps"
               secret: "${GITHUB_WEBHOOK_SECRET}"
 unclassified:
   gitHubPluginConfig:
     hookSecretConfigs:
       - credentialsId: "github-webhook-secret"
         signatureAlgorithm: "SHA256"
-# homelab-infra's checks (its Jenkinsfile), through the GitHub App above. It
-# builds this repository's branches and the pull requests opened from them,
-# never pull requests from forks: the repository is public, and a fork's
-# Jenkinsfile would run in the cluster. Results go back as commit statuses.
+# homelab-infra's checks (its Jenkinsfile), through the personal account's
+# GitHub App (github-app). It builds this repository's branches and the pull
+# requests opened from them, never pull requests from forks: the repository is
+# public, and a fork's Jenkinsfile would run in the cluster. Results go back
+# as commit statuses.
 jobs:
   - script: |
       multibranchPipelineJob('homelab-infra') {
@@ -71,7 +81,9 @@ jobs:
       }
   # The tenant repository homelab-private (docs/tenants.md), the same way: its
   # Jenkinsfile runs its checks and, on main, builds its images. The repository
-  # is private, belongs to the organization barissekerciler-org and has no forks.
+  # is private, belongs to the organization barissekerciler-org and has no
+  # forks, and Jenkins reaches it through the organization's GitHub App
+  # (github-app-org).
   - script: |
       multibranchPipelineJob('homelab-private') {
         description('Checks and image builds for the tenant homelab-private (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
@@ -81,7 +93,7 @@ jobs:
               github {
                 id('homelab-private')
                 apiUri('https://api.github.com')
-                credentialsId('github-app')
+                credentialsId('github-app-org')
                 repoOwner('barissekerciler-org')
                 repository('homelab-private')
                 repositoryUrl('https://github.com/barissekerciler-org/homelab-private.git')
