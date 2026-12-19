@@ -37,7 +37,7 @@ data:
 
     - The cluster is managed by Flux from github.com/barissekerciler/homelab-infra
       (public). Private apps come from the tenant repository
-      github.com/barissekerciler/homelab-private; never copy anything from it
+      github.com/barissekerciler-org/homelab-private; never copy anything from it
       into the public one.
     - kubectl uses this pod's ServiceAccount. It reads one namespace at a
       time: name it with `-n`, because `kubectl get ... -A` is refused. It
@@ -47,9 +47,12 @@ data:
       Cluster-scoped kinds work everywhere: namespaces, nodes,
       PersistentVolumes, StorageClasses, CRDs, `kubectl top node`. It changes
       nothing outside the claude-agents namespace.
-    - Change the cluster only through Git: you may push to either
-      repository's main after its validation and focused tests pass, as its
-      AGENTS.md says. Flux applies main within a minute.
+    - Change the cluster only through Git. Your GitHub account has no write
+      access to either repository; propose changes as pull requests: push
+      the branch to your account's fork and open a pull request for the user
+      to merge. Jenkins does not build pull requests from forks, so run the
+      repository's validation and focused tests yourself first, as its
+      AGENTS.md says. Flux applies main within a minute of the merge.
     - GitHub: git and gh push with the box's own GitHub account (set up by
       /opt/box/git-login.sh); commits are authored as the user
       (barissekerciler <17232161+barissekerciler@users.noreply.github.com>) so they count on the

@@ -57,6 +57,17 @@ Nothing listens, so there is no Service or Ingress.
   in the `claude-code` PriorityClass, so after a drain the scheduler evicts a
   lower-priority pod on another node rather than leave the box Pending.
 
+## What the guards depend on
+
+Everything above limits what the box does through the Kubernetes API and the
+network. Git is a different path: Flux applies the tenant repository as
+`cluster-admin` ([docs/tenants.md](../../../docs/tenants.md#rbac)), so a
+commit there can create any object in any namespace. The guards in the
+cluster therefore depend on who has write access to the tenant repository,
+and the box does not have it. Its GitHub account has no write access to this
+repository either; its changes to both arrive as pull requests that the owner
+merges.
+
 ## Sign in (once, and again when the login expires)
 
 Remote Control needs the full claude.ai login. API keys and `claude setup-token`
@@ -76,9 +87,9 @@ kubectl -n claude-code exec -it deploy/claude-code -- tmux attach -t claude
 
 ## GitHub (once)
 
-The box has its own GitHub account, a collaborator on the repositories it
-works on; it may push to their main branches. Sign in to GitHub in a
-browser as that account, then:
+The box has its own GitHub account, without write access to this repository
+or the tenant's: it pushes branches to its own forks and opens pull requests.
+Sign in to GitHub in a browser as that account, then:
 
 ```bash
 kubectl -n claude-code exec -it deploy/claude-code -- /opt/box/git-login.sh

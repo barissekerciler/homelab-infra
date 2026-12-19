@@ -137,13 +137,20 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   other pod, on either node, and the rest of the network are still filtered
   ([talos/README.md](../talos/README.md#networkpolicies)).
 - **A Claude Code box in the cluster.** Claude Code runs around the clock with
-  read access to the cluster (no Secrets) and admin rights only in its sandbox
-  namespace `claude-agents`. Admission policies stop it from mounting NAS
-  volumes, changing NetworkPolicies or Ingresses, opening NodePorts and
-  creating Flux, External Secrets or cert-manager objects, which their
-  controllers would apply with cluster-wide rights. Its egress policy keeps it
-  away from the NAS, the camera, the IoT network and the namespaces that hold
-  private data, and OpenBao's store does not serve its namespaces
+  read access (no Secrets) to the namespaces that bind it, which leaves out
+  the five that hold private data (frigate, immich, mail, nextcloud,
+  openbao), and admin rights only in its sandbox namespace `claude-agents`.
+  Admission policies stop it from mounting NAS volumes, changing
+  NetworkPolicies or Ingresses, opening NodePorts, running pods at a priority
+  that evicts others and creating Flux, External Secrets or cert-manager
+  objects, which their controllers would apply with cluster-wide rights. Its
+  egress policy is an allow list: the internet, the Kubernetes API, DNS,
+  Traefik and the namespaces labelled for it, so the LAN, the NAS, the tailnet
+  and every other namespace are out of reach, and OpenBao's store does not
+  serve its namespaces. What these guards cannot cover is Git: Flux applies
+  the tenant repository as `cluster-admin`, so write access to it is the
+  trust boundary. The box's GitHub account has none, there or here, and
+  proposes its changes as pull requests
   ([claude-code](../apps/production/claude-code/README.md)).
 - **A private tenant.** My own apps and prototypes that I don't want public live
   in a private repository that runs as a Flux tenant
