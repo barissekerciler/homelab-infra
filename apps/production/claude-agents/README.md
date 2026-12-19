@@ -43,3 +43,8 @@ somewhere without the box's Claude, GitHub and cluster tokens.
 - Only the box reaches 8931. noVNC on 6080 is reachable only from Traefik:
   https://agent-browser.home.bariss.dev/vnc.html (LAN and Tailscale), behind
   the GitHub sign-in. Use it to watch or to sign in to sites by hand.
+- The sign-in cookie is valid for every home host, and the box can read
+  whatever reaches a pod behind the Service. The Ingress therefore runs a
+  second middleware after the sign-in check, `claude-browser-strip-cookie`,
+  which removes the `Cookie` header before the request is forwarded. noVNC
+  uses no cookies.

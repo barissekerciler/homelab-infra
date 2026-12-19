@@ -290,14 +290,26 @@ def test_the_browser_screen_sits_behind_the_github_sign_in():
     host = home("agent-browser")
     ingress = agents_one("Ingress", "claude-browser")
     assert [rule["host"] for rule in ingress["spec"]["rules"]] == [host]
+    # The sign-in check needs the cookie, so it runs before the cookie is removed.
     assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
-        "claude-agents-claude-browser-auth@kubernetescrd"
+        "claude-agents-claude-browser-auth@kubernetescrd,claude-agents-claude-browser-strip-cookie@kubernetescrd"
     backend = ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]
     assert backend == {"name": "claude-browser", "port": {"number": 6080}}
     auth = agents_one("Middleware", "claude-browser-auth")["spec"]["forwardAuth"]
     assert auth["address"] == oauth2_proxy_url()
     for client in ("local", "tailscale"):
         assert resolve(host, client) == CLUSTER[client], client
+
+
+def test_the_sign_in_cookie_never_reaches_the_browser_pod():
+    # The cookie is valid for every home host, and the box can read what
+    # arrives at the pod behind the Service.
+    strip = agents_one("Middleware", "claude-browser-strip-cookie")
+    assert strip["spec"] == {"headers": {"customRequestHeaders": {"Cookie": ""}}}
+    middlewares = agents_one("Ingress", "claude-browser")["metadata"]["annotations"][
+        "traefik.ingress.kubernetes.io/router.middlewares"].split(",")
+    assert middlewares.index("claude-agents-claude-browser-auth@kubernetescrd") < middlewares.index(
+        "claude-agents-claude-browser-strip-cookie@kubernetescrd")
 
 
 def test_the_box_has_no_claude_ai_connectors():
