@@ -232,9 +232,45 @@ def test_claude_agents_memory_is_requested_in_full_and_capped():
     assert limits[0]["default"]["memory"] == limits[0]["defaultRequest"]["memory"]
     # Each container and the namespace as a whole stay capped, so research pods cannot fill the node.
     assert "memory" in limits[0]["max"]
-    # Pods, claims and the storage they ask the NAS for are counted too.
-    assert {"requests.memory", "pods", "persistentvolumeclaims", "requests.storage"} <= set(
-        agents_one("ResourceQuota", "claude-agents")["spec"]["hard"])
+    # CPU at most half a node per container, like every container in Git,
+    # and a cap on what a container writes to the node's disk.
+    assert limits[0]["max"]["cpu"] == limits[0]["default"]["cpu"] == "2"
+    assert {"cpu", "ephemeral-storage"} <= set(limits[0]["defaultRequest"])
+    assert "ephemeral-storage" in limits[0]["default"] and "ephemeral-storage" in limits[0]["max"]
+    # Pods, CPU, node disk, objects in etcd, claims and the storage they ask
+    # the NAS for are counted too.
+    hard = agents_one("ResourceQuota", "claude-agents")["spec"]["hard"]
+    assert {"requests.memory", "requests.cpu", "requests.ephemeral-storage", "limits.ephemeral-storage",
+            "pods", "persistentvolumeclaims", "requests.storage", "count/secrets", "count/configmaps",
+            "count/services", "count/jobs.batch"} <= set(hard)
+
+
+def storage_classes():
+    """Every StorageClass Flux creates: StorageClass objects and the classes democratic-csi's charts make."""
+    classes = {}
+    for row in everything():
+        if row["kind"] == "StorageClass":
+            classes[row["metadata"]["name"]] = row.get("reclaimPolicy", "Delete")
+        if row["kind"] == "HelmRelease":
+            for item in (row["spec"].get("values") or {}).get("storageClasses") or []:
+                classes[item["name"]] = item.get("reclaimPolicy", "Delete")
+    return classes
+
+
+def test_claude_agents_claims_use_only_a_class_that_deletes_its_disk():
+    classes = storage_classes()
+    # The NAS classes in Git, so the scan sees the chart values.
+    assert classes["freenas-iscsi-csi"] == classes["freenas-nfs-csi"] == "Retain"
+    assert classes["freenas-iscsi-csi-delete"] == "Delete"
+    # A deleted claim on a Retain class leaves its volume on the NAS, outside
+    # the quota; each such class, added later too, gets 0 claims here.
+    hard = agents_one("ResourceQuota", "claude-agents")["spec"]["hard"]
+    for name, policy in classes.items():
+        key = f"{name}.storageclass.storage.k8s.io/persistentvolumeclaims"
+        if policy == "Delete":
+            assert key not in hard, name
+        else:
+            assert hard.get(key) == "0", name
 
 
 def test_claude_agents_pods_stay_off_the_host_and_the_nas():
@@ -256,14 +292,27 @@ def test_claude_agents_pods_stay_off_the_host_and_the_nas():
     assert "has(v.persistentVolumeClaim)" in expression
 
 
-def test_claude_service_accounts_cannot_touch_the_network_policy():
+# Only Flux applying Git and the namespace controller write the guarded kinds
+# in claude-agents; every other identity is refused, including any the box
+# binds admin to.
+WRITERS = ["system:serviceaccount:flux-system:kustomize-controller",
+           "system:serviceaccount:kube-system:namespace-controller"]
+
+
+def only_flux_may_write(policy):
+    assert policy["spec"]["failurePolicy"] == "Fail"
+    [condition] = policy["spec"]["matchConditions"]
+    expression = condition["expression"]
+    assert expression.startswith("!(request.userInfo.username in [")
+    assert re.findall(r'"([^"]*)"', expression) == WRITERS
+
+
+def test_nobody_but_flux_touches_the_network_policy():
     policy = agents_one("ValidatingAdmissionPolicy", "claude-agents-network-policy")
     rule = policy["spec"]["matchConstraints"]["resourceRules"][0]
     assert rule["resources"] == ["networkpolicies", "ingresses"]
     assert set(rule["operations"]) == {"CREATE", "UPDATE", "DELETE"}
-    condition = policy["spec"]["matchConditions"][0]["expression"]
-    assert "system:serviceaccount:claude-code:" in condition
-    assert "system:serviceaccount:claude-agents:" in condition
+    only_flux_may_write(policy)
     assert policy["spec"]["validations"] == [{"expression": "false", "message": policy["spec"]["validations"][0]["message"]}]
     for name in ("claude-agents-volumes", "claude-agents-priority", "claude-agents-network-policy",
                  "claude-agents-controller-kinds", "claude-agents-services"):
@@ -274,7 +323,7 @@ def test_claude_service_accounts_cannot_touch_the_network_policy():
             "matchLabels": {"kubernetes.io/metadata.name": "claude-agents"}}
 
 
-def test_claude_service_accounts_cannot_go_through_controllers_or_publish_ports():
+def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
     # Flux applies as cluster-admin, ESO reads every OpenBao path and
     # cert-manager issues public certificates; admin in claude-agents would
     # otherwise reach all three.
@@ -285,12 +334,13 @@ def test_claude_service_accounts_cannot_go_through_controllers_or_publish_ports(
             "external-secrets.io", "generators.external-secrets.io", "cert-manager.io"} <= set(rule["apiGroups"])
     assert rule["resources"] == ["*"] and set(rule["operations"]) == {"CREATE", "UPDATE", "DELETE"}
     assert policy["spec"]["validations"][0]["expression"] == "false"
-    assert "system:serviceaccount:claude-agents:" in policy["spec"]["matchConditions"][0]["expression"]
+    only_flux_may_write(policy)
     # NodePorts and LoadBalancers answer on the nodes' LAN and Tailscale addresses.
     services = agents_one("ValidatingAdmissionPolicy", "claude-agents-services")
     expression = services["spec"]["validations"][0]["expression"]
     assert '"ClusterIP"' in expression and "externalIPs" in expression
-    assert "system:serviceaccount:claude-code:" in services["spec"]["matchConditions"][0]["expression"]
+    # No exception: Git holds no other kind of Service either.
+    assert "matchConditions" not in services["spec"]
     # The store itself refuses the sandbox. It serves claude-code, where the
     # box writes no ExternalSecrets and reads no Secrets.
     store = yaml.safe_load((ROOT / "infrastructure/external-secrets/store/cluster-secret-store.yaml")

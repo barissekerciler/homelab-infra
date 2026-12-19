@@ -188,9 +188,10 @@ commit plaintext secret values.
   and a `claimRef` to the claim (iSCSI PVs also keep `csi.nodeStageSecretRef`),
   so a rebuilt cluster binds the same disk instead of provisioning an empty one
   (`tests/manifests/test_pinned_volumes.py`). Provision first, then commit the
-  PV and the claim together: create a throwaway claim in `claude-agents`,
-  delete it (the PV stays `Released`), commit the PV with a `claimRef` to the
-  real claim, and remove the throwaway claim's uid from the live PV once
+  PV and the claim together: with an admin's kubectl, create a throwaway
+  claim on the class in `default`, delete it (the PV stays `Released`),
+  commit the PV with a `claimRef` to the real claim, and remove the
+  throwaway claim's uid from the live PV once
   (`kubectl patch pv <name> --type json -p '[{"op":"remove","path":"/spec/claimRef/uid"}]'`).
   Never commit a `uid`. CloudNativePG is the exception: the operator owns its
   instances' claims, and a rebuilt cluster restores from the Barman Cloud backups.

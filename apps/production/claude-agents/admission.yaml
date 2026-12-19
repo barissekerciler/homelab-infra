@@ -34,10 +34,13 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: claude-agents
 ---
-# A pod here runs at the default priority or below it. With a PriorityClass
-# such as homelab-critical it would evict the workloads that class protects.
-# The rule holds for every user: Deployments and Jobs the box creates get
-# their pods from the controllers' ServiceAccounts, not from the box's.
+# A pod here sets no PriorityClass or homelab-batch. With a class such as
+# homelab-critical it would evict the workloads that class protects. A pod
+# without a class still runs at priority 0, above homelab-batch (-100), so
+# when a node is full it can evict a homelab-batch pod in another namespace;
+# workloads at 0 or above it cannot evict. The rule holds for every user:
+# Deployments and Jobs the box creates get their pods from the controllers'
+# ServiceAccounts, not from the box's.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -56,7 +59,8 @@ spec:
         object.spec.priorityClassName == "homelab-batch"
       message: >-
         Pods in claude-agents may set no priorityClassName or homelab-batch;
-        any other class could evict workloads outside the namespace.
+        any other class could evict workloads outside the namespace above
+        homelab-batch.
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -72,8 +76,12 @@ spec:
 ---
 # The box is admin in claude-agents, so it could otherwise drop the egress
 # NetworkPolicy or publish a pod through an Ingress without the GitHub
-# sign-in, itself or through a ServiceAccount it creates there. Flux keeps
-# managing both kinds.
+# sign-in, itself or through any identity it binds there (admin may bind
+# admin to any subject). The rule holds for everyone but the two identities
+# that legitimately write these kinds here: Flux's kustomize-controller,
+# which applies and prunes what Git holds (Kustomizations here run without a
+# serviceAccountName), and the namespace controller, which empties the
+# namespace if it is ever deleted and would otherwise leave it Terminating.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -87,10 +95,11 @@ spec:
         operations: [CREATE, UPDATE, DELETE]
         resources: [networkpolicies, ingresses]
   matchConditions:
-    - name: claude-service-accounts
+    - name: not-flux-or-namespace-deletion
       expression: >-
-        request.userInfo.username.startsWith("system:serviceaccount:claude-code:") ||
-        request.userInfo.username.startsWith("system:serviceaccount:claude-agents:")
+        !(request.userInfo.username in [
+        "system:serviceaccount:flux-system:kustomize-controller",
+        "system:serviceaccount:kube-system:namespace-controller"])
   validations:
     - expression: "false"
       message: >-
@@ -112,8 +121,10 @@ spec:
 # The admin role also covers kinds that controllers act on with far more
 # rights than the box: Flux applies Kustomizations and HelmReleases as
 # cluster-admin and pushes to main, ESO reads any OpenBao path, cert-manager
-# gets public certificates. The box may not write them; Flux keeps managing
-# whatever Git puts in claude-agents.
+# gets public certificates. Nobody writes them here but Flux applying Git
+# and the namespace controller (the same exceptions as above); a Flux
+# Kustomization created here by any other identity would otherwise apply as
+# cluster-admin, since Flux runs without --default-service-account.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -138,10 +149,11 @@ spec:
         operations: [CREATE, UPDATE, DELETE]
         resources: ["*"]
   matchConditions:
-    - name: claude-service-accounts
+    - name: not-flux-or-namespace-deletion
       expression: >-
-        request.userInfo.username.startsWith("system:serviceaccount:claude-code:") ||
-        request.userInfo.username.startsWith("system:serviceaccount:claude-agents:")
+        !(request.userInfo.username in [
+        "system:serviceaccount:flux-system:kustomize-controller",
+        "system:serviceaccount:kube-system:namespace-controller"])
   validations:
     - expression: "false"
       message: >-
@@ -163,7 +175,7 @@ spec:
 ---
 # Cilium answers NodePorts and LoadBalancer ports on the nodes' LAN and
 # Tailscale addresses, which would put any pod here on the network without
-# the sign-in. Services the box creates stay inside the cluster.
+# the sign-in. Every Service here stays inside the cluster, whoever writes it.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -176,11 +188,6 @@ spec:
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
         resources: [services]
-  matchConditions:
-    - name: claude-service-accounts
-      expression: >-
-        request.userInfo.username.startsWith("system:serviceaccount:claude-code:") ||
-        request.userInfo.username.startsWith("system:serviceaccount:claude-agents:")
   validations:
     - expression: >-
         (!has(object.spec.type) || object.spec.type == "ClusterIP") &&
