@@ -14,6 +14,36 @@ spec:
       # 0.x chart for the storage driver: patches only.
       version: "0.15.x"
   interval: 1h0m0s
+  # The chart mounts the kubelet directory into the node pod's
+  # driver-registrar and cleanup containers without mount propagation, so
+  # each keeps a private copy of every volume mounted when the pod started.
+  # Unstaging such a volume would unmount only the host's copy and log out of
+  # iSCSI under a live, unflushed ext4 filesystem, losing its last writes.
+  # HostToContainer passes the host's unmounts on to both containers
+  # (democratic-csi/charts#76; tests/democratic-csi).
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: DaemonSet
+              name: democratic-csi-iscsi-node
+            patch: |
+              apiVersion: apps/v1
+              kind: DaemonSet
+              metadata:
+                name: democratic-csi-iscsi-node
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: driver-registrar
+                        volumeMounts:
+                          - mountPath: /var/lib/kubelet
+                            mountPropagation: HostToContainer
+                      - name: cleanup
+                        volumeMounts:
+                          - mountPath: /plugins
+                            mountPropagation: HostToContainer
   values:
     controller:
       # Keep the existing pod checksum.
