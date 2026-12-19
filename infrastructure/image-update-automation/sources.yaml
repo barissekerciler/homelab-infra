@@ -216,3 +216,16 @@ spec:
   interval: 1h
   secretRef:
     name: ghcr-pull
+---
+# Built by Jenkins on main from apps/production/claude-agents/browser
+# (Jenkinsfile, stage "Browser image").
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: claude-browser
+  namespace: flux-system
+spec:
+  image: ghcr.io/barissekerciler/claude-browser
+  interval: 1h
+  secretRef:
+    name: ghcr-pull

@@ -2,9 +2,10 @@
 // from one (pull requests from forks are never built): kustomize build +
 // kubeconform of every overlay, the repository's rules (tests/), and flate,
 // which renders every Kustomization and HelmRelease the way Flux would, so a
-// chart bump whose templates or values break fails here. The job is defined
-// in apps/production/jenkins/jcasc.yaml. The pod gets no ServiceAccount
-// token: it needs nothing from the cluster.
+// chart bump whose templates or values break fails here. On main the last
+// stage also builds the claude-browser pod's image when its Dockerfile
+// changed. The job is defined in apps/production/jenkins/jcasc.yaml. The pods
+// get no ServiceAccount token: they need nothing from the cluster.
 pipeline {
     agent {
         kubernetes {
@@ -116,6 +117,97 @@ kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrad
 /tmp/bin/flate diff --base "origin/$CHANGE_TARGET" --allow-missing-kinds Secret --kube-version "$kube" --no-progress
 '''
                 }
+            }
+        }
+        stage('Browser image') {
+            // The claude-browser pod's image (apps/production/claude-agents/browser):
+            // built on main, after the checks, when that directory changed
+            // since the last successful build or there is none to compare with.
+            when {
+                beforeAgent true
+                branch 'main'
+                expression {
+                    def last = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
+                    return !last || sh(returnStatus: true,
+                        script: "git diff --quiet ${last} HEAD -- apps/production/claude-agents/browser") != 0
+                }
+            }
+            agent {
+                kubernetes {
+                    defaultContainer 'buildkit'
+                    yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  containers:
+    - name: jnlp
+      resources:
+        requests:
+          cpu: 5m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+    # Rootless BuildKit, unprivileged.
+    - name: buildkit
+      image: moby/buildkit:v0.34.1-rootless
+      command: [sh, -c, "while true; do sleep 30; done"]
+      env:
+        - name: BUILDKITD_FLAGS
+          value: --oci-worker-no-process-sandbox
+        - name: DOCKER_CONFIG
+          value: /home/user/.docker
+      resources:
+        requests:
+          cpu: 15m
+          memory: 1536Mi
+        limits:
+          cpu: "2"
+          memory: 4Gi
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Unconfined
+      volumeMounts:
+        - name: buildkitd
+          mountPath: /home/user/.local/share/buildkit
+        - name: docker-config
+          mountPath: /home/user/.docker
+  volumes:
+    - name: buildkitd
+      emptyDir: {}
+    # ghcr-push (apps/production/jenkins/ghcr-push-secret.yaml).
+    - name: docker-config
+      secret:
+        secretName: ghcr-push
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+'''
+                }
+            }
+            environment {
+                IMAGE = 'ghcr.io/barissekerciler/claude-browser'
+            }
+            steps {
+                // The tag is main-<commit time>-<commit>, and the ImagePolicy
+                // `claude-browser` takes the newest.
+                sh '''
+                    set -eu
+                    tag="main-$(git log -1 --format=%ct)-$(git rev-parse HEAD | cut -c1-8)"
+                    buildctl-daemonless.sh build \
+                        --frontend=dockerfile.v0 \
+                        --local context=apps/production/claude-agents/browser \
+                        --local dockerfile=apps/production/claude-agents/browser \
+                        --opt filename=Dockerfile \
+                        --output "type=image,name=${IMAGE}:${tag},push=true" \
+                        --progress=plain
+                    echo "pushed ${IMAGE}:${tag}"
+                '''
             }
         }
     }

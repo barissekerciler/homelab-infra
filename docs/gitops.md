@@ -25,7 +25,7 @@ flowchart TB
       n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
-    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds WatchParty's image"]
+    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds WatchParty's image and<br/>the Claude Code box's browser image"]
   end
 
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
@@ -426,8 +426,9 @@ version its database is at, until its chart ships that version.
 `infrastructure/image-update-automation/` contains:
 
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
-  (Redlib and WatchParty hourly); the private images on
-  `ghcr.io/barissekerciler` scan with `ghcr-pull-secret.yaml`
+  (Redlib, WatchParty and the Claude Code box's browser image hourly); the
+  private images on `ghcr.io/barissekerciler` scan with
+  `ghcr-pull-secret.yaml`
 - `policies/`: one ImagePolicy per image (two for uv, one per Python
   version). Versioned images take the newest
   release inside their current major (`^<version>`), so minors and patches
@@ -444,8 +445,9 @@ version its database is at, until its chart ships that version.
   LinuxServer.io's WireGuard image, whose `-ls<build>` tags are not semver
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
-  for Frigate's model export. WatchParty's own builds
-  (`master-<commit time>-<commit>`, [CI](#ci)) win by their commit time.
+  for Frigate's model export. Jenkins' own builds, WatchParty
+  (`master-<commit time>-<commit>`) and the box's browser image
+  (`main-<commit time>-<commit>`, [CI](#ci)), win by their commit time.
   `talos` and `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers
   anywhere in the repository for the policies labelled
@@ -477,6 +479,15 @@ or values break with these values fails. On a pull request the log also shows
 the rendered diff. The result goes back to GitHub as a commit status. Pull
 requests from forks are never built: the repository is public, and a fork's
 Jenkinsfile would run in the cluster. The pod has no ServiceAccount token.
+
+On `main` the Jenkinsfile ends with the image of the Claude Code box's browser
+pod (`apps/production/claude-agents/browser/Dockerfile`: Microsoft's
+Playwright MCP image plus x11vnc, noVNC and websockify). The stage runs when
+that directory changed since the last successful build, in a pod of its own
+with rootless BuildKit, and pushes
+`ghcr.io/barissekerciler/claude-browser:main-<commit time>-<commit>` with the
+`ghcr-push` token; the ImagePolicy `claude-browser` follows the tags. A new
+Playwright MCP release is a change of the Dockerfile's `FROM` line.
 
 The tenant `homelab-private` has its own job beside it, defined the same way:
 it runs that repository's `Jenkinsfile`, its checks on every branch and its

@@ -46,7 +46,8 @@ of them.
 - `tests/`: pytest checks for the manifests
 - `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
   (`scripts/validate.sh`, the tests and a flate render of every Kustomization
-  and HelmRelease)
+  and HelmRelease) and, on `main`, the build of the Claude Code box's browser
+  image (`apps/production/claude-agents/browser/Dockerfile`)
 - `docs/`: [gitops.md](docs/gitops.md) (overview diagram and hosts,
   Kustomization order, bootstrap, network, secrets, Helm, monitoring, image
   automation, CI, backups and disaster recovery),
@@ -80,8 +81,9 @@ of them.
   metrics (`flux_resource_info`), without a FluxInstance or its Web UI
 - `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): GitHub
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
-- `jenkins`: CI, including this repository's checks (`Jenkinsfile`), the
-  tenant's job (`homelab-private`) and WatchParty's image (`watchparty`)
+- `jenkins`: CI, including this repository's checks and the Claude Code
+  box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`)
+  and WatchParty's image (`watchparty`)
 - `cilium`: CNI (VXLAN, WireGuard between the nodes), kube-proxy replacement
   and NetworkPolicy enforcement; hostPorts answer on the LAN NIC and
   `tailscale0` (`talos/README.md`)
