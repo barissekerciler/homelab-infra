@@ -1,10 +1,15 @@
 # claude-agents
 
 The Claude Code box's sandbox (apps/production/claude-code). The box is admin
-here, within the memory rules in `limits.yaml`. Guards:
+here, within the limits in `limits.yaml`: every container's memory request
+equals its limit, and the quota caps requested memory (14Gi), pods (40),
+PersistentVolumeClaims (10) and their requested storage (200Gi). Guards:
 - Baseline Pod Security: no privileged pods, hostPath or host network.
-- `admission.yaml`, for the claude-code and claude-agents ServiceAccounts:
+- `admission.yaml`, for every user:
   - no NFS or iSCSI volumes;
+  - pods set no `priorityClassName` or `homelab-batch`, so nothing here
+    evicts a workload outside the namespace.
+- `admission.yaml`, for the claude-code and claude-agents ServiceAccounts:
   - no changes to NetworkPolicies or Ingresses;
   - no Flux, External Secrets or cert-manager objects: their controllers
     would apply them with cluster-wide rights;

@@ -208,7 +208,9 @@ def test_claude_agents_memory_is_requested_in_full_and_capped():
     assert limits[0]["default"]["memory"] == limits[0]["defaultRequest"]["memory"]
     # Each container and the namespace as a whole stay capped, so research pods cannot fill the node.
     assert "memory" in limits[0]["max"]
-    assert "requests.memory" in agents_one("ResourceQuota", "claude-agents")["spec"]["hard"]
+    # Pods, claims and the storage they ask the NAS for are counted too.
+    assert {"requests.memory", "pods", "persistentvolumeclaims", "requests.storage"} <= set(
+        agents_one("ResourceQuota", "claude-agents")["spec"]["hard"])
     browser = agents_one("Deployment", "claude-browser")["spec"]["template"]["spec"]["containers"][0]["resources"]
     assert browser["requests"]["memory"] == browser["limits"]["memory"]
 
@@ -237,7 +239,7 @@ def test_claude_service_accounts_cannot_touch_the_network_policy():
     assert "system:serviceaccount:claude-code:" in condition
     assert "system:serviceaccount:claude-agents:" in condition
     assert policy["spec"]["validations"] == [{"expression": "false", "message": policy["spec"]["validations"][0]["message"]}]
-    for name in ("claude-agents-volumes", "claude-agents-network-policy",
+    for name in ("claude-agents-volumes", "claude-agents-priority", "claude-agents-network-policy",
                  "claude-agents-controller-kinds", "claude-agents-services"):
         binding = agents_one("ValidatingAdmissionPolicyBinding", name)
         assert binding["spec"]["policyName"] == name
@@ -270,6 +272,21 @@ def test_claude_service_accounts_cannot_go_through_controllers_or_publish_ports(
     [expression] = condition["namespaceSelector"]["matchExpressions"]
     assert expression["operator"] == "NotIn"
     assert {"claude-agents", "claude-code"} <= set(expression["values"])
+
+
+def test_claude_agents_pods_cannot_evict_other_workloads():
+    policy = agents_one("ValidatingAdmissionPolicy", "claude-agents-priority")
+    [rule] = policy["spec"]["matchConstraints"]["resourceRules"]
+    assert rule["resources"] == ["pods"] and rule["operations"] == ["CREATE"]
+    # Controllers create the pods of the box's Deployments and Jobs, so the
+    # rule holds for every user.
+    assert "matchConditions" not in policy["spec"]
+    [validation] = policy["spec"]["validations"]
+    assert re.findall(r'"([^"]*)"', validation["expression"]) == ["", "homelab-batch"]
+    assert "!has(object.spec.priorityClassName)" in validation["expression"]
+    batch = [row for row in build("infrastructure") if row["kind"] == "PriorityClass"
+             and row["metadata"]["name"] == "homelab-batch"]
+    assert len(batch) == 1 and batch[0]["value"] < 0 and batch[0]["preemptionPolicy"] == "Never"
 
 
 def test_the_box_reads_the_platform_kinds_and_no_leftover_groups():
