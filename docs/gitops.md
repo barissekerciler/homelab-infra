@@ -341,6 +341,14 @@ The democratic-csi driver config Secrets carry `helm.sh/resource-policy: keep`.
 Older Helm revisions rendered them from values, so an upgrade would otherwise
 delete them.
 
+Both democratic-csi HelmReleases patch the chart's node DaemonSet
+(`postRenderers`, `tests/democratic-csi`): its `driver-registrar` and
+`cleanup` containers mount the kubelet directory with
+`mountPropagation: HostToContainer`. With the chart's default they would keep
+every volume mounted when the node pod started, and unstaging one of those
+volumes would detach its iSCSI disk under a live ext4 filesystem and lose its
+last writes.
+
 ## Monitoring
 
 `infrastructure/monitoring/` runs two HelmReleases in the `monitoring` namespace:
