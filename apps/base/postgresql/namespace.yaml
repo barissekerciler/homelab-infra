@@ -3,4 +3,8 @@ kind: Namespace
 metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    # The Claude Code box and its sandbox may connect to pods here
+    # (apps/production/claude-code/networkpolicy.yaml).
+    home.bariss.dev/claude-box-client: "true"
   name: postgresql

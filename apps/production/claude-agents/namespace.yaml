@@ -7,5 +7,8 @@ metadata:
     goldilocks.fairwinds.com/vpa-update-mode: "off"
     kustomize.toolkit.fluxcd.io/prune: disabled
   labels:
+    # The box reaches the pods here, and they reach each other
+    # (networkpolicy.yaml).
+    home.bariss.dev/claude-box-client: "true"
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: latest

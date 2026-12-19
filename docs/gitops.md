@@ -234,8 +234,10 @@ clients: gluetun's proxy only Traefik and the namespaces that browse through
 it, Dispatcharr's Redis only Dispatcharr's own pods. node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
-namespaces have egress policies that keep them away from private data
-([claude-code](../apps/production/claude-code/README.md)).
+namespaces have egress policies that are allow lists: the internet, the
+Kubernetes API, DNS, Traefik and the namespaces labelled
+`home.bariss.dev/claude-box-client: "true"`, nothing else on the LAN or in the
+cluster ([claude-code](../apps/production/claude-code/README.md)).
 
 Dispatcharr's two pods reach the internet through WireGuard to a VPS in
 Switzerland: each has a gluetun sidecar that blocks whatever would go around
