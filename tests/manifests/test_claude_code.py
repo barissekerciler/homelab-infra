@@ -370,6 +370,33 @@ def test_the_sign_in_cookie_never_reaches_the_browser_pod():
         "claude-agents-claude-browser-strip-cookie@kubernetescrd")
 
 
+def test_the_tools_on_the_home_volume_are_named_releases():
+    start = one("ConfigMap", "claude-code-box")["data"]["start.sh"]
+    # Claude Code comes from its own installer and updates itself.
+    assert "curl -fsSL https://claude.ai/install.sh | bash" in start
+    # uv's versioned installer carries its release's checksums; mise's checks
+    # the release's SHASUMS256.txt; Node's archive is checked in the script.
+    assert re.search(r"https://astral\.sh/uv/\d+\.\d+\.\d+/install\.sh \|", start)
+    assert re.search(r"https://mise\.run \| MISE_VERSION=v\d+\.\d+\.\d+ sh", start)
+    assert re.search(r"base=https://nodejs\.org/dist/v24\.\d+\.\d+\n", start)
+    assert "sha256sum -c" in start
+    assert "latest" not in start
+
+
+def test_job_pods_start_from_a_release_that_image_automation_follows():
+    image = agents_one("ConfigMap", "box-job")["data"]["image"]
+    assert re.fullmatch(r"ghcr\.io/astral-sh/uv:\d+\.\d+\.\d+-python3\.13-trixie-slim@sha256:[0-9a-f]{64}", image)
+    source = (ROOT / "apps/production/claude-agents/job-configmap.yaml").read_text(encoding="utf-8")
+    assert f'image: {image} # {{"$imagepolicy": "flux-system:uv-python3-13"}}' in source
+    # The script reads the image from the sandbox. A value in the box's own
+    # ConfigMap would restart the box with every uv release.
+    job = one("ConfigMap", "claude-code-box")["data"]["job.sh"]
+    assert "get configmap box-job -o jsonpath='{.data.image}'" in job
+    assert "ghcr.io" not in job
+    volumes = pod()["volumes"]
+    assert [volume["configMap"]["name"] for volume in volumes if "configMap" in volume] == ["claude-code-box"]
+
+
 def test_the_box_has_no_claude_ai_connectors():
     env = {row["name"]: row.get("value") for row in pod()["containers"][0]["env"]}
     assert env["ENABLE_CLAUDEAI_MCP_SERVERS"] == "false"

@@ -3,7 +3,10 @@
 The Claude Code box's sandbox (apps/production/claude-code). The box is admin
 here, within the limits in `limits.yaml`: every container's memory request
 equals its limit, and the quota caps requested memory (14Gi), pods (40),
-PersistentVolumeClaims (10) and their requested storage (200Gi). Guards:
+PersistentVolumeClaims (10) and their requested storage (200Gi). The
+ConfigMap `box-job` (`job-configmap.yaml`) names the image the box's `job.sh`
+starts its pods from; image automation keeps it on the newest uv release.
+Guards:
 - Baseline Pod Security: no privileged pods, hostPath or host network.
 - `admission.yaml`, for every user:
   - no NFS or iSCSI volumes;

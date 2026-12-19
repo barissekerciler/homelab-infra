@@ -413,8 +413,10 @@ delete them.
 ## Image automation
 
 Every image Flux deploys that a chart does not pick itself follows an
-ImagePolicy: container images in hand-written manifests and containers added
-in HelmRelease values (Jellyfin's busybox init container). The image line
+ImagePolicy: container images in hand-written manifests, containers added
+in HelmRelease values (Jellyfin's busybox init container) and the image of
+the Claude Code box's job pods, a ConfigMap value the box's `job.sh` reads
+(`apps/production/claude-agents/job-configmap.yaml`). The image line
 carries an `$imagepolicy` marker, and Flux commits the newest matching tag to
 `main` (`tests/manifests/test_image_automation.py`). An app on its official
 chart takes its version only from the chart version: HelmRelease values set
@@ -426,17 +428,18 @@ version its database is at, until its chart ships that version.
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
   (Redlib and WatchParty hourly); the private images on
   `ghcr.io/barissekerciler` scan with `ghcr-pull-secret.yaml`
-- `policies/`: one ImagePolicy per image. Versioned images take the newest
+- `policies/`: one ImagePolicy per image (two for uv, one per Python
+  version). Versioned images take the newest
   release inside their current major (`^<version>`), so minors and patches
   arrive by themselves and a new major is a manual change of the range.
   Exceptions, each explained in its file: 0.x images keep their minor where a
   minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
-  (Dispatcharr, the Intel GPU plugin); cloudflared's calendar versions have no
-  upper bound.
+  (Dispatcharr, the Intel GPU plugin, uv for the box's job pods);
+  cloudflared's calendar versions have no upper bound.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`, `-noble`,
-  `-3.13-trixie`) and extracts the version from it. Policies record the
-  image's digest, so the manifests pin `<tag>@sha256:...` where the
-  manifest takes one.
+  `-3.13-trixie`, `-python3.13-trixie-slim`) and extracts the version from
+  it. Policies record the image's digest, so the manifests pin
+  `<tag>@sha256:...` where the manifest takes one.
   Images without usable version tags follow a floating tag and its digest:
   LinuxServer.io's WireGuard image, whose `-ls<build>` tags are not semver
   and whose build counter restarts, `latest` of Redlib's fork, whose

@@ -22,6 +22,7 @@ resources:
   - roundcube.yaml
   - seerr.yaml
   - uv-python3-11.yaml
+  - uv-python3-13.yaml
   - valkey.yaml
   - wireguard.yaml
   - talos.yaml
