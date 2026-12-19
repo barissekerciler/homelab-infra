@@ -3,6 +3,8 @@ kind: PushSecret
 metadata:
   name: dispatcharr-db
   namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled  # moving to homelab-private
 spec:
   refreshInterval: 1h
   updatePolicy: IfNotExists
@@ -27,6 +29,8 @@ kind: DatabaseRole
 metadata:
   name: dispatcharr
   namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled  # moving to homelab-private
 spec:
   cluster:
     name: postgres
@@ -40,6 +44,8 @@ kind: Database
 metadata:
   name: dispatcharr
   namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled  # moving to homelab-private
 spec:
   cluster:
     name: postgres

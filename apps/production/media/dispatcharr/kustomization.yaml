@@ -20,3 +20,16 @@ configMapGenerator:
   - name: dispatcharr-proxy-env
     files:
       - http-proxy.sh
+# Dispatcharr moves to the tenant homelab-private, which applies the same
+# objects: keep them when this directory goes. Only metadata changes, so no
+# pod restarts.
+patches:
+  - target:
+      name: ".*"
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
