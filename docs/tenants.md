@@ -35,7 +35,9 @@ tenants/homelab-private/
   depends on the platform Kustomization whose services it uses (`prod`, `dev`).
 - The ServiceAccount and its RBAC (`rbac.yaml`).
 - A Jenkins job that runs the repository's `Jenkinsfile` (Job DSL in
-  `apps/production/jenkins/jcasc.yaml`, with the GitHub App's credentials).
+  `apps/production/jenkins/jcasc.yaml`). It signs in to GitHub as a GitHub App
+  of the repository's owner: `homelab-private` belongs to the organization
+  `barissekerciler-org`, whose App is the credential `github-app-org`.
 
 The Flux Kustomization `tenants` (`clusters/homelab/tenants.yaml`) applies
 `tenants/` after `infrastructure`, so the External Secrets Operator and its

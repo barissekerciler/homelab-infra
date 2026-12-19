@@ -66,6 +66,11 @@ spec:
             secretKeyRef:
               name: jenkins-jcasc-secrets
               key: github-app-private-key
+        - name: GITHUB_APP_ORG_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: jenkins-jcasc-secrets
+              key: github-app-org-private-key
         - name: GITHUB_WEBHOOK_SECRET
           valueFrom:
             secretKeyRef:

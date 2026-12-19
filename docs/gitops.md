@@ -479,6 +479,14 @@ The tenant `homelab-private` has its own job beside it, defined the same way:
 it runs that repository's `Jenkinsfile`, its checks on every branch and its
 image builds on `main`.
 
+Jenkins reaches each repository as a GitHub App of the repository's owner,
+since a private App installs only on the account that owns it: the personal
+account's App (`github-app`) serves this repository, the App of the
+organization `barissekerciler-org` (`github-app-org`) serves the tenant's.
+Both deliver their webhooks to the same URL and share one webhook secret. The
+private keys and that secret come from OpenBao
+(`secret/jenkins/jenkins-jcasc-secrets`).
+
 The `watchparty` job builds WatchParty's image, which upstream does not
 publish. It polls upstream master
 ([howardchung/watchparty](https://github.com/howardchung/watchparty)) at
