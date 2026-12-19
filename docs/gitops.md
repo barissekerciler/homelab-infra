@@ -503,6 +503,12 @@ Both deliver their webhooks to the same URL and share one webhook secret. The
 private keys and that secret come from OpenBao
 (`secret/jenkins/jenkins-jcasc-secrets`).
 
+The UI at `jenkins.home.bariss.dev` sits behind the GitHub
+[sign-in](#sign-in), in front of Jenkins' own login. CI does not use that
+route: the webhooks come through the Cloudflare tunnel
+(`jenkins-hook.bariss.dev`, only `/github-webhook/`) straight to the Service,
+and build agents connect to the Service and to `jenkins-agent:50000`.
+
 The `watchparty` job builds WatchParty's image, which upstream does not
 publish. It polls upstream master
 ([howardchung/watchparty](https://github.com/howardchung/watchparty)) at
