@@ -1,0 +1,10 @@
+# The namespaces no manifest in this repository creates: the box reads them
+# too (../read-access). Listed in apps/production/kustomization.yaml, outside
+# the app's own kustomization, whose `namespace: claude-code` would move the
+# RoleBindings there.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - default
+  - flux-system
+  - kube-system

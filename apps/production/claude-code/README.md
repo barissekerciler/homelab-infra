@@ -16,8 +16,8 @@ Nothing listens, so there is no Service or Ingress.
   is the claude-browser pod in claude-agents, over HTTP. Chromium runs there,
   away from the box's tokens; see apps/production/claude-agents/README.md.
 - `box.md` is imported by `~/.claude/CLAUDE.md` and tells every session the
-  rules of the box: changes through Git only, no SOPS private key, and which
-  places are blocked.
+  rules of the box: changes through Git only, which namespaces it reads and
+  which places are out of reach.
 - `job.sh` runs heavy work (duckdb, pandas, model fits, bulk downloads) in a
   pod of its own in claude-agents instead of in the box. The box has 4 GiB and
   may run on homelab2, which has 8 GB in all; one large job there would
@@ -34,8 +34,17 @@ Nothing listens, so there is no Service or Ingress.
   so is every namespace without the label. Cilium enforces it
   (`talos/README.md`); `scripts/check-network-policies.sh` checks it from
   claude-agents, which has the same egress rules.
-- Rights: `view` plus read access to the cluster-scoped and platform kinds
-  (`rbac.yaml`), no Secrets; admin only in claude-agents, within the guards in
+- Rights: read access per namespace, never cluster-wide. Two RoleBindings in
+  a namespace give the box `view` (no Secrets) and the platform kinds of
+  `claude-code-read-namespaced` (Traefik, Cilium, CloudNativePG, Prometheus
+  Operator, VPA). They come from the component `read-access/`, which every
+  kustomization that creates a namespace lists; `system-namespaces/` does the
+  same for `default`, `flux-system` and `kube-system`. frigate, immich, mail,
+  nextcloud and openbao do not list it, so the box reads nothing there: no
+  pods, logs or ConfigMaps. `kubectl get ... -A` is therefore refused. The
+  ClusterRoleBinding `claude-code-read` covers cluster-scoped kinds only
+  (namespaces, nodes, PersistentVolumes, storage, CRDs, admission policies,
+  node metrics). The box is admin only in claude-agents, within the guards in
   its README (`admission.yaml`). OpenBao's store does not serve either
   namespace.
 - Home (`/home/vscode`) is the iSCSI claim `claude-code-home`: login,

@@ -57,6 +57,13 @@ Tenants build on platform services the same way the public apps do:
   Traefik and every namespace labelled `home.bariss.dev/vpn-proxy-client:
   "true"`, so a tenant namespace that browses through it sets that label in
   the tenant's repository.
+- The Claude Code box (`apps/production/claude-code`): it reads a tenant
+  namespace when two RoleBindings there give its ServiceAccount (`claude-code`
+  in `claude-code`) the ClusterRoles `view` and `claude-code-read-namespaced`,
+  and it connects to pods in a namespace labelled
+  `home.bariss.dev/claude-box-client: "true"`. Both are set in the tenant's
+  repository; this repository binds the box only in the tenant's own
+  namespace, `homelab-private`.
 - Image automation: ImageRepositories, ImagePolicies and an
   ImageUpdateAutomation in the tenant's namespace that push to the tenant's
   repository; `$imagepolicy` markers name `<tenant namespace>:<policy>`.

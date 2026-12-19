@@ -5,3 +5,7 @@ resources:
   - namespace.yaml
   - release.yaml
   - driver-config-secret.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../../../apps/production/claude-code/read-access

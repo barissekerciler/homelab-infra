@@ -10,3 +10,7 @@ resources:
   - priorityclass.yaml
   - rbac.yaml
   - networkpolicy.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - read-access

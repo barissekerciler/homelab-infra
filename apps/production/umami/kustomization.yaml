@@ -12,3 +12,7 @@ resources:
   - middleware.yaml
   - ingress.yaml
   - tracker-route.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../claude-code/read-access

@@ -14,3 +14,7 @@ resources:
   - browser-service.yaml
   - browser-networkpolicy.yaml
   - browser-ingress.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../claude-code/read-access

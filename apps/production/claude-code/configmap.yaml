@@ -38,9 +38,16 @@ data:
     - The cluster is managed by Flux from github.com/barissekerciler/homelab-infra
       (public). Private apps come from the tenant repository
       github.com/barissekerciler/homelab-private; never copy anything from it
-      into the public one. kubectl uses this pod's ServiceAccount: it reads
-      everything except Secrets, and changes nothing outside the claude-agents
-      namespace. Change the cluster only through Git: you may push to either
+      into the public one.
+    - kubectl uses this pod's ServiceAccount. It reads one namespace at a
+      time: name it with `-n`, because `kubectl get ... -A` is refused. It
+      reads no Secrets anywhere and nothing at all in frigate, immich, mail,
+      nextcloud and openbao (no pods, logs, ConfigMaps or events). A tenant
+      namespace is readable once the tenant's repository binds you there.
+      Cluster-scoped kinds work everywhere: namespaces, nodes,
+      PersistentVolumes, StorageClasses, CRDs, `kubectl top node`. It changes
+      nothing outside the claude-agents namespace.
+    - Change the cluster only through Git: you may push to either
       repository's main after its validation and focused tests pass, as its
       AGENTS.md says. Flux applies main within a minute.
     - GitHub: git and gh push with the box's own GitHub account (set up by
