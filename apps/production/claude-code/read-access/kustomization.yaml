@@ -1,0 +1,10 @@
+# The Claude Code box's read access to one namespace: `view` (no Secrets) and
+# the platform kinds in claude-code-read-namespaced (../rbac.yaml). A
+# kustomization that creates a namespace lists this component, and its
+# `namespace:` puts the two RoleBindings there. frigate, immich, mail,
+# nextcloud and openbao never list it
+# (tests/manifests/test_claude_code.py).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - rolebindings.yaml

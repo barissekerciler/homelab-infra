@@ -96,20 +96,60 @@ def test_nothing_listens():
     assert "ingress" not in policy["spec"]
 
 
-def test_the_box_reads_the_cluster_but_no_secrets():
+def box_bindings(kind):
+    """The bindings of `kind` that name the box's ServiceAccount, or every ServiceAccount of its namespace."""
+    subjects = (BOX, {"kind": "Group", "name": "system:serviceaccounts:claude-code"})
+    return [row for row in everything() if row["kind"] == kind
+            and any({key: value for key, value in subject.items() if key != "apiGroup"} in subjects
+                    for subject in row.get("subjects") or [])]
+
+
+def test_the_box_reads_only_cluster_scoped_kinds_cluster_wide():
     assert pod()["serviceAccountName"] == "claude-code"
     assert "automountServiceAccountToken" not in pod()
-    box = [{"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-code"}]
-    bindings = {row["metadata"]["name"]: row for row in rendered() if row["kind"] == "ClusterRoleBinding"}
-    assert {name: row["roleRef"]["name"] for name, row in bindings.items()} == {
-        "claude-code-view": "view", "claude-code-read": "claude-code-read"}
-    assert all(row["subjects"] == box for row in bindings.values())
-    for rule in one("ClusterRole", "claude-code-read")["rules"]:
-        assert rule["verbs"] == ["get", "list", "watch"]
-        assert "secrets" not in rule["resources"]
-        assert "" not in rule["apiGroups"] or rule["resources"] == ["nodes", "persistentvolumes"]
-    assert not [row for row in rendered() if row["kind"] in {"Role", "RoleBinding", "ClusterRole"}
-                and row["metadata"]["name"] != "claude-code-read"]
+    # A ClusterRoleBinding to `view` would open pod logs and ConfigMaps in
+    # the private namespaces.
+    bindings = box_bindings("ClusterRoleBinding")
+    assert {row["metadata"]["name"]: row["roleRef"]["name"] for row in bindings} == {
+        "claude-code-read": "claude-code-read"}
+    assert all(row["subjects"] == [BOX] for row in bindings)
+    # Every kind here is cluster-scoped: a namespaced one would be readable in
+    # every namespace.
+    rules = one("ClusterRole", "claude-code-read")["rules"]
+    assert all(rule["verbs"] == ["get", "list", "watch"] and len(rule["apiGroups"]) == 1 for rule in rules)
+    assert {rule["apiGroups"][0]: set(rule["resources"]) for rule in rules} == {
+        "": {"namespaces", "nodes", "persistentvolumes"},
+        "metrics.k8s.io": {"nodes"},
+        "storage.k8s.io": {"storageclasses", "volumeattachments", "csidrivers", "csinodes"},
+        "apiextensions.k8s.io": {"customresourcedefinitions"},
+        "admissionregistration.k8s.io": {"validatingadmissionpolicies", "validatingadmissionpolicybindings"},
+        "networking.k8s.io": {"ingressclasses"},
+        "scheduling.k8s.io": {"priorityclasses"},
+        "cilium.io": {"ciliumnodes", "ciliumclusterwidenetworkpolicies", "ciliumcidrgroups",
+                      "ciliumloadbalancerippools", "ciliuml2announcementpolicies", "ciliumpodippools"},
+        "tuppr.home-operations.com": {"talosupgrades", "kubernetesupgrades"},
+        "postgresql.cnpg.io": {"clusterimagecatalogs"},
+    }
+    assert not [row for row in rendered() if row["kind"] in {"Role", "ClusterRole"}
+                and row["metadata"]["name"] not in {"claude-code-read", "claude-code-read-namespaced"}]
+
+
+def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
+    namespaces = {row["metadata"]["name"] for row in everything() if row["kind"] == "Namespace"}
+    assert PRIVATE <= namespaces and not BUILT_IN & namespaces
+    bound = {}
+    for row in box_bindings("RoleBinding"):
+        assert row["subjects"] == [BOX], row["metadata"]
+        assert row["roleRef"]["kind"] == "ClusterRole"
+        bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
+    # `view` holds no Secrets; the box is admin only in its sandbox.
+    read = {"view", "claude-code-read-namespaced"}
+    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE}
+    expected["claude-agents"] = read | {"admin"}
+    assert bound == expected
+    [rule] = one("ClusterRole", "claude-code-read-namespaced")["rules"]
+    assert rule["verbs"] == ["get", "list", "watch"]
+    assert "" not in rule["apiGroups"]
 
 
 def test_private_data_is_out_of_network_reach():
@@ -233,7 +273,8 @@ def test_claude_service_accounts_cannot_go_through_controllers_or_publish_ports(
 
 
 def test_the_box_reads_the_platform_kinds_and_no_leftover_groups():
-    groups = {group for rule in one("ClusterRole", "claude-code-read")["rules"] for group in rule["apiGroups"]}
+    groups = {group for rule in one("ClusterRole", "claude-code-read-namespaced")["rules"]
+              for group in rule["apiGroups"]}
     assert {"cilium.io", "tuppr.home-operations.com", "postgresql.cnpg.io"} <= groups
     assert not {"helm.cattle.io", "k3s.cattle.io", "clickhouse.com"} & groups
 

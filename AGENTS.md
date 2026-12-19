@@ -209,6 +209,14 @@ commit plaintext secret values.
   HelmRelease of that chart; hand-written manifests only when there is none.
 - **Kustomize structure**: one namespace per app; a file that holds only
   ExternalSecrets or Secrets is named `<name>-secret.yaml`.
+- **Claude Code box**: a kustomization that creates a Namespace lists the
+  component `apps/production/claude-code/read-access` (two RoleBindings that
+  let the box read that namespace, no Secrets). `frigate`, `immich`, `mail`,
+  `nextcloud` and `openbao` never list it, and nothing binds the box
+  cluster-wide to a namespaced kind. The box and its sandbox connect only to
+  namespaces labelled `home.bariss.dev/claude-box-client: "true"`; add the
+  label only where the box has to open a connection
+  (`tests/manifests/test_claude_code.py`).
 
 ## Prerequisites
 

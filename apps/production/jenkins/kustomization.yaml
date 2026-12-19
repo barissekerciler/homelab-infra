@@ -16,3 +16,7 @@ configMapGenerator:
     options:
       labels:
         jenkins-jenkins-config: "true"
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../claude-code/read-access

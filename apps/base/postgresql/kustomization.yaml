@@ -10,3 +10,5 @@ resources:
 
 components:
   - ../../../infrastructure/goldilocks/namespace-defaults
+  # The Claude Code box reads this namespace.
+  - ../../production/claude-code/read-access

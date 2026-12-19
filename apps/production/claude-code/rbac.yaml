@@ -3,26 +3,20 @@ kind: ServiceAccount
 metadata:
   name: claude-code
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: claude-code-view
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: view
-subjects:
-  - kind: ServiceAccount
-    name: claude-code
-    namespace: claude-code
----
+# Cluster-scoped kinds only. A rule for a namespaced kind here would open it
+# in every namespace, the ones with private data included; those rules are in
+# claude-code-read-namespaced below.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: claude-code-read
 rules:
   - apiGroups: [""]
-    resources: [nodes, persistentvolumes]
+    resources: [namespaces, nodes, persistentvolumes]
+    verbs: [get, list, watch]
+  # kubectl top node
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes]
     verbs: [get, list, watch]
   - apiGroups: [storage.k8s.io]
     resources: [storageclasses, volumeattachments, csidrivers, csinodes]
@@ -39,18 +33,21 @@ rules:
   - apiGroups: [scheduling.k8s.io]
     resources: [priorityclasses]
     verbs: [get, list, watch]
-  - apiGroups:
-      - traefik.io
-      - hub.traefik.io
-      - gateway.networking.k8s.io
-      - cilium.io
-      - tuppr.home-operations.com
-      - talos.dev
-      - postgresql.cnpg.io
-      - barmancloud.cnpg.io
-      - monitoring.coreos.com
-      - autoscaling.k8s.io
-    resources: ["*"]
+  # The cluster-scoped kinds of the platform's own API groups.
+  - apiGroups: [cilium.io]
+    resources:
+      - ciliumnodes
+      - ciliumclusterwidenetworkpolicies
+      - ciliumcidrgroups
+      - ciliumloadbalancerippools
+      - ciliuml2announcementpolicies
+      - ciliumpodippools
+    verbs: [get, list, watch]
+  - apiGroups: [tuppr.home-operations.com]
+    resources: [talosupgrades, kubernetesupgrades]
+    verbs: [get, list, watch]
+  - apiGroups: [postgresql.cnpg.io]
+    resources: [clusterimagecatalogs]
     verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -65,3 +62,25 @@ subjects:
   - kind: ServiceAccount
     name: claude-code
     namespace: claude-code
+---
+# The platform kinds that `view` does not cover. No ClusterRoleBinding names
+# this role: a RoleBinding grants it in one namespace, next to `view`
+# (read-access/). A tenant binds both in its own namespaces.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: claude-code-read-namespaced
+rules:
+  - apiGroups:
+      - traefik.io
+      - hub.traefik.io
+      - gateway.networking.k8s.io
+      - cilium.io
+      - tuppr.home-operations.com
+      - talos.dev
+      - postgresql.cnpg.io
+      - barmancloud.cnpg.io
+      - monitoring.coreos.com
+      - autoscaling.k8s.io
+    resources: ["*"]
+    verbs: [get, list, watch]

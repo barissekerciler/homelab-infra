@@ -9,3 +9,7 @@ resources:
   - ingress-route-tcp.yaml
   - networkpolicy.yaml
   - mullvad-secret.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../claude-code/read-access

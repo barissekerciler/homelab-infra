@@ -8,3 +8,7 @@ resources:
   - vikunja-env-secret.yaml
   - vikunja-db-secret.yaml
   - release.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../claude-code/read-access

@@ -5,3 +5,7 @@ resources:
   - namespace.yaml
   - release.yaml
   - certificate.yaml
+
+components:
+  # The Claude Code box reads this namespace.
+  - ../../apps/production/claude-code/read-access
