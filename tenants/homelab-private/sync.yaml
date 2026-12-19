@@ -4,7 +4,7 @@ metadata:
   name: homelab-private
 spec:
   interval: 1m
-  url: ssh://git@github.com/barissekerciler/homelab-private.git
+  url: ssh://git@github.com/barissekerciler-org/homelab-private.git
   ref:
     branch: main
   secretRef:
