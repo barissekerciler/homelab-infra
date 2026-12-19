@@ -127,6 +127,23 @@ spec:
             node-db.node.session.timeo.replacement_timeout: "1800"
         mountOptions:
           - noatime
+      # The only class the Claude Code box's sandbox may use
+      # (apps/production/claude-agents/limits.yaml): deleting the claim
+      # deletes the zvol, so a claim made, filled and deleted there leaves
+      # nothing on the NAS. Nothing in Git uses it; volumes worth keeping are
+      # pinned PVs on freenas-iscsi-csi.
+      - name: freenas-iscsi-csi-delete
+        defaultClass: false
+        reclaimPolicy: Delete
+        volumeBindingMode: Immediate
+        allowVolumeExpansion: true
+        parameters:
+          fsType: ext4
+        secrets:
+          node-stage-secret:
+            node-db.node.session.timeo.replacement_timeout: "1800"
+        mountOptions:
+          - noatime
     driver:
       existingConfigSecret: democratic-csi-iscsi-driver-config
       config:
