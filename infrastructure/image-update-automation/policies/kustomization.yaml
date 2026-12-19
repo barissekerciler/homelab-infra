@@ -10,7 +10,6 @@ resources:
   - busybox.yaml
   - cloudflared.yaml
   - devcontainers-python.yaml
-  - dispatcharr.yaml
   - frigate.yaml
   - gluetun.yaml
   - haproxy.yaml
@@ -18,7 +17,6 @@ resources:
   - mailu-rspamd.yaml
   - intel-gpu-plugin.yaml
   - rclone.yaml
-  - redis.yaml
   - roundcube.yaml
   - seerr.yaml
   - uv-python3-11.yaml

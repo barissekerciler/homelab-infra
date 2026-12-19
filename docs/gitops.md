@@ -31,7 +31,6 @@ flowchart TB
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
   offsite[("Hetzner Storage Box<br/>encrypted copies")]
   pi["Raspberry Pi<br/>Home Assistant, MQTT"]
-  vps["VPS in Switzerland<br/>WireGuard exit and proxy,<br/>tailnet exit node"]
   lan(["LAN and Tailscale"])
   internet(["Internet"])
   pages["Cloudflare Pages<br/>blog.bariss.dev"]
@@ -54,8 +53,6 @@ flowchart TB
   internet --> pages
   pages -- "Umami tracker,<br/>Cloudflare tunnel" --> nodes
   nodes -- "Grafana alerts" --> telegram
-  nodes -- "Dispatcharr, WireGuard" --> vps --> internet
-  lan -- "Tailscale exit node" --> vps
 ```
 
 | Host | Role |
@@ -66,7 +63,6 @@ flowchart TB
 | `homelab4` | Talos worker the tenant reserves for one of its workloads: its taint keeps every other pod away (Pentium Silver J5005, 4 GB) |
 | TrueNAS | iSCSI and NFS storage for the cluster (democratic-csi), SeaweedFS as the S3 staging area for database backups, nightly encrypted sync to a Hetzner Storage Box |
 | Raspberry Pi | AdGuard Home, Home Assistant, Mosquitto (MQTT for Frigate), Vaultwarden behind Caddy (Docker Compose, managed separately) |
-| VPS in Switzerland | WireGuard exit and HTTP proxy (tinyproxy, BBR) for Dispatcharr's internet traffic and the tailnet's exit node, set up by hand ([vps/README.md](../vps/README.md)) |
 
 - **Flux** applies `clusters/homelab/` in dependency order: chart sources,
   cert-manager and External Secrets, the infrastructure, then the apps
@@ -231,7 +227,7 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
 
 Inside the cluster, an app without a login of its own admits only its
 clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Dispatcharr's Redis only Dispatcharr's own pods. node-exporter runs on
+it. node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
 namespaces have egress policies that are allow lists: the internet, the
@@ -241,13 +237,9 @@ cluster. Through Traefik the box still reaches every home host's route,
 those of the private apps included, behind their logins
 ([claude-code](../apps/production/claude-code/README.md)).
 
-Dispatcharr's two pods reach the internet through WireGuard to a VPS in
-Switzerland: each has a gluetun sidecar that blocks whatever would go around
-the tunnel, and sends its HTTP and HTTPS to tinyproxy on the VPS, which goes
-on with BBR ([vps/README.md](../vps/README.md)). The same VPS is the
-tailnet's exit node; the tailnet policy makes tagged machines (the VPS, the
-nodes, the Pi, TrueNAS) destinations only, so none of them opens a
-connection to another machine over Tailscale.
+The tailnet policy makes tagged machines (the nodes, the Pi, TrueNAS)
+destinations only, so none of them opens a connection to another machine
+over Tailscale.
 
 Cilium always admits traffic from a pod's own node, so a process on the node
 or a host-network pod reaches any pod on that node past its NetworkPolicy
@@ -452,7 +444,7 @@ version its database is at, until its chart ships that version.
   arrive by themselves and a new major is a manual change of the range.
   Exceptions, each explained in its file: 0.x images keep their minor where a
   minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
-  (Dispatcharr, the Intel GPU plugin, uv for the box's job pods);
+  (the Intel GPU plugin, uv for the box's job pods);
   cloudflared's calendar versions have no upper bound.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`,
   `-3.13-trixie`, `-python3.13-trixie-slim`) and extracts the version from

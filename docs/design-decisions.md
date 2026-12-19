@@ -99,27 +99,6 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   `*.home.bariss.dev` name. Everything else is reachable on the LAN and over
   Tailscale only, and the admin UIs ask for a sign-in on top
   ([Network](gitops.md#network)).
-- **Dispatcharr leaves through a VPS, by a sidecar in each pod.** Its
-  internet traffic goes out from a VPS in Switzerland over WireGuard. gluetun
-  runs as a sidecar in both pods instead of the shared proxy: a proxy carries
-  only what honours it (ffmpeg, Streamlink and Python each read their own
-  settings), while the sidecar's firewall blocks whatever would go around the
-  tunnel. Inside the tunnel, the pods' HTTP and HTTPS end at tinyproxy on
-  the VPS, which sends on with BBR: the tunnel loses about one packet in a
-  hundred of a burst between the VPS and home, which halves a cubic stream
-  server's rate and stalls 4K channels, while BBR keeps its rate. The cost is
-  a privileged container and a WireGuard peer per pod, a proxy daemon on the
-  VPS, and no streams while either is down
-  ([vps/README.md](../vps/README.md)).
-  The same VPS is the tailnet's exit node, but Dispatcharr does not use it:
-  Tailscale runs on the nodes, where an exit node would carry every pod's
-  traffic, and it has no kill switch.
-- **Dispatcharr's Redis runs in its web pod.** Dispatcharr's stream reader
-  waits on Redis for every 8 KB it takes from ffmpeg; with Redis on another
-  node, about a millisecond away, a 4K channel arrived at 10 Mbit/s of the 26
-  it needs. As a sidecar it answers over loopback, and the worker and the
-  settings Job reach it through a Service. The cost: its state lives and dies
-  with the web pod, the worker's task queue included.
 - **Umami's tracker is public, on a host of its own.** The blog runs on
   Cloudflare Pages, outside the cluster. A Pages Function serves Umami's
   script and collect endpoint from the blog's own host and forwards them to

@@ -12,7 +12,5 @@ resources:
   - mailu-db-secret.yaml
   - vikunja.yaml
   - vikunja-db-secret.yaml
-  - dispatcharr.yaml
-  - dispatcharr-db-secret.yaml
   - umami.yaml
   - umami-db-secret.yaml

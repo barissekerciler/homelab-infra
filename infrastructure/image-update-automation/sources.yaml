@@ -55,15 +55,6 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: dispatcharr
-  namespace: flux-system
-spec:
-  image: ghcr.io/dispatcharr/dispatcharr
-  interval: 6h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
   name: frigate
   namespace: flux-system
 spec:
@@ -122,15 +113,6 @@ metadata:
   namespace: flux-system
 spec:
   image: ghcr.io/mailu/rspamd
-  interval: 12h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
-  name: redis
-  namespace: flux-system
-spec:
-  image: docker.io/library/redis
   interval: 12h
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
