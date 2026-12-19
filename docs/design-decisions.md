@@ -148,7 +148,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   egress policy is an allow list: the internet, the Kubernetes API, DNS,
   Traefik and the namespaces labelled for it, so the LAN, the NAS, the tailnet
   and every other namespace are out of reach, and OpenBao's store does not
-  serve its namespaces. What these guards cannot cover is Git: Flux applies
+  serve its sandbox. What these guards cannot cover is Git: Flux applies
   the tenant repository as `cluster-admin`, so write access to it is the
   trust boundary. The box's GitHub account has none, there or here, and
   proposes its changes as pull requests

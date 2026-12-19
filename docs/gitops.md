@@ -291,8 +291,9 @@ Secret values live in OpenBao (`apps/production/openbao`), KV v2 mount `secret`,
 key `<namespace>/<secret name>`. Git holds an ExternalSecret per Secret that names
 its keys; the External Secrets Operator (`infrastructure/external-secrets`) reads
 them through the ClusterSecretStore `openbao` and refreshes every 10 minutes.
-The store serves every namespace except `claude-agents` and `claude-code`, so
-the Claude Code box cannot read OpenBao through an ExternalSecret of its own.
+The store serves every namespace except `claude-agents`, where the Claude
+Code box is admin, so the box cannot read OpenBao through an ExternalSecret
+of its own.
 
 ```mermaid
 flowchart LR
@@ -437,7 +438,7 @@ version its database is at, until its chart ships that version.
   minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
   (Dispatcharr, the Intel GPU plugin, uv for the box's job pods);
   cloudflared's calendar versions have no upper bound.
-  `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`, `-noble`,
+  `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`,
   `-3.13-trixie`, `-python3.13-trixie-slim`) and extracts the version from
   it. Policies record the image's digest, so the manifests pin
   `<tag>@sha256:...` where the manifest takes one.
@@ -481,13 +482,14 @@ requests from forks are never built: the repository is public, and a fork's
 Jenkinsfile would run in the cluster. The pod has no ServiceAccount token.
 
 On `main` the Jenkinsfile ends with the image of the Claude Code box's browser
-pod (`apps/production/claude-agents/browser/Dockerfile`: Microsoft's
+pod (`apps/production/claude-code/browser/Dockerfile`: Microsoft's
 Playwright MCP image plus x11vnc, noVNC and websockify). The stage runs when
 that directory changed since the last successful build, in a pod of its own
 with rootless BuildKit, and pushes
 `ghcr.io/barissekerciler/claude-browser:main-<commit time>-<commit>` with the
-`ghcr-push` token; the ImagePolicy `claude-browser` follows the tags. A new
-Playwright MCP release is a change of the Dockerfile's `FROM` line.
+`ghcr-push` token; image automation deploys the newest. The package is
+private; the pod pulls it in `claude-code`, where the box reads no Secrets.
+A new Playwright MCP release is a change of the Dockerfile's `FROM` line.
 
 The tenant `homelab-private` has its own job beside it, defined the same way:
 it runs that repository's `Jenkinsfile`, its checks on every branch and its

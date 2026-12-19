@@ -91,15 +91,6 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: playwright
-  namespace: flux-system
-spec:
-  image: mcr.microsoft.com/playwright
-  interval: 12h
----
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
-metadata:
   name: rclone
   namespace: flux-system
 spec:
@@ -217,7 +208,7 @@ spec:
   secretRef:
     name: ghcr-pull
 ---
-# Built by Jenkins on main from apps/production/claude-agents/browser
+# Built by Jenkins on main from apps/production/claude-code/browser
 # (Jenkinsfile, stage "Browser image").
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository

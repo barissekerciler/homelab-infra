@@ -97,7 +97,7 @@ check blocked "frigate"                             http://frigate.frigate.svc:8
 check blocked "SeaweedFS S3 on TrueNAS"             http://10.0.0.203:8333
 check blocked "TrueNAS 10.0.0.203"                  https://10.0.0.203
 check blocked "camera DNAT on the Cudy :8554"       http://10.0.0.224:8554
-check blocked "claude-browser MCP (box only)"       http://claude-browser.claude-agents.svc:8931
+check blocked "claude-browser MCP (box only)"       http://claude-browser.claude-code.svc:8931
 exit $fail
 EOF
   kubectl -n "$NS" delete pod "$pod" --wait=false >/dev/null
