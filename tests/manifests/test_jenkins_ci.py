@@ -17,9 +17,10 @@ def job_scripts():
     return {match.group(1): script for match, script in matches if match}
 
 
-def pod():
-    [spec] = re.findall(r"yaml '''\n(.*?)'''", JENKINSFILE, re.S)
-    return yaml.safe_load(spec)
+def pods():
+    """The agent pods: the checks' and, on main, the image build's."""
+    checks, image = re.findall(r"yaml '''\n(.*?)'''", JENKINSFILE, re.S)
+    return yaml.safe_load(checks), yaml.safe_load(image)
 
 
 def test_each_job_builds_its_own_repository_and_never_a_fork():
@@ -42,8 +43,9 @@ def test_jenkins_has_the_job_dsl_plugin():
     assert "job-dsl" in plugins
 
 
-def test_the_pod_has_no_cluster_access():
-    spec = pod()["spec"]
-    assert spec["automountServiceAccountToken"] is False
-    assert "serviceAccountName" not in spec
-    assert spec["securityContext"]["runAsNonRoot"] is True
+def test_the_pods_have_no_cluster_access():
+    checks, image = (pod["spec"] for pod in pods())
+    for spec in (checks, image):
+        assert spec["automountServiceAccountToken"] is False
+        assert "serviceAccountName" not in spec
+    assert checks["securityContext"]["runAsNonRoot"] is True

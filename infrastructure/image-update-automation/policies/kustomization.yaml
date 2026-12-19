@@ -5,6 +5,7 @@ resources:
   - redlib.yaml
   - umami.yaml
   - watchparty.yaml
+  - claude-browser.yaml
   - adguardhome.yaml
   - busybox.yaml
   - cloudflared.yaml
