@@ -30,6 +30,11 @@ spec:
         # reserved share per node instead.
         KubeCPUOvercommit: true
         KubeMemoryOvercommit: true
+        # Talos updates each control plane's Node with an admin certificate it
+        # issues for minutes, so this fires though nothing expires. Talos
+        # renews the control plane certificates, and the kubelet's have
+        # KubeletClientCertificateExpiration.
+        KubeClientCertificateExpiration: true
     alertmanager:
       enabled: false
     grafana:
