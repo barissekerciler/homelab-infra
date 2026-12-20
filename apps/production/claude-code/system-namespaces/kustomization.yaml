@@ -1,7 +1,5 @@
-# The namespaces no manifest in this repository creates: the box reads them
-# too (../read-access). Listed in apps/production/kustomization.yaml, outside
-# the app's own kustomization, whose `namespace: claude-code` would move the
-# RoleBindings there.
+# The namespaces no manifest here creates. Outside the app's kustomization,
+# whose namespace would move the RoleBindings.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

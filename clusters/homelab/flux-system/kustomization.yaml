@@ -3,9 +3,8 @@ kind: Kustomization
 resources:
 - gotk-components.yaml
 - gotk-sync.yaml
-# Requests sized from usage on this cluster (memory at the median plus 10 %,
-# CPU at the 90th percentile plus 10 %; docs/design-decisions.md); the
-# bootstrap defaults reserved 100m per controller. flux bootstrap keeps patches.
+# Requests sized from usage (docs/design-decisions.md). flux bootstrap keeps
+# patches.
 patches:
 - target:
     kind: Deployment

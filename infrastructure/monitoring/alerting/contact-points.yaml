@@ -1,6 +1,5 @@
-# Both contact points post to the same Telegram chat; warnings arrive without
-# a sound. Grafana fills ${...} from its environment: the grafana-telegram
-# Secret (../grafana/telegram-secret.yaml).
+# Both contact points post to the same Telegram chat; warnings arrive silently.
+# ${...} comes from the grafana-telegram Secret.
 apiVersion: 1
 contactPoints:
   - orgId: 1

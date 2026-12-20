@@ -1,13 +1,5 @@
-// Builds WatchParty's image, ghcr.io/barissekerciler/watchparty (private),
-// from upstream master (https://github.com/howardchung/watchparty), which
-// publishes no image: the Dockerfile beside this file, with upstream as the
-// context, after copying .env.example to .env as upstream's README says.
-// That file leaves VITE_FIREBASE_CONFIG empty, so the UI has no Firebase
-// sign-in; without it the build would use watchparty.me's Firebase project.
-// The tag is master-<commit time>-<commit>, and the ImagePolicy `watchparty`
-// deploys the newest. The job `watchparty` (apps/production/jenkins/jcasc.yaml)
-// polls upstream at night. The pod gets no ServiceAccount token: it needs
-// nothing from the cluster.
+// Builds ghcr.io/barissekerciler/watchparty from upstream master with the
+// Dockerfile beside this file. .env.example leaves Firebase off.
 pipeline {
     agent {
         kubernetes {

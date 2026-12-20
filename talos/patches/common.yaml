@@ -7,15 +7,12 @@ machine:
     fs.inotify.max_user_watches: "1048576"
     # Talos turns user namespaces off (0). Jenkins builds and tests need them.
     user.max_user_namespaces: "11255"
-    # Fallback tunnel devices (tunl0, sit0, ip6tnl0, gre0, ...) only in the
-    # host's network namespace: pods do not use them, and a namespace a pod
-    # creates holds only the interfaces it puts there.
+    # Fallback tunnel devices only in the host's network namespace.
     net.core.fb_tunnels_only_for_init_net: "1"
   udev:
     rules:
-      # 360 s SCSI command timeout on TrueNAS iSCSI disks, so commands in
-      # flight survive a NAS restart. The 1800 s session replacement timeout
-      # is set per volume by democratic-csi (node-stage secret).
+      # 360 s SCSI command timeout on TrueNAS iSCSI disks, so commands survive
+      # a NAS restart.
       - ACTION=="add|change", SUBSYSTEM=="scsi", ATTR{type}=="0", ATTR{vendor}=="TrueNAS", ATTR{model}=="iSCSI Disk", ATTR{timeout}="360"
 ---
 apiVersion: v1alpha1
@@ -26,11 +23,8 @@ config:
   nodeStatusUpdateFrequency: 60s
   imageGCHighThresholdPercent: 80
   imageGCLowThresholdPercent: 70
-  # etcd, containerd, the kubelet and the Talos services run outside the pods
-  # and use about 1.5 GiB on every control plane (homelab4, the worker,
-  # lowers this in its node patch: it runs no etcd). Reserved,
-  # so the scheduler cannot fill homelab2 (8 GB) until Talos' OOM controller
-  # kills its kube-apiserver.
+  # Reserved for etcd, containerd, the kubelet and Talos (about 1.5 GiB), so
+  # the scheduler cannot fill a node into an OOM kill.
   systemReserved:
     cpu: 50m
     memory: 1536Mi
@@ -56,7 +50,6 @@ serviceSubnets:
 ---
 apiVersion: v1alpha1
 kind: SecurityProfileConfig
-# Workload isolation runs the kubelet and pods in their own PID and mount
-# namespace, apart from the host's iscsid. democratic-csi reaches iscsiadm by
-# nsenter into PID 1, so keep pods in the host namespaces.
+# Pods stay in the host's PID and mount namespaces: democratic-csi reaches
+# iscsiadm by nsenter into PID 1.
 workloadIsolation: false

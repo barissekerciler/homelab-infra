@@ -50,9 +50,7 @@ metadata:
     app: openbao
     task: snapshot-copy
 spec:
-  # 20 minutes after the chart's snapshot at 23:05 UTC (release.yaml). In
-  # winter that is 00:25 Berlin, before the 00:45 upload; in summer (01:25)
-  # the snapshot reaches Hetzner the night after.
+  # 20 minutes after the chart's snapshot at 23:05 UTC (release.yaml).
   schedule: "25 23 * * *"
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid

@@ -56,10 +56,8 @@ def test_database_urls_point_at_the_primary():
 
 
 def test_only_expendable_databases_live_in_the_pantry():
-    # Backups are per cluster: whatever matters stays in the main cluster,
-    # whose WAL and base backups are kept 14 days. The main cluster and its
-    # databases are in apps/production; the pantry (apps/dev) holds only
-    # tenants' expendable databases, none from this repository.
+    # Whatever matters stays in the backed-up main cluster; the pantry holds
+    # only tenants' expendable databases.
     clusters = {path: {row["spec"]["name"]: row["spec"]["cluster"]["name"]
                        for row in rendered(path) if row["kind"] == "Database"}
                 for path in ("apps/production", "apps/dev")}

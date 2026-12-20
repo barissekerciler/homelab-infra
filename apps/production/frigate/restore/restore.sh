@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# Restore camera recordings from the Hetzner Storage Box (Linux, macOS, Git Bash).
-#
-# Needs only rclone, your Storage Box SSH key in an SSH agent (Bitwarden) or the main
-# account's password, and the crypt password and salt from Bitwarden. Nothing secret is
-# written to disk: the rclone remotes exist only in this process.
-#
-# STORAGE_BOX is the Storage Box main account (u123456, from the password manager).
+# Restore camera recordings from the Hetzner Storage Box. Needs rclone, the
+# Storage Box SSH key in an agent (or the main account's password) and the
+# crypt password and salt. Days and hours are UTC; see README.md.
 #
 #   STORAGE_BOX=u123456 ./restore.sh  # list the days
 #   ./restore.sh 2026-10-16           # one day
@@ -13,10 +9,6 @@
 #   BOX_PASSWORD=1 ./restore.sh ...   # log in with the main account's password instead
 #   CHECK_ONLY=1 ./restore.sh         # only test the Storage Box login
 #   DEST=/some/dir ./restore.sh ...   # default: ./camera-restore
-#
-# Days and hours are UTC. Recordings are 10 s MP4 segments under
-# recordings/<day>/<hour>/living_room/; play them with VLC or ffplay. The person
-# snapshots are in cam:clips (named by Unix time); see README.md for copying them.
 set -euo pipefail
 
 day=${1:-}

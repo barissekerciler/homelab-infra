@@ -1,8 +1,7 @@
 machine:
   features:
-    # tuppr (infrastructure/tuppr) upgrades Talos and Kubernetes over the Talos
-    # API from pods in system-upgrade; only that namespace gets the role. Talos
-    # allows this on control plane nodes only; this patch is theirs.
+    # tuppr upgrades over the Talos API from pods in system-upgrade; only that
+    # namespace gets the role.
     kubernetesTalosAPIAccess:
       enabled: true
       allowedRoles:
@@ -35,9 +34,8 @@ extraArgs:
   node-monitor-period: 60s
   node-monitor-grace-period: 240s
 ---
-# Talos enforces "baseline" by default. AdGuard, democratic-csi, gluetun,
-# node-exporter and others need host access.
-# Namespaces that want stricter rules label themselves (claude-agents).
+# Talos enforces baseline by default; AdGuard, democratic-csi, gluetun and
+# node-exporter need host access. Stricter namespaces label themselves.
 apiVersion: v1alpha1
 kind: KubeAdmissionControlConfig
 name: PodSecurity

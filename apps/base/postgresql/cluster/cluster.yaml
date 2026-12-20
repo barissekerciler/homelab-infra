@@ -30,9 +30,8 @@ spec:
       shared_buffers: 512MB
       effective_cache_size: 2GB
       maintenance_work_mem: 256MB
-      # The volumes sit on the NAS's HDD mirror: timed checkpoints every 30
-      # minutes keep full-page images (and sync writes) down; a requested
-      # checkpoint starts at ~max_wal_size / 1.9.
+      # HDD mirror on the NAS: 30-minute checkpoints keep full-page images
+      # down.
       checkpoint_timeout: 30min
       max_wal_size: 16GB
       wal_compression: zstd

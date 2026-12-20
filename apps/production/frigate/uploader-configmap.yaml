@@ -65,9 +65,8 @@ data:
         wait $!
       fi
     done
-  # Paths are relative to /media/frigate. Snapshots are the files directly in
-  # clips/; previews, review thumbnails and the other subfolders stay local.
-  # The two excludes keep rclone from even listing the busiest subfolders.
+  # Paths are relative to /media/frigate; only the files directly in clips/ are
+  # snapshots.
   filter.txt: |
     - /clips/previews/**
     - /clips/review/**

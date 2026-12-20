@@ -43,9 +43,7 @@ class FluxDependencyGraphTest(unittest.TestCase):
         )
 
     def test_shared_postgresql_is_applied_once_before_both_clusters(self):
-        # apps/base/postgresql: the namespace, password store and superuser
-        # both clusters use. Only its own Kustomization applies it; the
-        # overlays take nothing but the Cluster template from the base.
+        # apps/base/postgresql is applied only by its own Kustomization.
         self.assertEqual(dependency_names("apps.yaml", "postgresql"), ["infrastructure"])
         self.assertEqual(field_value("apps.yaml", "postgresql", "path"), "./apps/base/postgresql")
         for overlay in ("production", "dev"):

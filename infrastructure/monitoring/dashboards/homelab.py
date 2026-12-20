@@ -481,9 +481,8 @@ y += 8
 
 row("Workloads", y)
 y += 1
-# The pods the "Pods in trouble" tile counts, one row per pod (or per waiting container), with why:
-# the phase plus the container waiting reason, the Unschedulable condition or the pod status reason
-# (Evicted, NodeLost, ...). Running pods only show up for the waiting reasons the tile counts.
+# One row per pod (or waiting container) the "Pods in trouble" tile counts,
+# with the reason.
 bad_phase = f'max by (namespace, pod, phase) (kube_pod_status_phase{{{BAD_PHASE}}} == 1)'
 why = ('(max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason == 1)'
        ' or max by (namespace, pod, reason) (label_replace(kube_pod_status_unschedulable == 1, "reason", "Unschedulable", "", ""))'

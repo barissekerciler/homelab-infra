@@ -14,12 +14,8 @@ spec:
       # 0.x chart for the storage driver: patches only.
       version: "0.15.x"
   interval: 1h0m0s
-  # The chart mounts the kubelet directory into the node pod's
-  # driver-registrar and cleanup containers without mount propagation, so
-  # each keeps a private copy of every volume mounted when the pod started.
-  # Unstaging such a volume would unmount only the host's copy and log out of
-  # iSCSI under a live, unflushed ext4 filesystem, losing its last writes.
-  # HostToContainer passes the host's unmounts on to both containers
+  # HostToContainer passes the host's unmounts to the node pod's sidecars;
+  # without it unstaging logs out of iSCSI under a live filesystem
   # (democratic-csi/charts#76; tests/democratic-csi).
   postRenderers:
     - kustomize:
@@ -97,9 +93,8 @@ spec:
       tolerations:
         - operator: Exists
       kubeletHostPath: /var/lib/kubelet
-      # Talos: iscsiadm and its node database come from the iscsi-tools
-      # extension on the host, so the driver runs it in the host's namespaces
-      # (democratic-csi README, "Talos").
+      # Talos: iscsiadm comes from the iscsi-tools extension, so the driver
+      # runs it in the host's namespaces.
       hostPID: true
       # NodeStage runs iscsiadm, mkfs and fsck in the driver container.
       driver:
@@ -147,21 +142,16 @@ spec:
         allowVolumeExpansion: true
         parameters:
           fsType: ext4
-        # Each session gets a 30-minute replacement timeout, so a TrueNAS
-        # restart of up to 30 minutes doesn't fail the mounted volumes. The
-        # driver writes "node-db.*" keys into the iSCSI node record. The chart
-        # creates node-stage-secret-freenas-iscsi-csi-democratic-csi-iscsi;
-        # every iSCSI PV in Git names it in csi.nodeStageSecretRef.
+        # A 30-minute session replacement timeout, so a TrueNAS restart does
+        # not fail mounted volumes. Every iSCSI PV in Git names this secret in
+        # csi.nodeStageSecretRef.
         secrets:
           node-stage-secret:
             node-db.node.session.timeo.replacement_timeout: "1800"
         mountOptions:
           - noatime
-      # The only class the Claude Code box's sandbox may use
-      # (apps/production/claude-agents/limits.yaml): deleting the claim
-      # deletes the zvol, so a claim made, filled and deleted there leaves
-      # nothing on the NAS. Nothing in Git uses it; volumes worth keeping are
-      # pinned PVs on freenas-iscsi-csi.
+      # The only class claude-agents may use: deleting the claim deletes the
+      # zvol. Nothing in Git uses it.
       - name: freenas-iscsi-csi-delete
         defaultClass: false
         reclaimPolicy: Delete

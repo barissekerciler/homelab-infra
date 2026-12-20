@@ -1,6 +1,6 @@
-# Talos Image Factory schematic for every node. Its ID goes into
-# the installer image in talos/README.md; recompute it after any change with
-#   curl -X POST --data-binary @talos/schematic.yaml https://factory.talos.dev/schematics
+# Image Factory schematic for every node. Recompute its ID after a change: curl
+# -X POST --data-binary @talos/schematic.yaml
+# https://factory.talos.dev/schematics
 customization:
   systemExtensions:
     officialExtensions:

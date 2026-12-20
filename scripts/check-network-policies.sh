@@ -1,17 +1,7 @@
 #!/usr/bin/env bash
-# Proves that the cluster enforces NetworkPolicies (talos/README.md).
-#
-# Cilium enforces them. The script first checks that its agent runs on every
-# node, then starts a throwaway pod in claude-agents, which has the Claude Code
-# box's egress policy, on each node in turn and tries every target below from
-# it: Cilium treats the pod's own node (host) and the other nodes (remote-node)
-# differently, so every node must pass. The policy is an allow list, so the
-# blocked targets stand for everything no rule names: a namespace without the
-# client label, a node port outside the three allowed ones, a LAN host.
-# Blocked means the TCP connect timed out (the policy drops the SYN); a
-# refused connect or any answer means it got through.
-# Exits 1 when the agent is missing, a forbidden target is reachable or an
-# allowed one is not.
+# Proves that Cilium enforces NetworkPolicies (talos/README.md): a throwaway
+# pod in claude-agents on each node tries allowed and blocked targets.
+# Blocked means the connect timed out. Exits 1 on any failure.
 #
 #   ./scripts/check-network-policies.sh
 set -euo pipefail
@@ -19,10 +9,8 @@ set -euo pipefail
 NS=claude-agents
 RUN="netpol-check-$$"
 IMAGE=curlimages/curl:8.17.0
-# A LAN host no rule names: the Raspberry Pi. Its address comes from the
-# environment or from .env, like the tests' private values. Without .env, or
-# without PI_IP in it, the script says so once and skips that check on every
-# node. (sed -n 1p reads all its input, so no pipe breaks under pipefail.)
+# A LAN host no rule names: the Pi, from PI_IP in the environment or .env;
+# skipped without it.
 ENV_FILE="$(dirname "$0")/../.env"
 if [ -z "${PI_IP:-}" ] && [ -f "$ENV_FILE" ]; then
   PI_IP=$(sed -n 's/^PI_IP=\([^ #]*\).*/\1/p' "$ENV_FILE" | tr -d "\"'" | sed -n 1p)

@@ -72,9 +72,8 @@ def test_nightly_snapshot_goes_to_its_bucket_on_the_nas_through_the_chart_agent(
     # The key for that bucket only, from OpenBao itself.
     secret = find("ExternalSecret", agent["s3CredentialsSecret"])
     assert {item["secretKey"] for item in secret["spec"]["data"]} == {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}
-    # The chart's CronJob takes the snapshot; no hand-written one beside it.
-    # The one post-renderer only adds the TTL the chart has no value for; it
-    # never suspends the CronJob.
+    # The chart's CronJob takes the snapshot; the post-renderer only adds the
+    # TTL.
     [renderer] = find("HelmRelease", "openbao")["spec"]["postRenderers"]
     [patch] = renderer["kustomize"]["patches"]
     assert patch["target"] == {"kind": "CronJob", "name": "openbao-snapshot"}

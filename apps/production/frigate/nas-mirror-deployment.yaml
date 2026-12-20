@@ -1,8 +1,5 @@
-# Writes Frigate's recordings and snapshots to the NAS (nas-mirror-configmap.yaml),
-# so they outlive the Frigate pod's emptyDir. A pod of its own, not a container
-# of the Frigate pod: with the NAS down only this pod waits for its mount, and
-# Frigate keeps starting, recording and uploading to the Storage Box. The
-# Frigate pod's nas-push sidecar sends the files here over WebDAV.
+# Writes recordings and snapshots to the NAS. A pod of its own, so Frigate
+# starts with the NAS down.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

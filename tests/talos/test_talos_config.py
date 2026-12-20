@@ -61,10 +61,8 @@ def test_cluster_keeps_pod_service_ranges_and_privileged_default():
 
 
 def test_cilium_replaces_talos_cni_and_kube_proxy():
-    # Cilium (infrastructure/cilium) is the CNI, enforces the NetworkPolicies
-    # and replaces kube-proxy. Talos 1.14 drops its default CNI when that
-    # document is deleted and kube-proxy when its document says enabled: false;
-    # both exist on the control plane only.
+    # Cilium is the CNI and replaces kube-proxy; Talos drops its own on the
+    # control plane only.
     _, controlplane = documents("patches/controlplane.yaml")
     assert deleted("patches/controlplane.yaml") >= {"KubeFlannelCNIConfig"}
     assert "KubeFlannelCNIConfig" not in controlplane

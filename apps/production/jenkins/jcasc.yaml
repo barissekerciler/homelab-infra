@@ -2,9 +2,7 @@ credentials:
   system:
     domainCredentials:
       - credentials:
-          # One GitHub App per repository owner, since a private App installs
-          # only on the account that owns it. This one belongs to the personal
-          # account and serves homelab-infra.
+          # One GitHub App per repository owner. This one serves homelab-infra.
           - gitHubApp:
               appID: "3452704"
               id: "github-app"
@@ -15,9 +13,8 @@ credentials:
               appID: "6292960"
               id: "github-app-org"
               privateKey: "${GITHUB_APP_ORG_PRIVATE_KEY}"
-          # The webhook secret, which both Apps share: they deliver to the same
-          # URL. /github-webhook/ is public through the Cloudflare tunnel, so
-          # Jenkins rejects deliveries without a valid X-Hub-Signature-256.
+          # Both Apps share the webhook secret; Jenkins rejects deliveries
+          # without a valid signature.
           - string:
               id: "github-webhook-secret"
               scope: SYSTEM
@@ -28,11 +25,8 @@ unclassified:
     hookSecretConfigs:
       - credentialsId: "github-webhook-secret"
         signatureAlgorithm: "SHA256"
-# homelab-infra's checks (its Jenkinsfile), through the personal account's
-# GitHub App (github-app). It builds this repository's branches and the pull
-# requests opened from them, never pull requests from forks: the repository is
-# public, and a fork's Jenkinsfile would run in the cluster. Results go back
-# as commit statuses.
+# homelab-infra's checks: its branches and their pull requests, never forks,
+# whose Jenkinsfile would run in the cluster.
 jobs:
   - script: |
       multibranchPipelineJob('homelab-infra') {
@@ -79,12 +73,8 @@ jobs:
           }
         }
       }
-  # The tenant repository homelab-private (docs/tenants.md), the same way: its
-  # Jenkinsfile runs its checks and, on main, builds its images. The repository
-  # is private and belongs to the organization barissekerciler-org, and Jenkins
-  # reaches it through the organization's GitHub App (github-app-org). The
-  # Claude Code box works from a fork of it; pull requests from forks are not
-  # built, as for homelab-infra.
+  # The tenant repository homelab-private, the same way, through the
+  # organization's App (github-app-org).
   - script: |
       multibranchPipelineJob('homelab-private') {
         description('Checks and image builds for the tenant homelab-private (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
@@ -127,11 +117,8 @@ jobs:
           }
         }
       }
-  # WatchParty's image: upstream publishes none, so this job builds it from
-  # upstream master (apps/production/watchparty/Jenkinsfile). It polls
-  # upstream at night, so a new build (which empties the rooms) lands then, and
-  # builds only when master moved; the lightweight checkout of this repository
-  # is not polled.
+  # Builds WatchParty's image from upstream master
+  # (apps/production/watchparty/Jenkinsfile); polls upstream at night.
   - script: |
       pipelineJob('watchparty') {
         description('Builds the WatchParty image from upstream master. Defined in Git: apps/production/jenkins/jcasc.yaml.')

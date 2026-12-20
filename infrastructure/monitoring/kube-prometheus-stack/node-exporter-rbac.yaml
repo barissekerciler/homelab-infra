@@ -1,6 +1,5 @@
-# kube-rbac-proxy in front of node-exporter (release.yaml) asks the API
-# whether the caller may get the node-exporter Service's subresource of the
-# same name; only Prometheus may.
+# kube-rbac-proxy in front of node-exporter admits only Prometheus
+# (release.yaml).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

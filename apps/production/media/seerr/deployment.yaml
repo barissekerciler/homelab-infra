@@ -8,9 +8,8 @@ metadata:
     reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
-  # seerr-pvc is RWO: the old pod leaves before the new one starts, which may
-  # be on the other node. Not type Recreate: Flux cannot drop the API
-  # server's defaulted rollingUpdate.
+  # RWO volume: the old pod leaves first. Not Recreate: Flux cannot drop the
+  # defaulted rollingUpdate.
   strategy:
     type: RollingUpdate
     rollingUpdate:

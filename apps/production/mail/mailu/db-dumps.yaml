@@ -1,6 +1,5 @@
-# The share apps/production/postgresql/backup-copy.yaml mounts (into
-# postgresql/), owned by 999:999; the Maildir backup writes into mail/
-# (backup-configmap.yaml), and Cloud Sync uploads it to the Storage Box.
+# The backup share: postgresql/ (apps/production/postgresql/backup-copy.yaml)
+# and mail/ (backup-configmap.yaml).
 apiVersion: v1
 kind: PersistentVolume
 metadata:

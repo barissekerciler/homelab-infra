@@ -1,6 +1,5 @@
-# The recommender keeps its history in VerticalPodAutoscalerCheckpoints, not
-# Prometheus: Prometheus rewrites label names (app.kubernetes.io/name becomes
-# app_kubernetes_io_name), so most charts' selectors never match it.
+# History in VerticalPodAutoscalerCheckpoints, not Prometheus, which rewrites
+# the label names.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -19,9 +18,8 @@ spec:
   interval: 1h0m0s
   values:
     admissionController:
-      # Off: the requests in Git come from measured use (docs/design-decisions.md).
-      # Turn it on once the recommender's targets match them; until then VPA
-      # only recommends (Goldilocks shows the targets).
+      # Off until the recommender's targets match the requests in Git
+      # (docs/design-decisions.md).
       enabled: false
       replicas: 1
       podDisruptionBudget:
@@ -41,10 +39,8 @@ spec:
         # VPA's defaults (25m, 250 MB per pod) would raise most small pods.
         - --pod-recommendation-min-cpu-millicores=10
         - --pod-recommendation-min-memory-mb=32
-        # The same rule as the requests in Git: memory at the median of
-        # 5-minute peaks over 14 days, CPU at the 90th percentile, plus 10 %.
-        # VPA's defaults take daily peaks over 8 days, so every pod would get
-        # its peak as request.
+        # The same rule as the requests in Git: memory median, CPU p90 over 14
+        # days, plus 10 %.
         - --memory-aggregation-interval=5m
         - --memory-aggregation-interval-count=4032
         - --memory-histogram-decay-half-life=168h

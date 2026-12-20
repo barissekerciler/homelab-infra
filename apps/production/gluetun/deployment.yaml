@@ -62,9 +62,8 @@ spec:
               value: "on"
             - name: HTTPPROXY_LISTENING_ADDRESS
               value: :8888
-            # Gluetun's own firewall accepts new connections only for eth0's
-            # on-link network, which under Cilium is the gateway's /32: open
-            # the proxy port to other pods (the NetworkPolicies decide who).
+            # Opens the proxy port to other pods: Gluetun's firewall admits
+            # only eth0's on-link network, a /32 under Cilium.
             - name: FIREWALL_INPUT_PORTS
               value: "8888"
             - name: UPDATER_PERIOD

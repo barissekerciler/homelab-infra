@@ -37,10 +37,8 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  # ${ACME_EMAIL} in the ClusterIssuers. The Secret comes from OpenBao through
-  # infrastructure (cert-manager/acme-account), which runs after this one, so it
-  # is optional: on a new cluster the first apply leaves the variable as it is,
-  # and the next reconcile, once the Secret exists, fills it in.
+  # ${ACME_EMAIL} in the ClusterIssuers. Optional: the Secret comes from
+  # infrastructure, which runs after this.
   postBuild:
     substituteFrom:
       - kind: Secret

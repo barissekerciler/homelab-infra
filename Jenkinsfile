@@ -1,11 +1,5 @@
-// Checks for every branch of this repository and every pull request opened
-// from one (pull requests from forks are never built): kustomize build +
-// kubeconform of every overlay, the repository's rules (tests/), and flate,
-// which renders every Kustomization and HelmRelease the way Flux would, so a
-// chart bump whose templates or values break fails here. On main the last
-// stage also builds the claude-browser pod's image when its Dockerfile
-// changed. The job is defined in apps/production/jenkins/jcasc.yaml. The pods
-// get no ServiceAccount token: they need nothing from the cluster.
+// Checks for every branch and its own pull requests (never forks): validate,
+// tests and a flate render. On main it also builds the claude-browser image.
 pipeline {
     agent {
         kubernetes {
@@ -95,9 +89,8 @@ fetch "$l" "$f" "$(curl -fsSL "$l/$f.sha256" | awk '{ print $1 }')" flate
         }
         stage('Render') {
             steps {
-                // Secrets come from OpenBao and the tenant's repository is
-                // private, so flate skips what needs them. Helm renders for
-                // the Kubernetes version tuppr keeps the nodes on.
+                // flate skips what needs Secrets or the private tenant
+                // repository.
                 sh '''#!/bin/bash
 set -euo pipefail
 kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrades/kubernetes.yaml)
@@ -120,9 +113,8 @@ kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrad
             }
         }
         stage('Browser image') {
-            // The claude-browser pod's image (apps/production/claude-code/browser):
-            // built on main, after the checks, when that directory changed
-            // since the last successful build or there is none to compare with.
+            // Built on main when apps/production/claude-code/browser changed
+            // since the last successful build.
             when {
                 beforeAgent true
                 branch 'main'

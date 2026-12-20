@@ -1,6 +1,5 @@
-# Writes the talos and kubelet policies' tags into tuppr's TalosUpgrade and
-# KubernetesUpgrade; tuppr then rolls the upgrade out in its maintenance
-# window. Separate from flux-system-apps so its path stays narrow.
+# Writes the talos and kubelet tags into tuppr's upgrade objects. Separate, so
+# its path stays narrow.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:

@@ -1,6 +1,5 @@
-# The image of the Claude Code box's job pods
-# (apps/production/claude-agents/job-configmap.yaml): Python 3.13 on Debian
-# trixie. uv is 0.x and its minors change little for a job: every 0.x release.
+# The image of the box's job pods
+# (apps/production/claude-agents/job-configmap.yaml): every 0.x release.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:

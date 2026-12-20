@@ -1,7 +1,5 @@
-# The siderolabs/tailscale extension runs in kernel mode (tailscale0) and keeps
-# its state in /var/lib/tailscale. That state keeps each node's name and 100.x
-# address, so no auth key is needed (talos/README.md). A node without that state
-# prints a login URL in `talosctl logs ext-tailscale`.
+# Kernel mode (tailscale0). The state in /var/lib/tailscale keeps each node's
+# name and address, so no auth key is needed.
 apiVersion: v1alpha1
 kind: ExtensionServiceConfig
 name: tailscale

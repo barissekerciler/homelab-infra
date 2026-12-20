@@ -1,10 +1,5 @@
-# Mailu: front (nginx and a Dovecot proxy), admin, Postfix, Dovecot, Rspamd
-# and Redis. The existing Roundcube (../roundcube) is the webmail, so the
-# chart's own is off. Each component keeps its data on its own pinned iSCSI
-# volume (pv.yaml, pvc.yaml), so the Deployments are Recreate.
-#
-# Mail reaches the internet through Postfix's pod only; README.md describes
-# the tunnel and the client routes.
+# Mailu with Roundcube (../roundcube) as webmail. Each component has its own
+# pinned iSCSI volume, so the Deployments are Recreate.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -40,14 +35,11 @@ spec:
       - mx.bariss.dev
     # Key secret-key (mailu-secret.yaml).
     existingSecret: mailu-secret
-    # The pod network (talos/patches/common.yaml): Postfix relays for it and
-    # trusts its XCLIENT, so only Mailu's own pods reach Postfix
-    # (networkpolicy.yaml).
+    # The pod network: Postfix relays for it, so only Mailu's pods reach
+    # Postfix (networkpolicy.yaml).
     subnet: 10.42.0.0/16
-    # The account and its aliases are copied from the old server, not created
-    # with a welcome mail.
     # Unused (initialAccount is off); without a name the chart generates a
-    # password Secret of its own.
+    # password Secret.
     initialAccount:
       existingSecret: mailu-secret
     welcomeMessage:
@@ -69,10 +61,8 @@ spec:
       enabled: false
       tlsFlavorOverride: mail
       existingSecret: mailu-certificates
-      # Trusted for the PROXY header on port 25 (from the forwarder beside
-      # Postfix) and Traefik's X-Real-IP on the admin UI; the chart refuses a
-      # realIpHeader together with PROXY protocol, and nginx reads X-Real-IP
-      # without one.
+      # Trusted for the PROXY header on port 25 and Traefik's X-Real-IP on the
+      # admin UI.
       realIpFrom: 10.42.0.0/16
       realIpHeader: ""
       proxyProtocol:
@@ -215,9 +205,8 @@ spec:
         limits:
           cpu: 500m
           memory: 512Mi
-      # The Maildir's nightly backup (backup-configmap.yaml, README.md): it
-      # reads the Maildir as root, so it keeps only the capabilities to read
-      # any file and to switch to the share's user.
+      # The nightly Maildir backup reads as root, with only the capabilities it
+      # needs.
       extraContainers:
         - name: backup
           image: ghcr.io/mailu/dovecot:2024.06.80@sha256:e6450daf228d20b2da480e466dc9b5fbb7e78ad224bf2b43a90abcad061b6f4e # {"$imagepolicy": "flux-system:mailu-dovecot"}

@@ -1,7 +1,5 @@
-# The box's pod. An allow list: whatever no rule names is dropped, and
-# nothing connects to the box. claude-agents-egress
-# (apps/production/claude-agents) carries the same rules without the browser.
-# The browser pod has its own policies (browser-networkpolicy.yaml).
+# The box's pod: an allow list out, nothing in. claude-agents-egress carries
+# the same rules without the browser.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

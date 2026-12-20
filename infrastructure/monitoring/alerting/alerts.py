@@ -25,12 +25,8 @@ NIGHTLY = 26 * HOUR
 NAS = 'job="truenas"'
 GRAFANA = "https://grafana.home.bariss.dev"
 
-# Prometheus' own rules (kube-prometheus-stack) that reach Telegram: every
-# critical one, and the warnings outside the namespaces where failing pods are
-# routine (the Claude box, the tenant's -dev apps). Jenkins is not one: a pod
-# stuck for 15 minutes there (KubePodNotReady), the controller's or a build's,
-# means CI is stuck. The node saturation warnings fire under normal load on
-# these nodes.
+# Prometheus' own rules that reach Telegram: every critical one, and warnings
+# outside the namespaces where failing pods are routine.
 QUIET_NAMESPACES = "claude-agents|.+-dev"
 QUIET_ALERTS = "NodeSystemSaturation|NodeDiskIOSaturation|NodeMemoryMajorPagesFaults"
 # Labels worth reading in a forwarded alert, in this order; the namespace is
@@ -79,10 +75,8 @@ rules = [
          "Grafana cannot query Prometheus",
          "Every other alert is stuck in its last state until Prometheus answers again.",
          severity="critical", no_data="Alerting", exec_err="Alerting"),
-    # Prometheus has no annotations in ALERTS, so the alert's name moves to the
-    # label "alert" (Grafana keeps alertname for the rule's title), the
-    # message lists the labels that say where it fired and links to the rule
-    # in Grafana's alert list. The severity is Prometheus' own.
+    # ALERTS has no annotations: the name moves to the label "alert" and the
+    # message lists where it fired.
     rule("prometheus-alerts", "Prometheus alert",
          f'max without (alertname, alertstate) (label_replace({forwarded}, "alert", "$1", "alertname", "(.+)"))',
          ("gt", 0),

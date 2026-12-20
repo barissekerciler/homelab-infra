@@ -29,10 +29,8 @@ spec:
         supplementalGroups:
           - 993
       initContainers:
-        # Builds the YOLOv9-c model from the official weights with the export
-        # steps in Frigate's docs (export-model.sh in configmap.yaml). /config
-        # is an emptyDir, so this runs at every new pod and takes a few
-        # minutes; when it fails, copy-config starts Frigate on SSDLite.
+        # Builds the YOLOv9-c model at every new pod (export-model.sh); on
+        # failure Frigate starts on SSDLite.
         - name: export-model
           image: ghcr.io/astral-sh/uv:python3.11-bookworm-slim@sha256:4f5d923c9dcea037f57bda425dd209f3ec643da2f0b74227f68d09dab0b3bb36 # {"$imagepolicy": "flux-system:uv-python3-11"}
           command:
@@ -82,19 +80,16 @@ spec:
       containers:
         - name: frigate
           image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b # {"$imagepolicy": "flux-system:frigate"}
-          # Camera, MQTT and restream credentials for the {FRIGATE_*} placeholders. The
-          # off-site key and crypt password are in frigate-uploader-secrets,
-          # which only the uploader and the cleanup job read.
+          # Camera, MQTT and restream credentials for the {FRIGATE_*}
+          # placeholders.
           envFrom:
             - secretRef:
                 name: frigate-secrets
           ports:
             - name: http
               containerPort: 8971
-            # go2rtc's RTSP restream, for Home Assistant at
-            # rtsp://cam.home.bariss.dev:8554, which lists the nodes: those
-            # without Frigate refuse at once, so HA tries the next. The host
-            # port keeps the Pi's address for the NetworkPolicy.
+            # go2rtc's RTSP restream for Home Assistant. A host port, so the
+            # NetworkPolicy sees the Pi's address.
             - name: rtsp
               containerPort: 8554
               hostPort: 8554
@@ -260,10 +255,8 @@ spec:
         - name: config
           emptyDir:
             sizeLimit: 1Gi
-        # Recordings and snapshots, 30 days, on the node's own disk, not
-        # TrueNAS: a burglar who unplugs the NAS first must not stop the
-        # recording. Not kept either; nas-push and the uploader copy every
-        # file out within seconds.
+        # Recordings on the node's own disk, not the NAS: unplugging the NAS
+        # must not stop the recording.
         - name: media
           emptyDir:
             sizeLimit: 100Gi

@@ -1,18 +1,5 @@
-# Every container gets its memory as request and limit, so the scheduler
-# places only what fits and a runaway job is OOM-killed in its own pod instead
-# of pushing a node into swap. CPU is a small request and at most two cores
-# (half a node, the same ceiling as every container in Git), and the
-# writable layer, logs and emptyDir volumes of a container are capped, so a
-# pod that fills them is evicted before the node's disk fills. The box cannot
-# change either object (the admin role has no write access to them).
-#
-# How the numbers were chosen (2026-12-19): the nodes have 3950m allocatable
-# CPU each, with 1.9 to 3 cores still unrequested on homelab, homelab2 and
-# homelab3, so the sandbox reserves at most 2 cores in all; a job pod asks
-# for 50m by default and fits anywhere. Their ephemeral storage is 236 GiB
-# with 119 to 149 GiB free and the kubelet evicting below 10 %, so all limits
-# here add up to 50Gi at most, leaving the fullest node more than 40 GiB of
-# headroom. job.sh asks for 10Gi; anything else gets 1Gi unless it says so.
+# Memory request equals limit, CPU is at most two cores and ephemeral storage
+# is capped, so a runaway job dies in its own pod.
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -35,16 +22,8 @@ spec:
       maxLimitRequestRatio:
         memory: "1"
 ---
-# The quota caps what the namespace holds: pods, CPU and memory requests,
-# disk on the nodes, objects that live in etcd, and claims on the NAS.
-#
-# Claims may use only freenas-iscsi-csi-delete, whose reclaim policy is
-# Delete: on a Retain class a deleted claim leaves its zvol behind, so
-# create, fill, delete and repeat would fill the pool without ever passing
-# the quota, which counts live claims only. Every other StorageClass is
-# listed here with 0 claims (tests/manifests/test_claude_code.py checks
-# that each class in Git is). A quota holds for every identity, the
-# controller that creates claims for generic ephemeral volumes included.
+# Caps what the namespace holds. Claims only on freenas-iscsi-csi-delete; every
+# other class is listed with 0 (tests/manifests/test_claude_code.py).
 apiVersion: v1
 kind: ResourceQuota
 metadata:

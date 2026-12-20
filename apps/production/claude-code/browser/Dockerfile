@@ -1,13 +1,6 @@
-# The claude-browser pod's image (../browser-deployment.yaml). Microsoft's
-# Playwright MCP image brings Node, @playwright/mcp, the Chromium build that
-# release drives, Xvfb, fonts, tini and the user `node` (uid 1000). It runs
-# Chromium headless, so this adds what shows the screen: x11vnc, noVNC and
-# websockify from Ubuntu's archive. The pod's start script comes from a
-# ConfigMap (../browser-configmap.yaml).
-#
-# The Jenkinsfile at the repository's root builds this on main when this
-# directory changed and pushes ghcr.io/barissekerciler/claude-browser. A new
-# Playwright MCP release is a change of the FROM line.
+# The claude-browser image: Microsoft's Playwright MCP image plus x11vnc, noVNC
+# and websockify. The root Jenkinsfile builds it; a new release is a change of
+# FROM.
 FROM mcr.microsoft.com/playwright/mcp:v0.0.88@sha256:e2b408bd18452f9fcdbdda0d00c8377c430aaa6525cdc647e06557e4ec240fd3
 
 USER root

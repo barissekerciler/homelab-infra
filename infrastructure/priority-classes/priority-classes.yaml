@@ -1,7 +1,5 @@
-# Who keeps running when the cluster is short of room, for example while a
-# node is down: the scheduler places pods by their requests and, when a pod
-# does not fit, evicts pods of a lower class to make room. Pods without a
-# class run at 0. Cluster-scoped.
+# Who keeps running when the cluster is short of room. Pods without a class run
+# at 0. Cluster-scoped.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:

@@ -1,7 +1,5 @@
-# The image the box's job.sh (apps/production/claude-code/configmap.yaml)
-# starts its pods from when it gets no -i: uv with Python 3.13 on Debian. The
-# script reads it here, in the namespace the pods run in. In the box's own
-# ConfigMap every uv release would restart the box and its sessions.
+# Default image of job.sh's pods (apps/production/claude-code/configmap.yaml).
+# Here, so a uv release does not restart the box.
 apiVersion: v1
 kind: ConfigMap
 metadata:

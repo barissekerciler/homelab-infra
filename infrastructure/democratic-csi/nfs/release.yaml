@@ -14,9 +14,7 @@ spec:
       # 0.x chart for the storage driver: patches only.
       version: "0.15.x"
   interval: 1h0m0s
-  # The same patch as democratic-csi-iscsi (its release.yaml says why): this
-  # node pod mounts the kubelet directory too, so it would hold the iSCSI
-  # volumes as well.
+  # The same patch as democratic-csi-iscsi (its release.yaml says why).
   postRenderers:
     - kustomize:
         patches:
@@ -42,9 +40,8 @@ spec:
                             mountPropagation: HostToContainer
   values:
     controller:
-      # sha256 of the driver config. The controller reads it only at startup,
-      # so change this value with the config to roll the controller. New
-      # shares are limited to the nodes (nfs.shareAllowedNetworks).
+      # sha256 of the driver config: change it with the config to roll the
+      # controller.
       podAnnotations:
         checksum/secret: ff3462fb3473adbe2eec7fd7713ef5f440af639e37f1e1b3ba1e8edd9a8d00bf
       hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'

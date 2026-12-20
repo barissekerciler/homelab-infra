@@ -1,6 +1,5 @@
-# Mail clients on the LAN and the tailnet: Traefik ends their TLS for
-# mx.home.bariss.dev on 465 and 993 and opens a new TLS connection to front,
-# checking its mx.bariss.dev certificate.
+# Mail clients on the LAN and the tailnet: Traefik ends TLS on 465 and 993 and
+# opens a new TLS connection to front.
 apiVersion: traefik.io/v1alpha1
 kind: ServersTransportTCP
 metadata:

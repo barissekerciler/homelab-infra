@@ -64,11 +64,8 @@ def test_iscsi_volumes_carry_the_session_timeout_secret(path):
 
 
 def test_cloudnative_pg_volumes_come_back_from_backups_not_from_git():
-    # CloudNativePG provisions and names its instances' claims itself (one per
-    # instance, new ones on every replica rebuild), so they cannot be pinned in
-    # Git. A rebuilt cluster restores from the Barman Cloud backups instead:
-    # the main cluster archives its WAL and has a nightly base backup. The
-    # pantry (apps/dev/postgresql) has no backups on purpose.
+    # CloudNativePG names its claims itself, so they cannot be pinned; a
+    # rebuilt cluster restores from backups.
     rows = rendered("apps/production") + rendered("apps/dev")
     clusters = [row for row in rows if row["kind"] == "Cluster"]
     assert sorted(row["metadata"]["name"] for row in clusters) == ["postgres", "postgres-pantry"]

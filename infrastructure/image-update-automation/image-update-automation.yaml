@@ -1,6 +1,5 @@
-# Writes the $imagepolicy markers anywhere in the repository (apps/ and
-# infrastructure/). It takes only the policies labelled for it, so the talos and
-# kubelet markers stay with flux-system-tuppr.
+# Writes the $imagepolicy markers in apps/ and infrastructure/, for the
+# policies labelled for it.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:

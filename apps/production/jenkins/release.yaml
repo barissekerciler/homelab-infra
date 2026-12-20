@@ -15,9 +15,8 @@ spec:
         namespace: flux-system
   interval: 1h0m0s
   timeout: 20m0s
-  # The chart's init script copies plugins with `yes n | cp -i` under set -e,
-  # which fails once the plugin emptyDir holds them and the init containers
-  # rerun after an OOM kill. Empty the directory first.
+  # The chart's init script fails when the plugin directory is not empty (init
+  # containers rerun after an OOM kill).
   postRenderers:
     - kustomize:
         patches:
@@ -41,9 +40,8 @@ spec:
   values:
     controller:
       replicas: 1
-      # No versions: every start installs the newest release of each plugin
-      # and its dependencies. A pinned plugin fails the start as soon as a
-      # dependency's newest release needs a newer version of it.
+      # No versions: a pinned plugin fails the start once a dependency needs a
+      # newer one.
       installPlugins:
         - kubernetes
         - workflow-aggregator

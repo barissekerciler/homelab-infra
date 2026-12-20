@@ -1,6 +1,5 @@
-# Newest Talos patch of the current minor (no pre-releases). A new minor is a
-# manual change of this range and of infrastructure/tuppr/upgrades/talos.yaml,
-# one minor at a time.
+# Newest Talos patch of the current minor. A new minor is a manual change here
+# and in infrastructure/tuppr/upgrades/talos.yaml.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:

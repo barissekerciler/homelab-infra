@@ -46,9 +46,7 @@ if [[ "${CLUSTER:-}" ]]; then
   fi
 fi
 
-# The schema catalogs publish no CustomResourceDefinition schema; the CRDs
-# come from upstream charts and Flux, so kubeconform skips them. The catalog's
-# tuppr schemas predate the maintenance window field the chart supports.
+# kubeconform skips CRDs: the catalogs publish no schema for them.
 SKIP_KINDS="CustomResourceDefinition,TalosUpgrade,KubernetesUpgrade"
 
 # mirror kustomize-controller build options

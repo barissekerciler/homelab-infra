@@ -69,9 +69,8 @@ spec:
             priorityClassName: homelab-critical
           containers:
             main:
-              # The database is at v3.4.2's migrations and chart 0.13.4 brings
-              # v3.2.0, which refuses it. Drop the pin once a chart's appVersion
-              # reaches v3.4.2.
+              # Pinned: the database is at v3.4.2 and chart 0.13.4 brings
+              # v3.2.0. Drop the pin once a chart's appVersion reaches v3.4.2.
               image:
                 tag: v3.4.2
                 digest: sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
@@ -92,9 +91,8 @@ spec:
           fsGroup: 568
           fsGroupChangePolicy: OnRootMismatch
       persistence:
-        # A fresh iSCSI volume. Immich does not refill it by itself: the
-        # "Missing" thumbnail job only checks asset_file rows in the DB, so an
-        # empty volume needs Generate Thumbnails -> "All" once.
+        # An empty volume needs Generate Thumbnails -> "All" once; "Missing"
+        # only checks DB rows.
         thumbs:
           enabled: true
           existingClaim: immich-thumbs

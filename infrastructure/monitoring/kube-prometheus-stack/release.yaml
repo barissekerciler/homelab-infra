@@ -25,15 +25,12 @@ spec:
       disabled:
         # No Alertmanager: Grafana sends the alerts.
         PrometheusNotConnectedToAlertmanagers: true
-        # Two unequal nodes (30 GiB and 7 GiB) can never absorb the loss of
-        # one, so these would fire for good. The Homelab dashboard shows the
-        # reserved share per node instead.
+        # Unequal nodes can never absorb the loss of one, so these would fire
+        # for good.
         KubeCPUOvercommit: true
         KubeMemoryOvercommit: true
-        # Talos updates each control plane's Node with an admin certificate it
-        # issues for minutes, so this fires though nothing expires. Talos
-        # renews the control plane certificates, and the kubelet's have
-        # KubeletClientCertificateExpiration.
+        # Talos issues short-lived admin certificates, so this fires though
+        # nothing expires.
         KubeClientCertificateExpiration: true
     alertmanager:
       enabled: false
@@ -48,9 +45,7 @@ spec:
         datasources:
           alertmanager:
             enabled: false
-    # Talos serves the controller manager's, scheduler's and etcd's metrics on
-    # localhost only, and there is no kube-proxy: Cilium replaces it
-    # (infrastructure/cilium).
+    # Talos serves these metrics on localhost only, and there is no kube-proxy.
     kubeControllerManager:
       enabled: false
     kubeScheduler:
@@ -103,10 +98,8 @@ spec:
             cpu: 100m
             memory: 64Mi
     prometheus:
-      # The operator copies these onto the StatefulSet. Reloader restarts every
-      # workload whose ConfigMaps change (autoReloadAll), and every
-      # PrometheusRule change rewrites the rule files ConfigMap; Prometheus'
-      # config-reloader loads those without a restart, so Reloader skips it.
+      # Reloader skips Prometheus: its config-reloader loads rule changes
+      # without a restart.
       annotations:
         reloader.stakater.com/auto: "false"
       additionalPodMonitors:
@@ -172,9 +165,8 @@ spec:
           cpu: 100m
           memory: 192Mi
     prometheus-node-exporter:
-      # node-exporter runs on the host network: it listens on 127.0.0.1, and
-      # kube-rbac-proxy holds 9100 with TLS and admits only tokens allowed to get
-      # the service's subresource (node-exporter-rbac.yaml grants Prometheus that).
+      # node-exporter listens on 127.0.0.1; kube-rbac-proxy holds 9100 with TLS
+      # and admits only Prometheus.
       kubeRBACProxy:
         enabled: true
         resources:

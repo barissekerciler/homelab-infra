@@ -1,6 +1,5 @@
-# The NAS mirror's loop. A ConfigMap of its own, not a key of
-# frigate-uploader or frigate-nas-push: reloader restarts the Frigate pod
-# when one of those changes.
+# The NAS mirror's loop. A ConfigMap of its own, so a change does not restart
+# Frigate.
 apiVersion: v1
 kind: ConfigMap
 metadata:

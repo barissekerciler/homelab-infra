@@ -19,10 +19,8 @@ PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
                 for line in f.read_text(encoding="utf-8").splitlines()
                 if line.strip().startswith("path: ./")})
 BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-code"}
-# Photos, files, mail, recordings and every secret: the box reads no objects
-# there over the API and reaches none of their pods over the network. Their
-# Traefik routes and the PostgreSQL port stay within reach, behind their
-# logins, and Prometheus still names their pods and claims (README.md).
+# Namespaces with private data: the box reads no objects there and reaches none
+# of their pods.
 PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
 # Namespaces that exist without a manifest in this repository.
 BUILT_IN = {"default", "flux-system", "kube-system"}
@@ -177,9 +175,8 @@ def test_the_box_restarts_its_browser_and_does_nothing_else_in_its_namespace():
 
 def test_private_data_is_out_of_network_reach():
     internet, nodes, dns, clients, browser = one("NetworkPolicy", "claude-code")["spec"]["egress"]
-    # An allow list: the internet without any private range, the nodes on
-    # three ports, cluster DNS, the namespaces that carry the label and the
-    # browser pod's MCP port.
+    # An allow list: the internet, the nodes on three ports, cluster DNS,
+    # labelled namespaces and the browser's MCP port.
     assert internet == INTERNET
     # The API, AdGuard and Traefik's hostPort; not Talos apid (50000), etcd
     # (2379) or the kubelet (10250).
@@ -295,9 +292,8 @@ def test_claude_agents_pods_stay_off_the_host_and_the_nas():
     assert "has(v.persistentVolumeClaim)" in expression
 
 
-# Only Flux applying Git and the namespace controller write the guarded kinds
-# in claude-agents; every other identity is refused, including any the box
-# binds admin to.
+# Only Flux and the namespace controller write the guarded kinds in
+# claude-agents.
 WRITERS = ["system:serviceaccount:flux-system:kustomize-controller",
            "system:serviceaccount:kube-system:namespace-controller"]
 
@@ -327,9 +323,7 @@ def test_nobody_but_flux_touches_the_network_policy():
 
 
 def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
-    # Flux applies as cluster-admin, ESO reads every OpenBao path and
-    # cert-manager issues public certificates; admin in claude-agents would
-    # otherwise reach all three.
+    # Flux, ESO and cert-manager act with more rights than the box.
     policy = agents_one("ValidatingAdmissionPolicy", "claude-agents-controller-kinds")
     [rule] = policy["spec"]["matchConstraints"]["resourceRules"]
     assert {"source.toolkit.fluxcd.io", "kustomize.toolkit.fluxcd.io", "helm.toolkit.fluxcd.io",

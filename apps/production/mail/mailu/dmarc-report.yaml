@@ -1,7 +1,5 @@
-# Sends yesterday's DMARC aggregate reports from Rspamd's data in Redis
-# (README.md). It hands them to Postfix on port 25, which relays for the pod
-# network; Mailu's instance label lets it reach Redis and Postfix
-# (networkpolicy.yaml).
+# Sends yesterday's DMARC aggregate reports from Rspamd's data in Redis,
+# through Postfix on port 25.
 apiVersion: batch/v1
 kind: CronJob
 metadata:

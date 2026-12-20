@@ -13,9 +13,8 @@ spec:
     requests:
       storage: 10Gi
 ---
-# The official chart's volume: code, config, apps from the app store and
-# themes. On iSCSI, so the image's entrypoint can copy a new version's code
-# as root and quickly; the NFS export maps root to nobody.
+# The chart's volume (code, config, apps). On iSCSI: the NFS export maps root
+# to nobody.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

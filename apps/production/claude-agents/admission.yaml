@@ -1,6 +1,5 @@
-# Baseline Pod Security still allows NFS and iSCSI volumes, which the
-# kubelet mounts from the node, outside the pod's NetworkPolicy. Only
-# volumes that stay inside the namespace are allowed.
+# Only volumes that stay inside the namespace: the kubelet mounts NFS and iSCSI
+# outside the NetworkPolicy.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -34,13 +33,8 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: claude-agents
 ---
-# A pod here sets no PriorityClass or homelab-batch. With a class such as
-# homelab-critical it would evict the workloads that class protects. A pod
-# without a class still runs at priority 0, above homelab-batch (-100), so
-# when a node is full it can evict a homelab-batch pod in another namespace;
-# workloads at 0 or above it cannot evict. The rule holds for every user:
-# Deployments and Jobs the box creates get their pods from the controllers'
-# ServiceAccounts, not from the box's.
+# No PriorityClass, or homelab-batch: a pod here cannot evict protected
+# workloads.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -74,14 +68,8 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: claude-agents
 ---
-# The box is admin in claude-agents, so it could otherwise drop the egress
-# NetworkPolicy or publish a pod through an Ingress without the GitHub
-# sign-in, itself or through any identity it binds there (admin may bind
-# admin to any subject). The rule holds for everyone but the two identities
-# that legitimately write these kinds here: Flux's kustomize-controller,
-# which applies and prunes what Git holds (Kustomizations here run without a
-# serviceAccountName), and the namespace controller, which empties the
-# namespace if it is ever deleted and would otherwise leave it Terminating.
+# Only Flux and the namespace controller write these kinds here: the box is
+# admin and could drop its egress policy or publish a pod.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -118,13 +106,8 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: claude-agents
 ---
-# The admin role also covers kinds that controllers act on with far more
-# rights than the box: Flux applies Kustomizations and HelmReleases as
-# cluster-admin and pushes to main, ESO reads any OpenBao path, cert-manager
-# gets public certificates. Nobody writes them here but Flux applying Git
-# and the namespace controller (the same exceptions as above); a Flux
-# Kustomization created here by any other identity would otherwise apply as
-# cluster-admin, since Flux runs without --default-service-account.
+# Only Flux and the namespace controller write the kinds that Flux, ESO and
+# cert-manager act on with more rights than the box.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -173,9 +156,8 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: claude-agents
 ---
-# Cilium answers NodePorts and LoadBalancer ports on the nodes' LAN and
-# Tailscale addresses, which would put any pod here on the network without
-# the sign-in. Every Service here stays inside the cluster, whoever writes it.
+# Services stay ClusterIP: Cilium answers NodePorts and LoadBalancer ports on
+# the nodes' addresses.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:

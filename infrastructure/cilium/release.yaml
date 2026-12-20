@@ -18,9 +18,7 @@ spec:
         namespace: flux-system
   interval: 1h0m0s
   values:
-    # The values Talos requires (Talos docs, "Deploying Cilium CNI"): pod
-    # ranges from Kubernetes, the API through KubePrism, no module loading and
-    # no cgroup mount of its own.
+    # The values Talos requires (Talos docs, "Deploying Cilium CNI").
     ipam:
       mode: kubernetes
     kubeProxyReplacement: true
@@ -56,9 +54,7 @@ spec:
       hostRoot: /sys/fs/cgroup
     routingMode: tunnel
     tunnelProtocol: vxlan
-    # hostPorts and NodePorts answer on these devices' addresses. Traefik's
-    # hostPorts must answer on the LAN NIC (eno1 on homelab, enp0s31f6 on
-    # homelab2 and homelab3) and on the nodes' Tailscale addresses
+    # hostPorts answer on these devices: the LAN NIC and tailscale0
     # (infrastructure/traefik).
     devices:
       - en+
@@ -76,11 +72,8 @@ spec:
     healthChecking: false
     endpointHealthChecking:
       enabled: false
-    # Cilium leaves node addresses out of NetworkPolicy ipBlocks by default;
-    # in this mode an ipBlock naming a node address selects that node. Even
-    # so, 0.0.0.0/0 does not select the pod's own node, so the claude-code and
-    # claude-agents egress rules list every node, with the ports of the API
-    # servers, AdGuard (host network) and Traefik's hostPort.
+    # An ipBlock naming a node address selects that node. 0.0.0.0/0 still
+    # misses the pod's own node, so the box's egress rules list every node.
     policyCIDRMatchMode:
       - nodes
     # Only Kubernetes NetworkPolicies (L3/L4) here: no Envoy DaemonSet.
@@ -92,9 +85,8 @@ spec:
       ui:
         enabled: false
     rollOutCiliumPods: true
-    # kube-system has no VPA (infrastructure/goldilocks): the agent's requests
-    # come from 14 days of its usage. No memory limit on the agent: an OOM
-    # kill would stop new pods from starting on its node.
+    # No VPA in kube-system: requests from 14 days of usage. No memory limit:
+    # an OOM kill would stop new pods on the node.
     resources:
       requests:
         cpu: 80m

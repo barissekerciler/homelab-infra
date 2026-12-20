@@ -1,6 +1,5 @@
-# The tunnel's wg-quick configuration (README.md#tunnel), rendered with the
-# private key into the Secret mailu-secret (mailu-secret.yaml) and brought up
-# by the init container wireguard in Postfix's pod (release.yaml).
+# The tunnel's wg-quick configuration (README.md#tunnel), rendered into
+# mailu-secret with the private key.
 apiVersion: v1
 kind: ConfigMap
 metadata:

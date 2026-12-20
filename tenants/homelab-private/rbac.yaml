@@ -1,7 +1,5 @@
-# The tenant is trusted: it creates its own Namespaces and pinned
-# PersistentVolumes, and its databases live in the shared `postgresql`
-# namespace. Narrower rules would have to name those namespaces here, in the
-# public repository, so it is bound to cluster-admin instead.
+# The tenant is trusted. Narrower rules would have to name its namespaces in
+# this public repository.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

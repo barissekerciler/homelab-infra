@@ -1,7 +1,5 @@
-# Talos (kernel, OS and extensions in one image). tuppr keeps each node's
-# Image Factory schematic and swaps only the version. Patches only: the image
-# policy stays inside 1.14; the next minor is changed here by hand, one minor
-# at a time.
+# Talos patches only. The next minor is changed here and in the image policy by
+# hand, one minor at a time.
 apiVersion: tuppr.home-operations.com/v1alpha1
 kind: TalosUpgrade
 metadata:
@@ -14,9 +12,8 @@ spec:
       kind: Node
       expr: status.conditions.filter(c, c.type == "Ready").all(c, c.status == "True")
       description: every node Ready
-    # The primary's PDB lets a drain through only after a switchover, and that
-    # needs the other instance ready; without it Talos' drain times out and
-    # leaves the node cordoned.
+    # The primary's PDB lets a drain through only after a switchover; without
+    # this Talos' drain times out.
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster
       name: postgres

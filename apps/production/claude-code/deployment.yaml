@@ -72,11 +72,7 @@ spec:
               value: homelab-claude-agent
             - name: CLAUDE_PERMISSION_MODE
               value: auto
-            # claude.ai connectors (Gmail, Drive, Calendar and the rest) off by
-            # default; GitHub goes through the box's own gh account. This is a
-            # default, not a guard: the agent runs as the user that starts
-            # Claude and can change it, and the box holds the owner's full
-            # claude.ai sign-in, connectors included.
+            # claude.ai connectors off by default; a default, not a guard.
             - name: ENABLE_CLAUDEAI_MCP_SERVERS
               value: "false"
           resources:

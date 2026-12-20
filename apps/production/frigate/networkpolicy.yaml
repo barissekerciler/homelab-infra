@@ -1,7 +1,5 @@
-# Frigate trusts the proxy headers and defaults to admin, so only Traefik
-# may connect to 8971. Home Assistant on the Pi may play the go2rtc restream
-# on 8554, which asks for a password. Port 5000 and the go2rtc API (1984)
-# and WebRTC (8555) ports stay inside the pod.
+# Frigate trusts proxy headers and defaults to admin: only Traefik reaches
+# 8971, only the Pi the restream on 8554.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

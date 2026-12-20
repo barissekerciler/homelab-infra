@@ -1,6 +1,5 @@
-# The TrueNAS catalog app "seaweedfs" (train stable, app version 4.52): its
-# install form as `midclt call app.config seaweedfs` returns it, without the
-# admin login. TrueNAS Apps owns the workload; see README.md.
+# The TrueNAS catalog app "seaweedfs" (train stable, app version 4.52) as
+# `midclt call app.config seaweedfs` returns it, without the admin login.
 TZ: Europe/Berlin
 labels: []
 seaweedfs:
@@ -27,9 +26,8 @@ run_as:
   user: 1000
   group: 1000
 network:
-  # Only S3 is published, on the LAN address. The master, volume, filer and
-  # admin ports have no key check beyond the JWT keys and stay on the app's
-  # own network.
+  # Only S3 is published, on the LAN address; the other ports have no key
+  # check.
   s3_port:
     bind_mode: published
     port_number: 8333

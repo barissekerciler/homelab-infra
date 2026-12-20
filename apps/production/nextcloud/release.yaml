@@ -25,9 +25,8 @@ spec:
   values:
     nextcloud:
       host: drive.home.bariss.dev
-      # The chart mounts a data/ subdirectory of its volume here. The user
-      # data volume keeps its own layout and is mounted at the real data
-      # directory, /var/www/html/data, below.
+      # The chart mounts a data/ subdirectory here; the user data volume is
+      # mounted at /var/www/html/data below.
       datadir: /var/www/chart-data-unused
       extraEnv:
         - name: TZ

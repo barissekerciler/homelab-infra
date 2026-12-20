@@ -232,16 +232,13 @@ def test_falls_back_to_bundled_model_without_download(tmp_path):
 
 
 def test_no_service_variables_in_the_frigate_pod():
-    # Frigate substitutes FRIGATE_* variables into its config, and Kubernetes
-    # would inject FRIGATE_SERVICE_HOST, FRIGATE_PORT and the like for the
-    # frigate Service.
+    # Kubernetes would inject FRIGATE_SERVICE_HOST and the like, which Frigate
+    # substitutes into its config.
     assert pod_spec()["enableServiceLinks"] is False
 
 
 def test_only_traefik_and_home_assistant_reach_frigate():
-    # Frigate trusts the proxy headers and defaults to admin, so only Traefik
-    # may connect to 8971. The Pi may play the password-protected restream on
-    # 8554 and nothing else (not 5000, 1984 or 8555).
+    # Only Traefik reaches 8971; the Pi only the restream on 8554.
     policies = {row["metadata"]["name"]: row for row in rendered() if row["kind"] == "NetworkPolicy"}
     assert set(policies) == {"frigate", "frigate-nas-mirror"}
     policy = policies["frigate"]
@@ -445,9 +442,8 @@ def test_upload_loop_backs_off_after_failed_runs():
     success = [line.strip() for line in success]
     assert success == ["touch /state/heartbeat", "failures=0", "sleep 5"]
     assert script.count("touch /state/heartbeat") == 1
-    # A failed run waits min(5 * 2^n, 120) s for n failures in a row
-    # (10, 20, 40, 80, 120, 120 ...), so a refused login cannot get the home
-    # IP banned.
+    # A failed run waits min(5 * 2^n, 120) s, so a refused login cannot get the
+    # home IP banned.
     failure = "\n".join(line.strip() for line in failure)
     assert "failures=$((failures + 1))" in failure
     assert "delay=$((5 * (1 << failures)))" in failure
@@ -455,9 +451,8 @@ def test_upload_loop_backs_off_after_failed_runs():
     assert 'sleep "$delay"' in failure
 
 
-# Stands in for rclone, sleep and touch. Each "rclone copy" is logged; copy
-# number n exits with $RESULT_n (default 0). The copy after $STOP_AFTER ends
-# the loop.
+# Stands in for rclone, sleep and touch: copy n exits with $RESULT_n, and the
+# copy after $STOP_AFTER ends the loop.
 FAKE_TOOLS = """
 calls=0
 rclone() {
@@ -502,9 +497,7 @@ def test_upload_loop_retries_a_failed_reconcile(tmp_path):
 
 
 def test_upload_loop_reconciles_after_a_failed_fast_run(tmp_path):
-    # A run that fails for longer than 15 min would leave the files from the
-    # start of the outage to the hourly reconcile; the next run catches up
-    # on the last 72 h instead.
+    # After a long outage the next run catches up on the last 72 h.
     assert upload_runs(tmp_path, [0, 1, 1, 0]) == ["72h", "15m", "72h", "72h", "15m"]
 
 

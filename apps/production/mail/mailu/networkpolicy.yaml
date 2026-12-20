@@ -1,6 +1,5 @@
-# Postfix relays for and trusts XCLIENT from the whole pod network (Mailu's
-# SUBNET), front takes the client address from any PROXY header on port 25,
-# and Redis has no password: Mailu's pods admit only each other.
+# Mailu's pods admit only each other: Postfix trusts the pod network and Redis
+# has no password.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -1,9 +1,5 @@
-# The box's browser, in a pod of its own: a page that breaks Chromium lands
-# here, as uid 1000 without capabilities, without the box's Claude, GitHub or
-# cluster tokens, and behind an egress policy of its own. It runs in this
-# namespace and not in the box's sandbox, because its image needs a pull
-# secret and the box reads Secrets there. Here the box reads the pod and may
-# delete it (rbac.yaml), nothing more.
+# The box's browser in a pod of its own: uid 1000, none of the box's tokens,
+# its own egress policy.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

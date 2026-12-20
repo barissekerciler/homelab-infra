@@ -1,8 +1,5 @@
-# The GitHub sign-in in front of the Jenkins UI (docs/gitops.md#sign-in).
-# Nothing that CI needs goes through this route: GitHub's webhooks come
-# through the Cloudflare tunnel straight to the Service
-# (infrastructure/cloudflared), and build agents connect to the Service and
-# to jenkins-agent:50000 (the chart's jenkinsUrl and jenkinsTunnel).
+# The GitHub sign-in in front of the Jenkins UI. Webhooks and build agents do
+# not use this route.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:

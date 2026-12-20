@@ -1,6 +1,5 @@
-# The init container copies it to /config at every start, so Git wins over
-# changes saved in the Frigate UI.
-# Keys: https://docs.frigate.video/configuration/advanced/reference
+# Copied to /config at every start, so Git wins over the UI. Keys:
+# https://docs.frigate.video/configuration/advanced/reference
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -160,9 +159,8 @@ data:
       path: /openvino-model/ssdlite_mobilenet_v2.xml
       labelmap_path: /openvino-model/coco_91cl_bkgr.txt
 
-  # Frigate 0.18's YOLOv9 export (docs: Object detectors > OpenVINO > YOLOv9)
-  # without Docker: official weights and code at a fixed commit, CPU torch.
-  # Never fails the pod; copy-config falls back to SSDLite without the file.
+  # Frigate's documented YOLOv9 export without Docker. Never fails the pod:
+  # copy-config falls back to SSDLite.
   export-model.sh: |
     m=/config/model_cache/yolov9-c-320.onnx
     [ -s "$m" ] && exit 0

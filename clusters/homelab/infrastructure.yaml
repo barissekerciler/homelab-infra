@@ -14,10 +14,8 @@ spec:
     name: flux-system
   path: ./infrastructure
   prune: true
-  # The Traefik, kube-prometheus-stack, tuppr and CloudNativePG HelmReleases in
-  # ./infrastructure install these CRDs; the Kustomizations that depend on this one apply objects
-  # of these kinds. Ready only once the CRDs exist, so an empty cluster
-  # converges without a manual CRD apply (docs/gitops.md).
+  # CRDs that charts in ./infrastructure install: Ready only once they exist
+  # (docs/gitops.md).
   healthChecks:
     - apiVersion: apiextensions.k8s.io/v1
       kind: CustomResourceDefinition

@@ -64,9 +64,8 @@ def test_talos_required_values():
 
 
 def test_hostports_answer_on_the_lan_and_tailscale():
-    # Traefik takes 80/443/465/993 as hostPorts, and every node address must
-    # answer: the LAN NIC (eno1, enp0s31f6) and tailscale0. Without kube-proxy,
-    # Cilium serves hostPorts only on its devices.
+    # Without kube-proxy, Cilium serves hostPorts only on its devices: the LAN
+    # NIC and tailscale0.
     traefik = [row for row in rendered("infrastructure")
                if row["kind"] == "HelmRelease" and row["metadata"]["name"] == "traefik"][0]
     assert traefik["spec"]["values"]["ports"]["websecure"]["hostPort"] == 443
@@ -81,11 +80,8 @@ def test_hostports_answer_on_the_lan_and_tailscale():
 
 
 def test_ipblocks_also_match_node_addresses():
-    # Cilium matches node addresses in an ipBlock only in this mode, and even
-    # then 0.0.0.0/0 (with except) does not select the pod's own node (seen on
-    # 1.20.4). claude-code and claude-agents list every node explicitly, so
-    # the API servers, AdGuard and Traefik's hostPort stay reachable from any
-    # node, on those ports only.
+    # 0.0.0.0/0 does not select the pod's own node, so the policies list every
+    # node explicitly.
     assert "nodes" in values()["policyCIDRMatchMode"]
     nodes = {need(key) + "/32" for key in ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")}
     for path in ("apps/production/claude-code/networkpolicy.yaml",

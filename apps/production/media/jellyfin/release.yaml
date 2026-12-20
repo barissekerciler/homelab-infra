@@ -23,9 +23,8 @@ spec:
     # Restarts Jellyfin when system.xml changes in Git.
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
-    # The server settings (system.xml beside this file) come from Git: every
-    # start copies them over the config volume's copy, so a setting changed in
-    # the dashboard returns to Git's value at the next restart.
+    # system.xml comes from Git: every start copies it over the config volume's
+    # copy.
     extraInitContainers:
       - name: copy-system-xml
         image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 # {"$imagepolicy": "flux-system:busybox"}
@@ -100,9 +99,8 @@ spec:
         mountPath: /config/transcodes
       - name: transcodes
         mountPath: /cache/transcodes
-    # homelab and homelab2 have an i5-6500 iGPU (no 10-bit HEVC or AV1
-    # decoding), homelab3 an i5-7500T (10-bit HEVC, no AV1). Jellyfin's
-    # hardware decoding settings follow the i5-6500, so they hold on any node.
+    # Hardware decoding follows the weakest iGPU (i5-6500: no 10-bit HEVC, no
+    # AV1), so it holds on any node.
     resources:
       requests:
         cpu: 5m

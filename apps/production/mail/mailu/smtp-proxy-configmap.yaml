@@ -1,6 +1,5 @@
-# HAProxy in Postfix's pod (release.yaml, postfix.extraContainers): takes the
-# SMTP connections the tunnel redirects to 185.182.51.25:2500 and passes them
-# to front:25 with a PROXY header carrying the sender's address.
+# HAProxy in Postfix's pod: passes the tunnel's SMTP connections to front:25
+# with a PROXY header.
 apiVersion: v1
 kind: ConfigMap
 metadata:

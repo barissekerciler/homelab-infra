@@ -1,8 +1,5 @@
-# It copies and never mirrors: a file leaves the copy only by age (KEEP_DAYS),
-# so a new or emptied bucket never drops older backups here, or at Hetzner.
-# The share also holds openbao/ (apps/production/openbao/snapshot-copy.yaml)
-# and mail/ (apps/production/mail/mailu/db-dumps.yaml); this job touches only
-# postgresql/.
+# Copies and never mirrors: a file leaves only by age (KEEP_DAYS). Touches only
+# postgresql/ on the share.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -52,9 +49,7 @@ metadata:
     app: postgresql
     task: backup-copy
 spec:
-  # Before the 00:45 upload. The base backup runs at 02:00 UTC
-  # (backups.yaml), so each night carries the last base backup and the WAL
-  # since then.
+  # Before the 00:45 upload; the base backup runs at 02:00 UTC (backups.yaml).
   schedule: "30 0 * * *"
   timeZone: Europe/Berlin
   concurrencyPolicy: Forbid

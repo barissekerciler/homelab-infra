@@ -1,7 +1,6 @@
-# Grafana's one notification policy tree. Critical alerts ring and repeat
-# every 4 hours while they last; everything else arrives silently, once a day.
-# One message per rule (and per forwarded Prometheus alert) lists all its
-# instances. A tenant must not ship a policies file: it would replace this one.
+# The one notification policy tree: critical alerts ring and repeat every 4
+# hours, the rest arrive silently once a day. A tenant must not ship a policies
+# file.
 apiVersion: 1
 policies:
   - orgId: 1
