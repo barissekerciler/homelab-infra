@@ -22,7 +22,7 @@ spec:
         runAsGroup: 1000
       containers:
         - name: watchparty
-          image: ghcr.io/barissekerciler/watchparty:master-1797144118-e591c639 # {"$imagepolicy": "flux-system:watchparty"}
+          image: ghcr.io/barissekerciler/watchparty:master-1797714449-24f23f1a # {"$imagepolicy": "flux-system:watchparty"}
           env:
             # Upstream's default is watchparty.me's own public TURN server.
             # Empty leaves only the STUN servers (Cloudflare and Google).
