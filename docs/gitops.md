@@ -227,7 +227,9 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
 
 Inside the cluster, an app without a login of its own admits only its
 clients: gluetun's proxy only Traefik and the namespaces that browse through
-it. node-exporter runs on
+it. WatchParty, built from upstream master, and Jenkins' build pods have
+egress policies that leave them the internet and cluster DNS (the build pods
+also their controller). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
 namespaces have egress policies that are allow lists: the internet, the
@@ -487,7 +489,10 @@ every Kustomization and HelmRelease with
 or values break with these values fails. On a pull request the log also shows
 the rendered diff. The result goes back to GitHub as a commit status. Pull
 requests from forks are never built: the repository is public, and a fork's
-Jenkinsfile would run in the cluster. The pod has no ServiceAccount token.
+Jenkinsfile would run in the cluster. The pod has no ServiceAccount token,
+and the build pods' NetworkPolicy (`jenkins-agents`) lets them reach the
+internet, cluster DNS and the Jenkins controller, nothing else on the LAN or
+in the cluster: they run PyPI packages, charts and upstream code.
 
 On `main` the Jenkinsfile ends with the image of the Claude Code box's browser
 pod (`apps/production/claude-code/browser/Dockerfile`: Microsoft's

@@ -5,8 +5,10 @@ Watching videos together in sync:
 `https://watch.home.bariss.dev`, open to everyone on the LAN and the tailnet
 without a sign-in, so guests on the tailnet join directly; like every
 `*.home` host it never reaches the internet. The NetworkPolicy admits only
-Traefik. A room plays a video URL, YouTube, a magnet link or an HLS stream on
-every viewer's side, or carries one viewer's screen or file to the others.
+Traefik and lets the pod reach the internet and cluster DNS, nothing on the
+LAN or in the cluster. A room plays a video URL, YouTube, a magnet link or
+an HLS stream on every viewer's side, or carries one viewer's screen or file
+to the others.
 
 ## Image
 

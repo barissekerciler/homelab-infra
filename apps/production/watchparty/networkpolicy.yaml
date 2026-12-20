@@ -1,5 +1,7 @@
 # WatchParty has no sign-in of its own: only Traefik, on the LAN and the
-# tailnet, reaches it.
+# tailnet, reaches it. Its image is upstream master with whatever `npm
+# install` resolves that night, so the pod reaches the internet and cluster
+# DNS and nothing else: no LAN host, node, pod or Service.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -10,6 +12,7 @@ spec:
       app: watchparty
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - namespaceSelector:
@@ -18,3 +21,27 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+  egress:
+    # The internet. Every private range is excepted.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8 # LAN, IoT network, pods and Services
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10 # tailnet
+              - 169.254.0.0/16 # link-local
+    # Cluster DNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: TCP
+          port: 53
+        - protocol: UDP
+          port: 53

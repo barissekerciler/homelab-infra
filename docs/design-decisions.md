@@ -89,7 +89,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   ([Image automation](gitops.md#image-automation)).
 - **CI runs on the cluster's Jenkins.** The checks for this repository
   (`Jenkinsfile`) run in a pod in the `jenkins` namespace, with no
-  ServiceAccount token; on `main` a second pod builds the image of the Claude
+  ServiceAccount token and no way to the LAN or the cluster's other pods; on `main` a second pod builds the image of the Claude
   Code box's browser. The repository is public, so Jenkins builds only its
   own branches and the pull requests opened from them, never pull requests
   from forks, whose Jenkinsfile would run in the cluster

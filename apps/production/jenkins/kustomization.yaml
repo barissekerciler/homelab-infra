@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - release.yaml
   - middleware.yaml
+  - networkpolicy.yaml
   - jenkins-admin-secret.yaml
   - jenkins-jcasc-secret.yaml
   - ghcr-push-secret.yaml
