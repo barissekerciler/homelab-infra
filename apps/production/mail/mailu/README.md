@@ -32,7 +32,9 @@ OpenBao.
 Rspamd records the DMARC results of incoming mail in Redis, and the CronJob
 `mailu-dmarc-report` (`dmarc-report.yaml`) sends yesterday's aggregate
 reports at 02:30 to the addresses the senders' DMARC records name, through
-Postfix and the tunnel, signed like any other outgoing mail. Both read
+Postfix and the tunnel, signed like any other outgoing mail. Each report
+also goes as a Bcc copy to the sender address, an alias to a mailbox, which
+also receives the reports' bounces. Both read
 `dmarc.conf` from the Secret `mailu-dmarc` (`mailu-dmarc-secret.yaml`):
 Rspamd through `rspamd.overrides` (`valuesFrom` in `release.yaml`), the job
 as a mounted file. The job carries Mailu's instance label, so Mailu's pods
