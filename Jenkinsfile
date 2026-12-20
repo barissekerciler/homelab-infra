@@ -149,9 +149,7 @@ spec:
           memory: 256Mi
         limits:
           memory: 512Mi
-    # Rootless BuildKit, unprivileged. It builds into the workspace and holds
-    # no registry credentials: rootless BuildKit in a pod runs the
-    # Dockerfile's steps without a process sandbox.
+    # Rootless BuildKit, unprivileged, without registry credentials.
     - name: buildkit
       image: moby/buildkit:v0.34.1-rootless@sha256:f68752a5a94acfcdad2d07867b7075601a421638e17fc5f28efc1c814d0c4f89
       command: [sh, -c, "while true; do sleep 30; done"]
@@ -215,8 +213,7 @@ spec:
             }
             steps {
                 // The tag is main-<commit time>-<commit>, and the ImagePolicy
-                // `claude-browser` takes the newest. BuildKit writes the image
-                // to the workspace, and the push container sends it.
+                // `claude-browser` takes the newest.
                 sh '''
                     set -eu
                     echo "main-$(git log -1 --format=%ct)-$(git rev-parse HEAD | cut -c1-8)" > "${WORKSPACE}/image.tag"

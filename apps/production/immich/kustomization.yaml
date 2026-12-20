@@ -8,3 +8,6 @@ resources:
   - db-secret.yaml
   - release.yaml
   - ingress.yaml
+
+components:
+  - ../../../infrastructure/cilium/app-ingress

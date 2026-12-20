@@ -225,8 +225,15 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
   only Umami's two tracker paths, for the blog's Pages Function
   ([Umami](../apps/production/umami/README.md)).
 
-Inside the cluster, an app without a login of its own admits only its
-clients: gluetun's proxy only Traefik and the namespaces that browse through
+Inside the cluster, the namespaces that list the component
+`infrastructure/cilium/app-ingress` (Immich, Nextcloud, Vikunja, Redlib,
+OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
+only from their own pods and Traefik, plus the clients a policy beside them
+names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
+Prometheus, Alertmanager and Grafana admit their namespace, Traefik and the
+Claude Code box. `postgresql` and `media` have no such policy: the tenant's
+namespaces are their clients too. An app without a login of its own admits
+only its clients: gluetun's proxy only Traefik and the namespaces that browse through
 it. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on

@@ -8,3 +8,4 @@ resources:
 components:
   # The Claude Code box reads this namespace.
   - ../../apps/production/claude-code/read-access
+  - ../cilium/app-ingress

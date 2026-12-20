@@ -1,8 +1,5 @@
-# The build pods. They run code from outside this repository (PyPI packages,
-# Helm charts, upstream WatchParty and its npm packages), so they reach the
-# internet, cluster DNS and the Jenkins controller and nothing else: no LAN
-# host, node, pod or Service. The label is the one the chart's Kubernetes
-# cloud puts on every pod it starts.
+# Build pods run code from outside this repository: out only to the
+# internet, cluster DNS and the controller.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -12,22 +9,17 @@ spec:
     matchLabels:
       jenkins/jenkins-jenkins-agent: "true"
   policyTypes:
-    - Ingress
     - Egress
-  # Nothing connects to a build pod: its agent dials the controller.
-  ingress: []
   egress:
-    # The internet. Every private range is excepted.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
             except:
-              - 10.0.0.0/8 # LAN, IoT network, pods and Services
+              - 10.0.0.0/8
               - 172.16.0.0/12
               - 192.168.0.0/16
-              - 100.64.0.0/10 # tailnet
-              - 169.254.0.0/16 # link-local
-    # Cluster DNS.
+              - 100.64.0.0/10
+              - 169.254.0.0/16
     - to:
         - namespaceSelector:
             matchLabels:
@@ -40,8 +32,6 @@ spec:
           port: 53
         - protocol: UDP
           port: 53
-    # The controller: its HTTP port and the agent port (jenkinsUrl and
-    # jenkinsTunnel).
     - to:
         - podSelector:
             matchLabels:
@@ -51,3 +41,23 @@ spec:
           port: 8080
         - protocol: TCP
           port: 50000
+---
+# GitHub's webhooks, from the tunnel.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jenkins-webhook
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: jenkins-controller
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflare
+      ports:
+        - protocol: TCP
+          port: 8080

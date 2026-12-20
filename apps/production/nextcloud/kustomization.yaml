@@ -10,3 +10,6 @@ resources:
   - configmap.yaml
   - redis.yaml
   - release.yaml
+
+components:
+  - ../../../infrastructure/cilium/app-ingress

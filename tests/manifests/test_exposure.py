@@ -75,3 +75,17 @@ def test_vikunja_has_no_open_sign_up():
     values = one("apps/production", "HelmRelease", "vikunja")["spec"]["values"]
     config = yaml.safe_load(values["vikunja"]["configMaps"]["config"]["data"]["config.yml"])
     assert config["service"]["enableregistration"] is False
+
+
+def test_app_namespaces_admit_only_their_own_pods_and_traefik():
+    namespaces = {"apps/production": {"immich", "nextcloud", "vikunja", "redlib", "openbao", "jenkins"},
+                  "infrastructure": {"goldilocks", "cloudflare", "oauth2-proxy-home-bariss-dev"}}
+    for path, expected in namespaces.items():
+        policies = [row for row in rendered(path)
+                    if row["kind"] == "NetworkPolicy" and row["metadata"]["name"] == "app-ingress"]
+        assert {row["metadata"]["namespace"] for row in policies} == expected
+        for policy in policies:
+            assert policy["spec"]["podSelector"] == {}
+            assert ingress_from(policy) == [
+                {"podSelector": {}},
+                {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]

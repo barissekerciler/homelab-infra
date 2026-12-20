@@ -7,6 +7,7 @@ resources:
   - grafana
   - dashboards
   - alerting
+  - networkpolicy.yaml
 
 components:
   # The Claude Code box reads this namespace.
