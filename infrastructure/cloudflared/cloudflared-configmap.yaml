@@ -10,8 +10,11 @@ data:
     metrics: 0.0.0.0:2000
     no-autoupdate: true
     ingress:
+    # `path` is a regular expression that matches anywhere in the path, so
+    # it is anchored: without ^ and $ every Jenkins URL with /github-webhook/
+    # in it would be public, past the GitHub sign-in.
     - hostname: jenkins-hook.bariss.dev
-      path: /github-webhook/.*
+      path: ^/github-webhook/$
       service: http://jenkins.jenkins.svc.cluster.local:8080
     - hostname: jenkins-hook.bariss.dev
       service: http_status:404
