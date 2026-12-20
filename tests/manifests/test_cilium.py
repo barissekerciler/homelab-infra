@@ -85,7 +85,9 @@ def test_ipblocks_also_match_node_addresses():
     assert "nodes" in values()["policyCIDRMatchMode"]
     nodes = {need(key) + "/32" for key in ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")}
     for path in ("apps/production/claude-code/networkpolicy.yaml",
-                 "apps/production/claude-agents/networkpolicy.yaml"):
+                 "apps/production/claude-agents/networkpolicy.yaml",
+                 "apps/production/codex/networkpolicy.yaml",
+                 "apps/production/codex-agents/networkpolicy.yaml"):
         policy = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))
         rules = [{peer["ipBlock"]["cidr"] for peer in rule["to"] if "ipBlock" in peer}
                  for rule in policy["spec"]["egress"]]

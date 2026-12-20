@@ -1,0 +1,41 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: codex-browser-auth
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: codex-browser-strip-cookie
+spec:
+  headers:
+    customRequestHeaders:
+      Cookie: ""
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: codex-browser
+  labels:
+    app: codex-browser
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    # In this order: the sign-in check reads the cookie, then it is removed.
+    traefik.ingress.kubernetes.io/router.middlewares: codex-codex-browser-auth@kubernetescrd,codex-codex-browser-strip-cookie@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: codex-browser.home.bariss.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: codex-browser
+                port:
+                  number: 6080

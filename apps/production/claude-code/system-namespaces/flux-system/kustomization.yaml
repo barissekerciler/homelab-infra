@@ -4,3 +4,4 @@ namespace: flux-system
 
 components:
   - ../../read-access
+  - ../../../codex/read-access

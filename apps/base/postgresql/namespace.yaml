@@ -4,7 +4,8 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
   labels:
-    # The Claude Code box and its sandbox may connect to pods here
-    # (apps/production/claude-code/networkpolicy.yaml).
+    # The Claude Code and Codex boxes and their sandboxes may connect to
+    # pods here (their networkpolicy.yaml).
     home.bariss.dev/claude-box-client: "true"
+    home.bariss.dev/codex-box-client: "true"
   name: postgresql

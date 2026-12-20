@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Proves that Cilium enforces NetworkPolicies (talos/README.md): a throwaway
-# pod in claude-agents on each node tries allowed and blocked targets.
+# pod in a sandbox on each node tries allowed and blocked targets.
 # Blocked means the connect timed out. Exits 1 on any failure.
 #
-#   ./scripts/check-network-policies.sh
+#   ./scripts/check-network-policies.sh [codex-agents]
 set -euo pipefail
 
-NS=claude-agents
+NS=${1:-claude-agents}
 RUN="netpol-check-$$"
 IMAGE=curlimages/curl:8.17.0
 # A LAN host no rule names: the Pi, from PI_IP in the environment or .env;
@@ -90,6 +90,7 @@ check blocked "SeaweedFS S3 on TrueNAS"             http://10.0.0.203:8333
 check blocked "TrueNAS 10.0.0.203"                  https://10.0.0.203
 check blocked "camera DNAT on the Cudy :8554"       http://10.0.0.224:8554
 check blocked "claude-browser MCP (box only)"       http://claude-browser.claude-code.svc:8931
+check blocked "codex-browser MCP (box only)"        http://codex-browser.codex.svc:8931
 exit $fail
 EOF
   kubectl -n "$NS" delete pod "$pod" --wait=false >/dev/null

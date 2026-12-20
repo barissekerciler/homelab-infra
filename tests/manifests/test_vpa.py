@@ -22,9 +22,9 @@ PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
                 if line.strip().startswith("path: ./")})
 MODE = "goldilocks.fairwinds.com/vpa-update-mode"
 POLICY = "goldilocks.fairwinds.com/vpa-resource-policy"
-# Namespaces where VPA only recommends: VPA itself, and claude-agents, whose
+# Namespaces where VPA only recommends: VPA itself, and the sandboxes, whose
 # LimitRange keeps memory request = limit on purpose.
-RECOMMEND_ONLY = {"vpa", "claude-agents"}
+RECOMMEND_ONLY = {"vpa", "claude-agents", "codex-agents"}
 
 
 @lru_cache

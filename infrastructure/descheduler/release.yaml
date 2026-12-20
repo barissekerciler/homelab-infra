@@ -65,6 +65,8 @@ spec:
                     - adguard
                     - claude-agents
                     - claude-code
+                    - codex
+                    - codex-agents
                     - postgresql
                     - openbao
           plugins:

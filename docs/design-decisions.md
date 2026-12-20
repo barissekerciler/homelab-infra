@@ -33,7 +33,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   the control planes' memory; with homelab down the two smaller ones cannot hold
   all of them, and PriorityClasses decide what waits
   (`infrastructure/priority-classes`): data, sign-in, public access, the
-  camera and the Claude Code box (100000) evict others, the development
+  camera and the Claude Code and Codex boxes (100000) evict others, the development
   workloads (`homelab-batch`, -100) wait and go first. The VPA recommender
   follows the median rule; its admission controller is off until its targets
   match the requests in Git.
@@ -139,6 +139,16 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   proposes its changes as pull requests; only accounts made for the agent
   are signed in on the box and in its browser
   ([claude-code](../apps/production/claude-code/README.md)).
+- **A Codex box beside it.** OpenAI's Codex CLI runs the same way, as a copy
+  of the Claude Code box with its own namespace, home, browser and sandbox
+  (`codex-agents`), so a session of one agent reads and reaches nothing the
+  other holds. The costs: every guard exists twice (a test keeps the copies
+  equal); Remote Control on a Linux host is an experimental command of the
+  CLI, where OpenAI documents only its desktop app as a host; and Codex's
+  own sandbox needs user namespaces, which the pod does not get, so a
+  session runs every command without asking and the pod's rights and
+  NetworkPolicy are its only limits
+  ([codex](../apps/production/codex/README.md)).
 - **A private tenant.** My own apps and prototypes that I don't want public live
   in a private repository that runs as a Flux tenant
   ([tenants.md](tenants.md)). Keeping the platform here and the apps there is

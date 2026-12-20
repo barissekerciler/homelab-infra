@@ -7,6 +7,7 @@ resources:
   - oauth2-proxy-secret.yaml
 
 components:
-  # The Claude Code box reads this namespace.
+  # The Claude Code and Codex boxes read this namespace.
   - ../../../apps/production/claude-code/read-access
+  - ../../../apps/production/codex/read-access
   - ../../cilium/app-ingress

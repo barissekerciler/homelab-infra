@@ -4,3 +4,4 @@ namespace: kube-system
 
 components:
   - ../../read-access
+  - ../../../codex/read-access

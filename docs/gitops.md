@@ -231,7 +231,7 @@ OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
 only from their own pods and Traefik, plus the clients a policy beside them
 names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
 Prometheus, Alertmanager and Grafana admit their namespace, Traefik and the
-Claude Code box. `postgresql` admits its own pods, the CloudNativePG
+Claude Code and Codex boxes. `postgresql` admits its own pods, the CloudNativePG
 operator, Prometheus on the metrics port and, on 5432, the namespaces with a
 database: the platform's by name, a tenant's by the label
 `home.bariss.dev/postgres-client: "true"`
@@ -245,12 +245,14 @@ egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
-namespaces have egress policies that are allow lists: the internet, the
-Kubernetes API, DNS, Traefik and the namespaces labelled
-`home.bariss.dev/claude-box-client: "true"`, nothing else on the LAN or in the
-cluster. Through Traefik the box still reaches every home host's route,
+and Codex namespaces have egress policies that are allow lists: the internet,
+the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
+(`home.bariss.dev/claude-box-client: "true"`, `codex-box-client` for Codex),
+nothing else on the LAN or in the cluster, the other box's namespaces
+included. Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins
-([claude-code](../apps/production/claude-code/README.md)).
+([claude-code](../apps/production/claude-code/README.md),
+[codex](../apps/production/codex/README.md)).
 
 The tailnet policy makes tagged machines (the nodes, the Pi, TrueNAS)
 destinations only, so none of them opens a connection to another machine
@@ -300,9 +302,9 @@ Secret values live in OpenBao (`apps/production/openbao`), KV v2 mount `secret`,
 key `<namespace>/<secret name>`. Git holds an ExternalSecret per Secret that names
 its keys; the External Secrets Operator (`infrastructure/external-secrets`) reads
 them through the ClusterSecretStore `openbao` and refreshes every 10 minutes.
-The store serves every namespace except `claude-agents`, where the Claude
-Code box is admin, so the box cannot read OpenBao through an ExternalSecret
-of its own.
+The store serves every namespace except `claude-agents` and `codex-agents`,
+where the Claude Code and Codex boxes are admin, so a box cannot read OpenBao
+through an ExternalSecret of its own.
 
 ```mermaid
 flowchart LR
@@ -372,8 +374,8 @@ last writes.
   away for a minute on every PrometheusRule change. node-exporter listens on the nodes' addresses, so a
   kube-rbac-proxy in front of it serves the metrics over HTTPS only to
   Prometheus' ServiceAccount token (`node-exporter-rbac.yaml`). Prometheus
-  itself has no login, and the Claude Code box reaches it (`monitoring`
-  carries the box's client label): it reads every series, Home Assistant's
+  itself has no login, and the Claude Code and Codex boxes reach it (`monitoring`
+  carries their client labels): each reads every series, Home Assistant's
   and the pods of the namespaces it cannot read through the API included,
   and could stop or reload Prometheus through the lifecycle endpoint
   (`--web.enable-lifecycle`, which the config reloader needs). That is an
@@ -405,7 +407,7 @@ last writes.
   are:
   - `Prometheus alert` forwards Prometheus' own alerts (kube-prometheus-stack's
     rules) from its `ALERTS` series: every critical one, and the warnings
-    except those in `claude-agents` and the `-dev` namespaces and the node
+    except those in `claude-agents`, `codex-agents` and the `-dev` namespaces and the node
     saturation warnings, which fire under normal load. A pod stuck for 15
     minutes (`ContainerCreating`, an image pull, an init container or
     unschedulable: `KubePodNotReady`) or crash-looping
@@ -439,8 +441,9 @@ last writes.
 Every image Flux deploys that a chart does not pick itself follows an
 ImagePolicy: container images in hand-written manifests, containers added
 in HelmRelease values (Jellyfin's busybox init container) and the image of
-the Claude Code box's job pods, a ConfigMap value the box's `job.sh` reads
-(`apps/production/claude-agents/job-configmap.yaml`). The image line
+the Claude Code and Codex boxes' job pods, a ConfigMap value a box's `job.sh`
+reads (`job-configmap.yaml` in `apps/production/claude-agents` and
+`codex-agents`). The image line
 carries an `$imagepolicy` marker, and Flux commits the newest matching tag to
 `main` (`tests/manifests/test_image_automation.py`). An app on its official
 chart takes its version only from the chart version: HelmRelease values set
@@ -517,6 +520,7 @@ container, the only one that mounts the `ghcr-push` token, pushes it as
 skopeo, so the Dockerfile's steps never run beside the token. Image
 automation deploys the newest. The package is
 private; the pod pulls it in `claude-code`, where the box reads no Secrets.
+The Codex box's browser pod runs the same image in `codex`.
 A new Playwright MCP release is a change of the Dockerfile's `FROM` line.
 
 The tenant `homelab-private` has its own job beside it, defined the same way:

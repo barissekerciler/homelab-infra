@@ -150,7 +150,7 @@ spec:
             node-db.node.session.timeo.replacement_timeout: "1800"
         mountOptions:
           - noatime
-      # The only class claude-agents may use: deleting the claim deletes the
+      # The only class the sandboxes may use: deleting the claim deletes the
       # zvol. Nothing in Git uses it.
       - name: freenas-iscsi-csi-delete
         defaultClass: false

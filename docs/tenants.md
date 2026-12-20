@@ -69,6 +69,10 @@ Tenants build on platform services the same way the public apps do:
   `home.bariss.dev/claude-box-client: "true"`. Both are set in the tenant's
   repository; this repository binds the box only in the tenant's own
   namespace, `homelab-private`.
+- The Codex box (`apps/production/codex`): the same with its own names, the
+  ServiceAccount `codex` in `codex`, the ClusterRoles `view` and
+  `codex-read-namespaced`, and the label
+  `home.bariss.dev/codex-box-client: "true"`.
 - Image automation: ImageRepositories, ImagePolicies and an
   ImageUpdateAutomation in the tenant's namespace that push to the tenant's
   repository; `$imagepolicy` markers name `<tenant namespace>:<policy>`.
@@ -87,7 +91,7 @@ objects live in the shared `postgresql` namespace; rules narrow enough to mean
 something would have to list those namespaces here, in public. The split is
 about what the public repository shows, not about isolating a hostile tenant.
 Whoever can push to the tenant repository can therefore change anything in the
-cluster. The Claude Code box's GitHub account cannot; it opens pull requests
+cluster. The GitHub account of the Claude Code and Codex boxes cannot; it opens pull requests
 ([claude-code](../apps/production/claude-code/README.md#what-the-guards-depend-on)).
 
 The Flux controllers run without the multi-tenancy lockdown flags

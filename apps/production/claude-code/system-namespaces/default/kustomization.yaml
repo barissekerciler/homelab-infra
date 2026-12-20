@@ -4,3 +4,4 @@ namespace: default
 
 components:
   - ../../read-access
+  - ../../../codex/read-access

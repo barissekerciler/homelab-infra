@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: codex-agents
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+  - admission.yaml
+  - limits.yaml
+  - job-configmap.yaml
+
+components:
+  # The Codex box reads this namespace.
+  - ../codex/read-access

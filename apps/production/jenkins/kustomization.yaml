@@ -20,6 +20,7 @@ configMapGenerator:
         jenkins-jenkins-config: "true"
 
 components:
-  # The Claude Code box reads this namespace.
+  # The Claude Code and Codex boxes read this namespace.
   - ../claude-code/read-access
+  - ../codex/read-access
   - ../../../infrastructure/cilium/app-ingress

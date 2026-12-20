@@ -16,6 +16,8 @@ resources:
   - claude-code
   - claude-code/system-namespaces
   - claude-agents
+  - codex
+  - codex-agents
   - openbao
 
 components:

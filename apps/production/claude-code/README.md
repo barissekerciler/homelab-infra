@@ -56,7 +56,8 @@ belong to its browser ([claude-browser](#claude-browser)).
   Operator, VPA). They come from the component `read-access/`, which every
   kustomization that creates a namespace lists; `system-namespaces/` does the
   same for `default`, `flux-system` and `kube-system`. frigate, immich, mail,
-  nextcloud and openbao do not list it, so the box reads no objects there
+  nextcloud and openbao do not list it, and neither do the
+  [Codex box](../codex/README.md)'s codex and codex-agents, so the box reads no objects there
   through the API: no pods, logs or ConfigMaps. It still learns about them:
   Prometheus gives their pod names, images, restarts, claims and usage, and
   the PersistentVolumes' `claimRef`s and the nodes' image lists name them.

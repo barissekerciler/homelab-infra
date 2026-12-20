@@ -24,3 +24,5 @@ Runbooks sit next to what they describe:
 | [Frigate](../apps/production/frigate/README.md) | The camera, offsite recordings, restore after losing the house |
 | [Claude Code box](../apps/production/claude-code/README.md) | The 24/7 Claude Code box: image, rights, sign-in, and its browser pod |
 | [claude-agents](../apps/production/claude-agents/README.md) | The box's sandbox namespace and its guards |
+| [Codex box](../apps/production/codex/README.md) | The 24/7 Codex box: settings, rights, sign-in and pairing, and its browser pod |
+| [codex-agents](../apps/production/codex-agents/README.md) | The Codex box's sandbox namespace |

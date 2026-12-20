@@ -22,6 +22,8 @@ BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-cod
 # Namespaces with private data: the box reads no objects there and reaches none
 # of their pods.
 PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
+# The Codex box's namespaces.
+CODEX = {"codex", "codex-agents"}
 # Namespaces that exist without a manifest in this repository.
 BUILT_IN = {"default", "flux-system", "kube-system"}
 CLIENT = "home.bariss.dev/claude-box-client"
@@ -101,9 +103,9 @@ def test_nothing_listens_on_the_box():
     assert "ingress" not in policy["spec"]
 
 
-def box_bindings(kind):
+def box_bindings(kind, box=BOX):
     """The bindings of `kind` that name the box's ServiceAccount, or every ServiceAccount of its namespace."""
-    subjects = (BOX, {"kind": "Group", "name": "system:serviceaccounts:claude-code"})
+    subjects = (box, {"kind": "Group", "name": "system:serviceaccounts:" + box["namespace"]})
     return [row for row in everything() if row["kind"] == kind
             and any({key: value for key, value in subject.items() if key != "apiGroup"} in subjects
                     for subject in row.get("subjects") or [])]
@@ -153,7 +155,7 @@ def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
         bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
     # `view` holds no Secrets; the box is admin only in its sandbox.
     read = {"view", "claude-code-read-namespaced"}
-    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE}
+    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - CODEX}
     expected["claude-agents"] = read | {"admin"}
     expected["claude-code"] = read | {"claude-code-delete-pods"}
     assert bound == expected
@@ -338,14 +340,14 @@ def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
     assert '"ClusterIP"' in expression and "externalIPs" in expression
     # No exception: Git holds no other kind of Service either.
     assert "matchConditions" not in services["spec"]
-    # The store itself refuses the sandbox. It serves claude-code, where the
+    # The store itself refuses the sandboxes. It serves claude-code, where the
     # box writes no ExternalSecrets and reads no Secrets.
     store = yaml.safe_load((ROOT / "infrastructure/external-secrets/store/cluster-secret-store.yaml")
                            .read_text(encoding="utf-8"))
     [condition] = store["spec"]["conditions"]
     [expression] = condition["namespaceSelector"]["matchExpressions"]
     assert expression["operator"] == "NotIn"
-    assert expression["values"] == ["claude-agents"]
+    assert expression["values"] == ["claude-agents", "codex-agents"]
 
 
 def test_claude_agents_pods_cannot_evict_other_workloads():

@@ -88,7 +88,8 @@ of them.
 - `gluetun` (`apps/production/gluetun`): VPN proxy for the clients its
   NetworkPolicy admits
 - `democratic-csi`: TrueNAS iSCSI and NFS storage; `freenas-iscsi-csi-delete`,
-  the one class whose disks go with their claims, serves only `claude-agents`
+  the one class whose disks go with their claims, serves only the boxes'
+  sandboxes (`claude-agents`, `codex-agents`)
 - `external-secrets` + `openbao` (`apps/production/openbao`): every Secret except
   the bootstrap ones
 - `postgresql`: CloudNativePG with two clusters, `postgres` (backed up) and
@@ -106,9 +107,14 @@ of them.
   reads the namespaces that bind it, is admin only in `claude-agents` and
   leaves through an allow-list egress policy; its GitHub account has no
   write access to this repository or the tenant's and opens pull requests
+- `codex` (`apps/production/codex`) and its sandbox `codex-agents`: OpenAI's
+  Codex CLI around the clock through its Remote Control, experimental on
+  Linux. The Claude Code box under other names: the same rights, guards and
+  egress rules, with its own home, browser and sandbox; neither box reads or
+  reaches the other's namespaces
 - `priority-classes` (`infrastructure/priority-classes`): `homelab-critical`
-  (data, sign-in, public access; `postgres`, `frigate-camera` and
-  `claude-code` share its value) evicts others when there is no room,
+  (data, sign-in, public access; `postgres`, `frigate-camera`, `claude-code`
+  and `codex` share its value) evicts others when there is no room,
   `homelab-batch` (development) waits and goes first
 - `descheduler` (`infrastructure/descheduler`): an hourly CronJob that moves
   pods back to a node that returns nearly empty after a drain or reboot; it
@@ -214,14 +220,16 @@ commit plaintext secret values.
   HelmRelease of that chart; hand-written manifests only when there is none.
 - **Kustomize structure**: one namespace per app; a file that holds only
   ExternalSecrets or Secrets is named `<name>-secret.yaml`.
-- **Claude Code box**: a kustomization that creates a Namespace lists the
-  component `apps/production/claude-code/read-access` (two RoleBindings that
-  let the box read that namespace, no Secrets). `frigate`, `immich`, `mail`,
-  `nextcloud` and `openbao` never list it, and nothing binds the box
-  cluster-wide to a namespaced kind. The box and its sandbox connect only to
-  namespaces labelled `home.bariss.dev/claude-box-client: "true"`; add the
-  label only where the box has to open a connection
-  (`tests/manifests/test_claude_code.py`).
+- **Claude Code and Codex boxes**: a kustomization that creates a Namespace
+  lists the components `apps/production/claude-code/read-access` and
+  `apps/production/codex/read-access` (two RoleBindings each that let a box
+  read that namespace, no Secrets). `frigate`, `immich`, `mail`, `nextcloud`
+  and `openbao` never list them, a box's own two namespaces list only its
+  own, and nothing binds a box cluster-wide to a namespaced kind. A box and
+  its sandbox connect only to namespaces labelled
+  `home.bariss.dev/claude-box-client: "true"` (Codex: `codex-box-client`);
+  add a label only where that box has to open a connection
+  (`tests/manifests/test_claude_code.py`, `test_codex.py`).
 
 ## Prerequisites
 
