@@ -209,7 +209,7 @@ spec:
       # needs.
       extraContainers:
         - name: backup
-          image: ghcr.io/mailu/dovecot:2024.06.80@sha256:e6450daf228d20b2da480e466dc9b5fbb7e78ad224bf2b43a90abcad061b6f4e # {"$imagepolicy": "flux-system:mailu-dovecot"}
+          image: ghcr.io/mailu/dovecot:2024.06.82@sha256:a9e2ea9be01f3d7546af074dc29d58a06cde9044408eb682abba2d2055dea49d # {"$imagepolicy": "flux-system:mailu-dovecot"}
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
