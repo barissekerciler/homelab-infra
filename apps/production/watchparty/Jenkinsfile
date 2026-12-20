@@ -26,15 +26,15 @@ spec:
           memory: 256Mi
         limits:
           memory: 512Mi
-    # Rootless BuildKit, unprivileged.
+    # Rootless BuildKit, unprivileged. It builds into the workspace and holds
+    # no registry credentials: rootless BuildKit in a pod runs the
+    # Dockerfile's steps without a process sandbox.
     - name: buildkit
-      image: moby/buildkit:v0.34.1-rootless
+      image: moby/buildkit:v0.34.1-rootless@sha256:f68752a5a94acfcdad2d07867b7075601a421638e17fc5f28efc1c814d0c4f89
       command: [sh, -c, "while true; do sleep 30; done"]
       env:
         - name: BUILDKITD_FLAGS
           value: --oci-worker-no-process-sandbox
-        - name: DOCKER_CONFIG
-          value: /home/user/.docker
       resources:
         requests:
           cpu: 15m
@@ -52,13 +52,33 @@ spec:
       volumeMounts:
         - name: buildkitd
           mountPath: /home/user/.local/share/buildkit
-        - name: docker-config
-          mountPath: /home/user/.docker
+    # Pushes the finished image. Only this container mounts ghcr-push.
+    - name: push
+      image: quay.io/skopeo/stable:v1.25.1@sha256:467edb06cc8e897bd29d5ea3e8b2bba214b7e78d55c117845b9056c5210b51fd
+      command: [sleep, infinity]
+      env:
+        - name: HOME
+          value: /tmp
+        - name: REGISTRY_AUTH_FILE
+          value: /auth/config.json
+      resources:
+        requests:
+          cpu: 5m
+          memory: 64Mi
+        limits:
+          memory: 1Gi
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      volumeMounts:
+        - name: registry-auth
+          mountPath: /auth
+          readOnly: true
   volumes:
     - name: buildkitd
       emptyDir: {}
     # ghcr-push (apps/production/jenkins/ghcr-push-secret.yaml).
-    - name: docker-config
+    - name: registry-auth
       secret:
         secretName: ghcr-push
         items:
@@ -102,10 +122,18 @@ spec:
                         --local context="${WORKSPACE}/upstream" \
                         --local dockerfile="${WORKSPACE}/homelab-infra/apps/production/watchparty" \
                         --opt filename=Dockerfile \
-                        --output "type=image,name=${IMAGE}:${IMAGE_TAG},push=true" \
+                        --output "type=oci,dest=${WORKSPACE}/image.tar" \
                         --progress=plain
-                    echo "pushed ${IMAGE}:${IMAGE_TAG}"
                 '''
+                // BuildKit ran upstream's code; this container, which did
+                // not, holds the registry token and pushes the result.
+                container('push') {
+                    sh '''
+                        set -eu
+                        skopeo copy "oci-archive:${WORKSPACE}/image.tar" "docker://${IMAGE}:${IMAGE_TAG}"
+                        echo "pushed ${IMAGE}:${IMAGE_TAG}"
+                    '''
+                }
             }
         }
     }

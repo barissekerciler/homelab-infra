@@ -30,7 +30,7 @@ spec:
         limits:
           memory: 512Mi
     - name: tools
-      image: ghcr.io/astral-sh/uv:0.13.7-python3.13-trixie
+      image: ghcr.io/astral-sh/uv:0.13.7-python3.13-trixie@sha256:6299696d13e91e9d58e910fca4e503e89f217229a2c4c840a11b367dc24816f4
       command: [sleep, infinity]
       env:
         - name: HOME
@@ -149,15 +149,15 @@ spec:
           memory: 256Mi
         limits:
           memory: 512Mi
-    # Rootless BuildKit, unprivileged.
+    # Rootless BuildKit, unprivileged. It builds into the workspace and holds
+    # no registry credentials: rootless BuildKit in a pod runs the
+    # Dockerfile's steps without a process sandbox.
     - name: buildkit
-      image: moby/buildkit:v0.34.1-rootless
+      image: moby/buildkit:v0.34.1-rootless@sha256:f68752a5a94acfcdad2d07867b7075601a421638e17fc5f28efc1c814d0c4f89
       command: [sh, -c, "while true; do sleep 30; done"]
       env:
         - name: BUILDKITD_FLAGS
           value: --oci-worker-no-process-sandbox
-        - name: DOCKER_CONFIG
-          value: /home/user/.docker
       resources:
         requests:
           cpu: 15m
@@ -175,13 +175,33 @@ spec:
       volumeMounts:
         - name: buildkitd
           mountPath: /home/user/.local/share/buildkit
-        - name: docker-config
-          mountPath: /home/user/.docker
+    # Pushes the finished image. Only this container mounts ghcr-push.
+    - name: push
+      image: quay.io/skopeo/stable:v1.25.1@sha256:467edb06cc8e897bd29d5ea3e8b2bba214b7e78d55c117845b9056c5210b51fd
+      command: [sleep, infinity]
+      env:
+        - name: HOME
+          value: /tmp
+        - name: REGISTRY_AUTH_FILE
+          value: /auth/config.json
+      resources:
+        requests:
+          cpu: 5m
+          memory: 64Mi
+        limits:
+          memory: 1Gi
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      volumeMounts:
+        - name: registry-auth
+          mountPath: /auth
+          readOnly: true
   volumes:
     - name: buildkitd
       emptyDir: {}
     # ghcr-push (apps/production/jenkins/ghcr-push-secret.yaml).
-    - name: docker-config
+    - name: registry-auth
       secret:
         secretName: ghcr-push
         items:
@@ -195,19 +215,27 @@ spec:
             }
             steps {
                 // The tag is main-<commit time>-<commit>, and the ImagePolicy
-                // `claude-browser` takes the newest.
+                // `claude-browser` takes the newest. BuildKit writes the image
+                // to the workspace, and the push container sends it.
                 sh '''
                     set -eu
-                    tag="main-$(git log -1 --format=%ct)-$(git rev-parse HEAD | cut -c1-8)"
+                    echo "main-$(git log -1 --format=%ct)-$(git rev-parse HEAD | cut -c1-8)" > "${WORKSPACE}/image.tag"
                     buildctl-daemonless.sh build \
                         --frontend=dockerfile.v0 \
                         --local context=apps/production/claude-code/browser \
                         --local dockerfile=apps/production/claude-code/browser \
                         --opt filename=Dockerfile \
-                        --output "type=image,name=${IMAGE}:${tag},push=true" \
+                        --output "type=oci,dest=${WORKSPACE}/image.tar" \
                         --progress=plain
-                    echo "pushed ${IMAGE}:${tag}"
                 '''
+                container('push') {
+                    sh '''
+                        set -eu
+                        tag=$(cat "${WORKSPACE}/image.tag")
+                        skopeo copy "oci-archive:${WORKSPACE}/image.tar" "docker://${IMAGE}:${tag}"
+                        echo "pushed ${IMAGE}:${tag}"
+                    '''
+                }
             }
         }
     }

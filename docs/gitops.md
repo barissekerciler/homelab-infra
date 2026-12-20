@@ -497,10 +497,12 @@ in the cluster: they run PyPI packages, charts and upstream code.
 On `main` the Jenkinsfile ends with the image of the Claude Code box's browser
 pod (`apps/production/claude-code/browser/Dockerfile`: Microsoft's
 Playwright MCP image plus x11vnc, noVNC and websockify). The stage runs when
-that directory changed since the last successful build, in a pod of its own
-with rootless BuildKit, and pushes
-`ghcr.io/barissekerciler/claude-browser:main-<commit time>-<commit>` with the
-`ghcr-push` token; image automation deploys the newest. The package is
+that directory changed since the last successful build, in a pod of its own:
+rootless BuildKit builds the image into the workspace, and a second
+container, the only one that mounts the `ghcr-push` token, pushes it as
+`ghcr.io/barissekerciler/claude-browser:main-<commit time>-<commit>` with
+skopeo, so the Dockerfile's steps never run beside the token. Image
+automation deploys the newest. The package is
 private; the pod pulls it in `claude-code`, where the box reads no Secrets.
 A new Playwright MCP release is a change of the Dockerfile's `FROM` line.
 
@@ -530,7 +532,9 @@ master moved, builds the image with rootless BuildKit (`apps/production/watchpar
 the Jenkinsfile, and a Dockerfile that installs the way upstream's CI does,
 since upstream's own fails on its lock file) and pushes
 `ghcr.io/barissekerciler/watchparty:master-<commit time>-<commit>`, a private
-package, with the `ghcr-push` token; image automation deploys the newest.
+package, the same way: upstream's code runs in the BuildKit container, the
+`ghcr-push` token is in the push container. Image automation deploys the
+newest.
 
 ## Backups and disaster recovery
 
