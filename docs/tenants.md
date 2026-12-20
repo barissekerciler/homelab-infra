@@ -50,7 +50,10 @@ Tenants build on platform services the same way the public apps do:
 - PostgreSQL: `DatabaseRole`, `Database`, `PushSecret` and `ExternalSecret`
   objects in the `postgresql` namespace, against the main cluster `postgres` or
   the pantry `postgres-pantry`, with the shared password store
-  (`apps/production/postgresql/README.md`).
+  (`apps/production/postgresql/README.md`). The namespace's NetworkPolicy
+  admits every namespace labelled `home.bariss.dev/postgres-client: "true"`,
+  so a tenant namespace with a database sets that label in the tenant's
+  repository.
 - Secrets: ExternalSecrets against the ClusterSecretStore `openbao`.
 - Storage: democratic-csi iSCSI and NFS volumes, pinned as described in
   `AGENTS.md`.

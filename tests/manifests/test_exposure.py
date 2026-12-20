@@ -89,3 +89,18 @@ def test_app_namespaces_admit_only_their_own_pods_and_traefik():
             assert ingress_from(policy) == [
                 {"podSelector": {}},
                 {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]
+
+
+def test_jellyfin_and_seerr_admit_only_media_and_traefik():
+    # Per app, not for the namespace: policies add up, and a tenant keeps
+    # stricter ones for its own apps in media.
+    selectors = {"jellyfin": {"app.kubernetes.io/name": "jellyfin"}, "seerr": {"app": "seerr"}}
+    policies = {row["metadata"]["name"]: row for row in rendered("apps/production")
+                if row["kind"] == "NetworkPolicy" and row["metadata"]["namespace"] == "media"}
+    assert set(policies) == set(selectors)
+    for name, labels in selectors.items():
+        assert policies[name]["spec"]["podSelector"] == {"matchLabels": labels}
+        assert policies[name]["spec"]["ingress"] == [{"from": [
+            {"podSelector": {}},
+            {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]}]
+    assert one("apps/production", "Deployment", "seerr")["spec"]["template"]["metadata"]["labels"] == selectors["seerr"]

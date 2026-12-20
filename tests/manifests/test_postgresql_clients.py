@@ -1,4 +1,4 @@
-"""Apps reach PostgreSQL at the CloudNativePG primary, each with its own role."""
+"""Apps reach PostgreSQL at the CloudNativePG primary, each with its own role, and nothing else does."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -43,6 +43,31 @@ def test_every_role_password_reaches_an_app_namespace():
     for secret in roles:
         assert "postgresql" in readers[secret], secret
         assert readers[secret] - {"postgresql"}, f"no app reads {secret}"
+
+
+def test_only_the_clients_reach_postgresql():
+    [policy] = [row for row in rendered("apps/base/postgresql") if row["kind"] == "NetworkPolicy"]
+    assert policy["metadata"]["namespace"] == "postgresql" and policy["spec"]["podSelector"] == {}
+    own, clients, metrics = policy["spec"]["ingress"]
+
+    def namespace(name):
+        return {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": name}}}
+
+    assert own == {"from": [{"podSelector": {}}, namespace("cnpg-system")]}
+    assert metrics == {"from": [namespace("monitoring")], "ports": [{"protocol": "TCP", "port": 9187}]}
+    assert clients["ports"] == [{"protocol": "TCP", "port": 5432}]
+    named, labelled = clients["from"]
+    # Tenant namespaces by a label they set themselves, so this repository names none of them.
+    assert labelled == {"namespaceSelector": {"matchLabels": {"home.bariss.dev/postgres-client": "true"}}}
+    [names] = named["namespaceSelector"]["matchExpressions"]
+    assert (names["key"], names["operator"]) == ("kubernetes.io/metadata.name", "In")
+    # Every namespace that reads a role's password, the Claude Code box and
+    # its sandbox, and media, where a tenant runs an app with a database.
+    rows = rendered("apps/production") + rendered("apps/dev")
+    roles = {row["spec"]["passwordSecret"]["name"] for row in rows if row["kind"] == "DatabaseRole"}
+    readers = {row["metadata"]["namespace"] for row in rows
+               if row["kind"] == "ExternalSecret" and row["metadata"]["name"] in roles}
+    assert set(names["values"]) == readers - {"postgresql"} | {"claude-agents", "claude-code", "media"}
 
 
 def test_database_urls_point_at_the_primary():

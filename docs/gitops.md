@@ -231,8 +231,14 @@ OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
 only from their own pods and Traefik, plus the clients a policy beside them
 names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
 Prometheus, Alertmanager and Grafana admit their namespace, Traefik and the
-Claude Code box. `postgresql` and `media` have no such policy: the tenant's
-namespaces are their clients too. An app without a login of its own admits
+Claude Code box. `postgresql` admits its own pods, the CloudNativePG
+operator, Prometheus on the metrics port and, on 5432, the namespaces with a
+database: the platform's by name, a tenant's by the label
+`home.bariss.dev/postgres-client: "true"`
+(`apps/base/postgresql/networkpolicy.yaml`). In `media`, Jellyfin and Seerr
+admit the namespace's pods and Traefik with a policy each: policies add up,
+and a namespace-wide one would open the tenant's apps there beyond the
+stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
 it. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods

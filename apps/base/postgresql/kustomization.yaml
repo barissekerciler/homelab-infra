@@ -7,6 +7,7 @@ resources:
   - superuser.yaml
   - postgres-superuser-secret.yaml
   - monitoring.yaml
+  - networkpolicy.yaml
 
 components:
   - ../../../infrastructure/goldilocks/namespace-defaults

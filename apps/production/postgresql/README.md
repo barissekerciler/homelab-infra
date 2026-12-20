@@ -17,7 +17,7 @@ Layout:
 
 | Directory | Flux Kustomization | What |
 | --- | --- | --- |
-| `apps/base/postgresql` | `postgresql` (before `prod` and `dev`) | what both clusters share and exists once: Namespace, password store (`passwords.yaml`), superuser, PodMonitor |
+| `apps/base/postgresql` | `postgresql` (before `prod` and `dev`) | what both clusters share and exists once: Namespace, NetworkPolicy, password store (`passwords.yaml`), superuser, PodMonitor |
 | `apps/base/postgresql/cluster` | none of its own | the Cluster both overlays build on (image, superuser, initdb, settings, resources) |
 | `apps/production/postgresql` | `prod` | the main cluster: its `cluster.yaml` patch (name, instances, size), backups, and its roles and databases in `databases/` |
 | `apps/dev/postgresql` | `dev` | the pantry: its `cluster.yaml` patch |
@@ -71,6 +71,10 @@ Adding a database:
    `postgresql/<role>-db` (copy `apps/production/vikunja/vikunja-db-secret.yaml`) and
    point the app at `postgres-rw.postgresql.svc.cluster.local` (pantry:
    `postgres-pantry-rw`).
+3. Name the app's namespace in `apps/base/postgresql/networkpolicy.yaml`,
+   which admits only the namespaces listed there to port 5432 (a tenant's
+   namespace carries the label `home.bariss.dev/postgres-client: "true"`
+   instead).
 
 Rotating a password: delete the key in OpenBao
 (`bao kv metadata delete secret/postgresql/<role>-db`). Within the hour the
