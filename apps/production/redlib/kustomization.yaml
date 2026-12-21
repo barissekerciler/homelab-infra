@@ -4,6 +4,7 @@ namespace: redlib
 resources:
   - namespace.yaml
   - deployment.yaml
+  - redlib-config-secret.yaml
   - service.yaml
   - ingress.yaml
 
