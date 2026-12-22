@@ -159,7 +159,8 @@ filters:
 whitelist_filters: []
 user_rules:
   # Tailscale addresses come from OpenBao (the ExternalSecret
-  # adguardhome-config): tailscale_pi, tailscale_homelab, tailscale_homelab2.
+  # adguardhome-config): tailscale_pi, tailscale_homelab, tailscale_homelab2,
+  # tailscale_kindle.
 
   # The rewrites below answer A only, and no home.bariss.dev name has a public
   # AAAA record, so AAAA went upstream and came back NXDOMAIN. musl (Home
@@ -218,17 +219,18 @@ user_rules:
   # firmware updates. amazonaws.com and cloudfront.net are blocked too, for
   # the Kindle only: Amazon's own services use them, and KOReader and
   # Tailscale work without them (only pkgs.tailscale.com, the Tailscale
-  # downloads, is on CloudFront).
-  - "||amazon.com^$client=10.0.0.222,important"
-  - "||amazon.de^$client=10.0.0.222,important"
-  - "||amazon.dev^$client=10.0.0.222,important"
-  - "||a2z.com^$client=10.0.0.222,important"
-  - "||media-amazon.com^$client=10.0.0.222,important"
-  - "||images-amazon.com^$client=10.0.0.222,important"
-  - "||ssl-images-amazon.com^$client=10.0.0.222,important"
-  - "||amazon-adsystem.com^$client=10.0.0.222,important"
-  - "||amazonaws.com^$client=10.0.0.222,important"
-  - "||cloudfront.net^$client=10.0.0.222,important"
+  # downloads, is on CloudFront). The Kindle asks from its LAN address or,
+  # through Tailscale, from its Tailscale address.
+  - "||amazon.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||amazon.de^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||amazon.dev^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||a2z.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||media-amazon.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||images-amazon.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||ssl-images-amazon.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||amazon-adsystem.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||amazonaws.com^$client=10.0.0.222|{{ .tailscale_kindle }},important"
+  - "||cloudfront.net^$client=10.0.0.222|{{ .tailscale_kindle }},important"
 
 dhcp:
   enabled: false
