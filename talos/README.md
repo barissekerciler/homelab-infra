@@ -244,7 +244,7 @@ comes with Talos.
 A new schematic (an extension added or removed) is an upgrade by hand to the
 new ID, node by node, as below. Then set the same image as the node's
 install image, or tuppr refuses the next upgrade because the two differ:
-`talosctl -n <node> patch mc --patch '{"machine":{"install":{"image":"factory.talos.dev/metal-installer/<ID>:<version>"}}}'`
+`talosctl -n <node> patch mc --mode no-reboot --patch '{"apiVersion":"v1alpha1","kind":"UnattendedInstallConfig","installer":{"image":"factory.talos.dev/metal-installer/<ID>:<version>"}}'`
 (no reboot).
 
 A failed upgrade leaves its node cordoned, on the old version; homelab2 and
