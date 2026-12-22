@@ -213,6 +213,23 @@ user_rules:
   - "||amazonvideo.com^$client=10.0.0.209,important"
   - "||media-amazon.com^$client=10.0.0.209,important"
 
+  - "!- Kindle config"
+  # Cuts the jailbroken Kindle off from Amazon: store, sync, telemetry and
+  # firmware updates. amazonaws.com and cloudfront.net are blocked too, for
+  # the Kindle only: Amazon's own services use them, and KOReader and
+  # Tailscale work without them (only pkgs.tailscale.com, the Tailscale
+  # downloads, is on CloudFront).
+  - "||amazon.com^$client=10.0.0.222,important"
+  - "||amazon.de^$client=10.0.0.222,important"
+  - "||amazon.dev^$client=10.0.0.222,important"
+  - "||a2z.com^$client=10.0.0.222,important"
+  - "||media-amazon.com^$client=10.0.0.222,important"
+  - "||images-amazon.com^$client=10.0.0.222,important"
+  - "||ssl-images-amazon.com^$client=10.0.0.222,important"
+  - "||amazon-adsystem.com^$client=10.0.0.222,important"
+  - "||amazonaws.com^$client=10.0.0.222,important"
+  - "||cloudfront.net^$client=10.0.0.222,important"
+
 dhcp:
   enabled: false
   interface_name: ""
