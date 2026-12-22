@@ -34,7 +34,7 @@ def test_image_is_pinned_and_in_immich_supported_ranges():
     assert match, cluster()["imageName"]
     # A major PostgreSQL upgrade is its own step.
     assert match["pg"] == "17"
-    assert (0, 3) <= version(match["vchord"]) < (2, 0)
+    assert (0, 4) <= version(match["vchord"]) < (2, 0)
 
 
 def test_vchord_is_preloaded_and_created_by_the_superuser():

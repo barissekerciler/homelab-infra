@@ -214,8 +214,7 @@ commit plaintext secret values.
   of the policy's range.
 - **Chart versions only**: an app on its official chart is upgraded only by
   its chart version. HelmRelease values never set its image tag and no
-  ImagePolicy follows it. The one exception is Immich, pinned by hand to the
-  version its database is at until its chart ships it.
+  ImagePolicy follows it.
 - **Chart CRDs**: `infrastructure` must not contain objects whose CRD a chart in
   it installs; put them under `infrastructure/configs/`. A new kind used after
   `infrastructure` needs its CRD in `infrastructure`'s health checks

@@ -21,8 +21,6 @@ CHART_VERSION = "{{ .Chart.AppVersion }}"
 TAG = re.compile(r"^\s+tag:\s+\S")
 LABEL = {"image-automation": "flux-system-apps"}
 TUPPR = {"talos", "kubelet"}
-# Pinned by hand to the version its database is at, until its chart ships it.
-PINNED = {"apps/production/immich/release.yaml"}
 
 
 def tracked(*patterns):
@@ -71,7 +69,7 @@ def test_every_image_line_has_a_marker():
 def test_helm_releases_set_no_image_tag():
     tagged = []
     for path in manifest_files():
-        if path.name != "release.yaml" or path.relative_to(ROOT).as_posix() in PINNED:
+        if path.name != "release.yaml":
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if TAG.match(line):
