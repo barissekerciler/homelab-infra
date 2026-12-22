@@ -205,6 +205,10 @@ spec:
         limits:
           cpu: 500m
           memory: 512Mi
+      # Tika is off, but Mailu reads the chart's "false" here as true.
+      extraEnvVars:
+        - name: FULL_TEXT_SEARCH_ATTACHMENTS
+          value: ""
       # The nightly Maildir backup reads as root, with only the capabilities it
       # needs.
       extraContainers:

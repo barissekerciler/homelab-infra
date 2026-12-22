@@ -4,7 +4,8 @@
 front (nginx for SMTP, a Dovecot proxy for IMAP, submission and ManageSieve,
 the admin UI on HTTP), admin, Postfix, Dovecot, Rspamd and Redis. Roundcube
 (`../roundcube`) is the webmail; the chart's own webmail, ClamAV, Tika,
-oletools, WebDAV and Fetchmail are off.
+oletools, WebDAV and Fetchmail are off. Dovecot's full-text search indexes
+the text of each mail but not its attachments, which would need Tika.
 
 ## Tunnel
 
