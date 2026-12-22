@@ -28,6 +28,15 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
+  name: agent-sandbox-controller
+  namespace: flux-system
+spec:
+  image: registry.k8s.io/agent-sandbox/agent-sandbox-controller
+  interval: 12h
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
   name: busybox
   namespace: flux-system
 spec:

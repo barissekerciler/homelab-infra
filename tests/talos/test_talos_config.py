@@ -33,7 +33,7 @@ def deleted(name):
 def test_schematic_has_the_required_extensions():
     extensions = load("schematic.yaml")["customization"]["systemExtensions"]["officialExtensions"]
     assert set(extensions) == {"siderolabs/i915", "siderolabs/intel-ucode", "siderolabs/iscsi-tools",
-                               "siderolabs/util-linux-tools", "siderolabs/tailscale"}
+                               "siderolabs/util-linux-tools", "siderolabs/tailscale", "siderolabs/gvisor"}
 
 
 def test_node_patches_are_not_in_this_repository():

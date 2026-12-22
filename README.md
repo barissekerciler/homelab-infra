@@ -28,6 +28,7 @@ Cloudflare tunnel, and the rest is reachable on the LAN and over Tailscale only.
 | Storage | democratic-csi (TrueNAS iSCSI/NFS) with pinned volumes, SeaweedFS (S3 for backups, a TrueNAS app) |
 | Secrets | OpenBao + External Secrets Operator; SOPS/age only for the storage driver bootstrap |
 | Databases | CloudNativePG: a backed-up main cluster and an expendable "pantry" cluster |
+| Agents | [Agent Sandbox](https://agent-sandbox.sigs.k8s.io/) controller for one-pod sandboxes, gVisor for the untrusted ones |
 | Observability | kube-prometheus-stack, Grafana (dashboards and alerts to Telegram in Git), VPA + Goldilocks |
 | Auth | oauth2-proxy with GitHub sign-in in front of admin UIs |
 | Apps | Immich, Nextcloud, Jellyfin, Seerr, Frigate, Mailu + Roundcube, Vikunja, Redlib, Umami (web analytics), WatchParty, Jenkins, a Claude Code box and a Codex box |

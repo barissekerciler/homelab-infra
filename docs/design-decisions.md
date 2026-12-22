@@ -149,6 +149,16 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   session runs every command without asking and the pod's rights and
   NetworkPolicy are its only limits
   ([codex](../apps/production/codex/README.md)).
+- **Agent Sandbox comes from upstream's Git tag.** Flux applies the `k8s/`
+  directory of the kubernetes-sigs repository at a release tag, and image
+  automation moves the tag and the image together. The Helm chart would fit
+  the other components better, but upstream releases without raising the
+  chart's version, and Flux would then keep the old CRDs under a new image.
+  The costs: a repository outside my control is applied with cluster-admin
+  rights, and its patch releases arrive without a review. gVisor is a
+  RuntimeClass a sandbox has to ask for; without it a sandbox shares the
+  node's kernel
+  ([agent-sandbox](../infrastructure/agent-sandbox/README.md)).
 - **A private tenant.** My own apps and prototypes that I don't want public live
   in a private repository that runs as a Flux tenant
   ([tenants.md](tenants.md)). Keeping the platform here and the apps there is

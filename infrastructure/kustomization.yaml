@@ -20,6 +20,7 @@ resources:
   - cert-manager/acme-account
   - tuppr
   - cloudnative-pg
+  - agent-sandbox
 
 components:
   - goldilocks/namespace-defaults

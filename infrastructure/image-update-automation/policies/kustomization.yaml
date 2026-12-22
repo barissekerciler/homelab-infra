@@ -7,6 +7,7 @@ resources:
   - watchparty.yaml
   - claude-browser.yaml
   - adguardhome.yaml
+  - agent-sandbox-controller.yaml
   - busybox.yaml
   - cloudflared.yaml
   - devcontainers-python.yaml

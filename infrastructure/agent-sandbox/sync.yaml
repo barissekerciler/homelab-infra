@@ -1,0 +1,74 @@
+# Upstream's own manifests, core and extensions, at a release tag. One
+# ImagePolicy writes the Git tag and the image below in the same commit, so the
+# CRDs and RBAC always match the controller. Not the Helm chart: upstream
+# releases without raising the chart's version, and Flux would then keep the
+# old CRDs under a new image.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: agent-sandbox
+spec:
+  interval: 1h
+  url: https://github.com/kubernetes-sigs/agent-sandbox
+  ref:
+    tag: v1.0.15 # {"$imagepolicy": "flux-system:agent-sandbox-controller:tag"}
+  ignore: |
+    /*
+    !/k8s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agent-sandbox
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: agent-sandbox
+  path: ./k8s
+  prune: true
+  wait: true
+  images:
+    # Upstream's placeholder, which its release tooling replaces.
+    - name: ko://sigs.k8s.io/agent-sandbox/cmd/agent-sandbox-controller
+      newName: registry.k8s.io/agent-sandbox/agent-sandbox-controller
+      newTag: v1.0.15 # {"$imagepolicy": "flux-system:agent-sandbox-controller:tag"}
+      digest: sha256:31481ec7aaa0f41dfa051be08dd1229c33b2e81eb2c5cc6229ede91bd1f3a6f0 # {"$imagepolicy": "flux-system:agent-sandbox-controller:digest"}
+  patches:
+    # namespace.yaml has it, with the annotations every Namespace here carries.
+    - patch: |
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: agent-sandbox-system
+        $patch: delete
+    # Deleting a CRD deletes every sandbox in the cluster.
+    - target:
+        kind: CustomResourceDefinition
+      patch: |
+        apiVersion: apiextensions.k8s.io/v1
+        kind: CustomResourceDefinition
+        metadata:
+          name: any
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+    - patch: |
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: agent-sandbox-controller
+          namespace: agent-sandbox-system
+        spec:
+          template:
+            spec:
+              containers:
+                - name: agent-sandbox-controller
+                  resources:
+                    requests:
+                      cpu: 10m
+                      memory: 64Mi
+                    limits:
+                      cpu: 500m
+                      memory: 256Mi

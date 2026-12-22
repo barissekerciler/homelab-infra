@@ -10,8 +10,8 @@ everything else from Git (`docs/gitops.md`).
 
 | File | Content |
 | --- | --- |
-| `schematic.yaml` | Image Factory extensions: i915, intel-ucode, iscsi-tools, util-linux-tools, tailscale |
-| `patches/common.yaml` | Every node: inotify, user namespaces (Talos default 0), iSCSI disk timeout (udev), kubelet (1.5 GiB reserved for etcd and the Talos services; homelab4's node patch lowers it), nameservers, pod/service CIDRs, workload isolation off |
+| `schematic.yaml` | Image Factory extensions: i915, intel-ucode, iscsi-tools, util-linux-tools, tailscale, gvisor |
+| `patches/common.yaml` | Every node: inotify, user namespaces (Talos default 0; Jenkins and gVisor need them), iSCSI disk timeout (udev), kubelet (1.5 GiB reserved for etcd and the Talos services; homelab4's node patch lowers it), nameservers, pod/service CIDRs, workload isolation off |
 | `patches/controlplane.yaml` | The three control planes: no control-plane taint, certSANs, privileged Pod Security default, no Talos CNI and no kube-proxy: Cilium replaces both (see [NetworkPolicies](#networkpolicies)) |
 | node patches | Hostname, install disk, static address by MAC, the node's address and name in the certSANs, and homelab's Tailscale address there too; homelab4's also holds its label, its taint and its kubelet reservation. They are kept in the private tenant repository (`talos/nodes/`), not here |
 | `patches/tailscale.yaml` | Tailscale extension settings (no auth key, see below) |
@@ -30,7 +30,7 @@ Workload isolation (`SecurityProfileConfig`) is off: it moves the kubelet and
 pods into their own PID and mount namespace, and democratic-csi runs
 `iscsiadm` by entering PID 1's namespaces.
 
-Schematic ID `e1449fb707121cea4febe13313f0ffa1bf5be363223467a4a9b3103974f33fbd`;
+Schematic ID `95c107080f9c0747e949eea7ec05dac69f04bf1f1a38b090586568765dc683e7`;
 `<version>` is the Talos version in `infrastructure/tuppr/upgrades/talos.yaml`:
 
 - ISO: `https://factory.talos.dev/image/<ID>/<version>/metal-amd64.iso`
@@ -46,7 +46,7 @@ directory and never committed. Save the bundle from Bitwarden as
 repository), then run from the repository root (Git Bash):
 
 ```sh
-ID=e1449fb707121cea4febe13313f0ffa1bf5be363223467a4a9b3103974f33fbd
+ID=95c107080f9c0747e949eea7ec05dac69f04bf1f1a38b090586568765dc683e7
 # The versions the cluster runs: tuppr's targets.
 TALOS=$(sed -n 's/.*version: \(v[0-9.]*\) #.*/\1/p' infrastructure/tuppr/upgrades/talos.yaml)
 K8S=$(sed -n 's/.*version: v\([0-9.]*\) #.*/\1/p' infrastructure/tuppr/upgrades/kubernetes.yaml)
@@ -175,7 +175,7 @@ no Tailscale.
    installs, and reboots on its static address. A worker then joins by
    itself: `kubectl get nodes` lists homelab4 within two minutes.
 4. A new cluster only: `talosctl -n 10.0.0.150 bootstrap` once on homelab.
-5. Check `talosctl -n <node> get extensions` (five extensions) and
+5. Check `talosctl -n <node> get extensions` (six extensions) and
    `talosctl -n <node> services` (`ext-tailscale` and `ext-iscsid` Running).
 6. A new cluster only: bootstrap Flux as in `docs/gitops.md`.
 
@@ -239,6 +239,12 @@ another node, only while every node (homelab4 too) is Ready and both `postgres` 
 ready (the primary's PDB blocks a drain until it can switch over). It keeps
 each node's Image Factory schematic, so the extensions come along. The kernel
 comes with Talos.
+
+A new schematic (an extension added or removed) is an upgrade by hand to the
+new ID, node by node, as below. Then set the same image as the node's
+install image, or tuppr refuses the next upgrade because the two differ:
+`talosctl -n <node> patch mc --patch '{"machine":{"install":{"image":"factory.talos.dev/metal-installer/<ID>:<version>"}}}'`
+(no reboot).
 
 A failed upgrade leaves its node cordoned, on the old version; homelab2 and
 homelab3 cannot hold all of homelab's pods, so some stay Pending until

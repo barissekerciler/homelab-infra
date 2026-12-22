@@ -112,6 +112,11 @@ of them.
   Linux. The Claude Code box under other names: the same rights, guards and
   egress rules, with its own home, browser and sandbox; neither box reads or
   reaches the other's namespaces
+- `agent-sandbox` (`infrastructure/agent-sandbox`): the Kubernetes SIGs
+  controller for `Sandbox`, `SandboxTemplate`, `SandboxClaim` and
+  `SandboxWarmPool`, from upstream's Git tag; only cluster admins may create
+  them. `runtimeClassName: gvisor` isolates a pod from the node's kernel (a
+  Talos extension on every node)
 - `priority-classes` (`infrastructure/priority-classes`): `homelab-critical`
   (data, sign-in, public access; `postgres`, `frigate-camera`, `claude-code`
   and `codex` share its value) evicts others when there is no room,

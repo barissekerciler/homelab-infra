@@ -5,7 +5,8 @@ machine:
     # containerd-shims and the kubelet use up the default 128 instances.
     fs.inotify.max_user_instances: "8192"
     fs.inotify.max_user_watches: "1048576"
-    # Talos turns user namespaces off (0). Jenkins builds and tests need them.
+    # Talos turns user namespaces off (0). Jenkins builds and tests
+    # and gVisor need them.
     user.max_user_namespaces: "11255"
     # Fallback tunnel devices only in the host's network namespace.
     net.core.fb_tunnels_only_for_init_net: "1"

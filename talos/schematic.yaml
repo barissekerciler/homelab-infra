@@ -11,3 +11,5 @@ customization:
       - siderolabs/iscsi-tools
       - siderolabs/util-linux-tools
       - siderolabs/tailscale
+      # The RuntimeClass gvisor (infrastructure/agent-sandbox).
+      - siderolabs/gvisor

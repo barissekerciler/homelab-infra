@@ -130,8 +130,12 @@ flowchart LR
   dev & privateprod --> privatedev
 ```
 
-The Git sources are fetched every minute, and a new commit is applied as soon
-as it is fetched. Every Kustomization also re-applies itself every 2 minutes, so
+`infrastructure` also creates the `agent-sandbox` Kustomization, which applies
+upstream's own manifests from a release tag of its public repository
+([agent-sandbox](../infrastructure/agent-sandbox/README.md)).
+
+This repository and the tenants' are fetched every minute, and a new commit is
+applied as soon as it is fetched. Every Kustomization also re-applies itself every 2 minutes, so
 a change made in the cluster by hand is undone within 2 minutes.
 
 A directory becomes active only when its parent `kustomization.yaml` lists it.
@@ -469,7 +473,9 @@ until its chart ships that version.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`,
   `-3.13-trixie`, `-python3.13-trixie-slim`) and extracts the version from
   it. Policies record the image's digest, so the manifests pin
-  `<tag>@sha256:...` where the manifest takes one.
+  `<tag>@sha256:...` where the manifest takes one. Agent Sandbox's policy also
+  writes the Git tag its manifests come from, so its CRDs and its image are
+  always one release.
   Images without usable version tags follow a floating tag and its digest:
   LinuxServer.io's WireGuard image, whose `-ls<build>` tags are not semver
   and whose build counter restarts, `latest` of Redlib's fork, whose
