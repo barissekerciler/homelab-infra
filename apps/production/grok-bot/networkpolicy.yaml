@@ -47,5 +47,10 @@ spec:
           port: 53
         - protocol: UDP
           port: 53
+    # The nodes' port 443 ends in a Traefik pod.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
     - to:
         - podSelector: {}
