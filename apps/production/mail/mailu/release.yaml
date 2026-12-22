@@ -28,6 +28,11 @@ spec:
       name: mailu-dmarc
       valuesKey: dmarc.conf
       targetPath: rspamd.overrides.dmarc\.conf
+    # The only recipient of the agent account (README.md#agent-account).
+    - kind: Secret
+      name: mailu-agent
+      valuesKey: agent-recipients.map
+      targetPath: postfix.overrides.agent-recipients\.map
   values:
     domain: bariss.dev
     # The first name is Postfix's HELO name and the certificate's name.
@@ -115,6 +120,9 @@ spec:
         postfix.cf: |
           smtp_bind_address = 185.182.51.25
           inet_protocols = ipv4
+          smtpd_restriction_classes = agent_recipients
+          agent_recipients = check_recipient_access lmdb:/etc/postfix/agent-recipients.map, reject
+          smtpd_recipient_restrictions = check_sasl_access pcre:{ { /^agent@/ agent_recipients } }
       persistence:
         existingClaim: mailu-postfix
       updateStrategy:
