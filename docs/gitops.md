@@ -447,8 +447,10 @@ reads (`job-configmap.yaml` in `apps/production/claude-agents` and
 carries an `$imagepolicy` marker, and Flux commits the newest matching tag to
 `main` (`tests/manifests/test_image_automation.py`). An app on its official
 chart takes its version only from the chart version: HelmRelease values set
-no image tag for it. The exception is Immich, pinned by hand to v3.4.2, the
-version its database is at, until its chart ships that version.
+no image tag for it, and an added container that runs the app's own image
+(Mailu's Maildir backup) takes the chart's `{{ .Chart.AppVersion }}`. The
+exception is Immich, pinned by hand to v3.4.2, the version its database is at,
+until its chart ships that version.
 
 `infrastructure/image-update-automation/` contains:
 

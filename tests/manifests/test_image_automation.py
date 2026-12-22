@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 AUTOMATION = ROOT / "infrastructure/image-update-automation"
 MARKER = re.compile(r'#\s*\{"\$imagepolicy":\s*"flux-system:([a-z0-9-]+)(?::(tag|name|digest))?"\}')
 IMAGE = re.compile(r"^\s*(?:- )?image:\s+(\S+)")
+CHART_VERSION = "{{ .Chart.AppVersion }}"
 TAG = re.compile(r"^\s+tag:\s+\S")
 LABEL = {"image-automation": "flux-system-apps"}
 TUPPR = {"talos", "kubelet"}
@@ -59,8 +60,10 @@ def test_every_image_line_has_a_marker():
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             match = IMAGE.match(line)
-            # A shell variable in a script is not an image Flux deploys.
-            if match and not match.group(1).startswith("$") and not MARKER.search(line):
+            # A shell variable in a script is not an image Flux deploys, and a
+            # container on the chart's own version follows the chart.
+            if (match and not match.group(1).startswith("$") and CHART_VERSION not in line
+                    and not MARKER.search(line)):
                 missing.append(f"{path.relative_to(ROOT)}:{number}")
     assert missing == []
 

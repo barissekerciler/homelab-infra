@@ -209,11 +209,13 @@ spec:
       extraEnvVars:
         - name: FULL_TEXT_SEARCH_ATTACHMENTS
           value: ""
-      # The nightly Maildir backup reads as root, with only the capabilities it
-      # needs.
-      extraContainers:
+      # The nightly Maildir backup, a sidecar: the chart fills in its own version
+      # only here, not in extraContainers. It reads as root, with only the
+      # capabilities it needs.
+      initContainers:
         - name: backup
-          image: ghcr.io/mailu/dovecot:2024.06.82@sha256:a9e2ea9be01f3d7546af074dc29d58a06cde9044408eb682abba2d2055dea49d # {"$imagepolicy": "flux-system:mailu-dovecot"}
+          restartPolicy: Always
+          image: ghcr.io/mailu/dovecot:{{ .Chart.AppVersion }}
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh

@@ -57,9 +57,10 @@ admit it.
 ## Backup
 
 The container `backup` in Dovecot's pod (`release.yaml`,
-`dovecot.extraContainers`) runs `backup.sh` (`backup-configmap.yaml`): at 00:15
-Berlin time it packs the Maildir into one gzip-compressed tar, encrypts it with
-AES-256 (`openssl enc`, PBKDF2, the password from `mailu-backup`) and writes
+`dovecot.initContainers`, a sidecar on the chart's own Dovecot version) runs
+`backup.sh` (`backup-configmap.yaml`): at 00:15 Berlin time it packs the
+Maildir into one gzip-compressed tar, encrypts it with AES-256 (`openssl enc`,
+PBKDF2, the password from `mailu-backup`) and writes
 `mail/mail-<date>.tar.gz.enc` on the TrueNAS share `pool1/apps/db-dumps`
 (`db-dumps.yaml`), keeping 14 days. The Cloud Sync task "Hetzner: database
 dumps" uploads the share, rclone-encrypted once more, at 00:45
