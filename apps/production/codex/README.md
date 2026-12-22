@@ -122,7 +122,16 @@ kubectl -n codex exec deploy/codex -- codex remote-control pair
 ```
 
 Enter the printed code in the ChatGPT mobile app, where it adds a host.
-`codex login status` shows the login state.
+
+`codex login status` and the pod log do not notice a login that OpenAI has
+revoked. A real request does:
+
+```bash
+kubectl -n codex exec deploy/codex -- codex exec --ephemeral --skip-git-repo-check "Reply with OK"
+```
+
+If it fails, sign in again, then run `codex remote-control stop` in the box;
+its loop starts the server again with the new login.
 
 ## GitHub (once)
 
