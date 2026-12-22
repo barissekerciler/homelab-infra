@@ -3,10 +3,12 @@
 # pod in a sandbox on each node tries allowed and blocked targets.
 # Blocked means the connect timed out. Exits 1 on any failure.
 #
-#   ./scripts/check-network-policies.sh [codex-agents]
+#   ./scripts/check-network-policies.sh [codex-agents|grok-bot]
 set -euo pipefail
 
 NS=${1:-claude-agents}
+# grok-bot is no PostgreSQL client.
+PG=open; [ "$NS" != grok-bot ] || PG=blocked
 RUN="netpol-check-$$"
 IMAGE=curlimages/curl:8.17.0
 # A LAN host no rule names: the Pi, from PI_IP in the environment or .env;
@@ -48,8 +50,8 @@ for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
   node_ip=$(kubectl get node "$node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}' \
     | tr ' ' '\n' | grep -m 1 -E '^[0-9]+\.')
   # expected name url
-  kubectl -n "$NS" exec -i "$pod" -- sh -s -- "$node_ip" "$PI_IP" <<'EOF' || fail=1
-node_ip=$1 pi_ip=$2
+  kubectl -n "$NS" exec -i "$pod" -- sh -s -- "$node_ip" "$PI_IP" "$PG" <<'EOF' || fail=1
+node_ip=$1 pi_ip=$2 pg=$3
 fail=0
 check() {
   expected=$1 name=$2 url=$3
@@ -73,7 +75,7 @@ check open    "internet (github.com)"               https://github.com
 check open    "Kubernetes API"                      https://kubernetes.default.svc
 check open    "Traefik on homelab (hostPort 443)"   https://10.0.0.150
 check open    "AdGuard on homelab (host network)"   http://10.0.0.150:53
-check open    "PostgreSQL (postgres-rw)"            http://postgres-rw.postgresql.svc:5432
+check "$pg"   "PostgreSQL (postgres-rw)"            http://postgres-rw.postgresql.svc:5432
 check blocked "Jenkins (namespace without label)"   http://jenkins.jenkins.svc:8080
 check blocked "Talos apid on this node"             https://$node_ip:50000
 check blocked "Talos apid on homelab"               https://10.0.0.150:50000

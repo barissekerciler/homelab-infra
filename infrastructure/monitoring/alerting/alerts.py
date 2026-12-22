@@ -27,7 +27,7 @@ GRAFANA = "https://grafana.home.bariss.dev"
 
 # Prometheus' own rules that reach Telegram: every critical one, and warnings
 # outside the namespaces where failing pods are routine.
-QUIET_NAMESPACES = "claude-agents|codex-agents|.+-dev"
+QUIET_NAMESPACES = "claude-agents|codex-agents|grok-bot|.+-dev"
 QUIET_ALERTS = "NodeSystemSaturation|NodeDiskIOSaturation|NodeMemoryMajorPagesFaults"
 # Labels worth reading in a forwarded alert, in this order; the namespace is
 # in its summary.

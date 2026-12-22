@@ -128,7 +128,8 @@ What the policies in this repository depend on:
 Check it with `./scripts/check-network-policies.sh`. It checks that the agents
 run, then, from a throwaway pod in claude-agents on each node in turn
 (`./scripts/check-network-policies.sh codex-agents` runs it from the Codex
-box's sandbox; it
+box's sandbox, `grok-bot` from the Grok bot's namespace, where PostgreSQL is
+blocked; it
 names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
 (`postgres-rw`), and time out on everything no rule allows: Jenkins (a

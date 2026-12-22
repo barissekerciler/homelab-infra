@@ -149,6 +149,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   session runs every command without asking and the pod's rights and
   NetworkPolicy are its only limits
   ([codex](../apps/production/codex/README.md)).
+- **An outside bot with kubectl.** The Grok bot runs outside the cluster and
+  reaches the API server over Tailscale with a ServiceAccount token that is
+  valid for a year. Whoever holds the token and a place in the tailnet is
+  admin in `grok-bot`, behind the same guards as the boxes' sandboxes, and
+  nothing anywhere else ([grok-bot](../apps/production/grok-bot/README.md)).
 - **Agent Sandbox comes from upstream's Git tag.** Flux applies the `k8s/`
   directory of the kubernetes-sigs repository at a release tag, and image
   automation moves the tag and the image together. The Helm chart would fit

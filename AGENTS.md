@@ -88,8 +88,8 @@ of them.
 - `gluetun` (`apps/production/gluetun`): VPN proxy for the clients its
   NetworkPolicy admits
 - `democratic-csi`: TrueNAS iSCSI and NFS storage; `freenas-iscsi-csi-delete`,
-  the one class whose disks go with their claims, serves only the boxes'
-  sandboxes (`claude-agents`, `codex-agents`)
+  the one class whose disks go with their claims, serves only the sandboxes
+  (`claude-agents`, `codex-agents`, `grok-bot`)
 - `external-secrets` + `openbao` (`apps/production/openbao`): every Secret except
   the bootstrap ones
 - `postgresql`: CloudNativePG with two clusters, `postgres` (backed up) and
@@ -112,6 +112,9 @@ of them.
   Linux. The Claude Code box under other names: the same rights, guards and
   egress rules, with its own home, browser and sandbox; neither box reads or
   reaches the other's namespaces
+- `grok-bot` (`apps/production/grok-bot`): the namespace of the Grok bot, which
+  runs outside the cluster and uses `kubectl` over Tailscale; admin there with
+  the sandboxes' guards, no rights elsewhere
 - `agent-sandbox` (`infrastructure/agent-sandbox`): the Kubernetes SIGs
   controller for `Sandbox`, `SandboxTemplate`, `SandboxClaim` and
   `SandboxWarmPool`, from upstream's Git tag; only cluster admins may create
@@ -227,8 +230,8 @@ commit plaintext secret values.
 - **Claude Code and Codex boxes**: a kustomization that creates a Namespace
   lists the components `apps/production/claude-code/read-access` and
   `apps/production/codex/read-access` (two RoleBindings each that let a box
-  read that namespace, no Secrets). `frigate`, `immich`, `mail`, `nextcloud`
-  and `openbao` never list them, a box's own two namespaces list only its
+  read that namespace, no Secrets). `frigate`, `immich`, `mail`, `nextcloud`,
+  `openbao` and `grok-bot` never list them, a box's own two namespaces list only its
   own, and nothing binds a box cluster-wide to a namespaced kind. A box and
   its sandbox connect only to namespaces labelled
   `home.bariss.dev/claude-box-client: "true"` (Codex: `codex-box-client`);

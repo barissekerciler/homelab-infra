@@ -65,7 +65,7 @@ this box relies on it.
   Code box's; `../claude-code/system-namespaces/` does the same for
   `default`, `flux-system` and `kube-system`. frigate, immich, mail,
   nextcloud and openbao do not list it, and neither do claude-code and
-  claude-agents: the two boxes read nothing of each other. The
+  claude-agents (the two boxes read nothing of each other) or grok-bot. The
   ClusterRoleBinding `codex-read` covers cluster-scoped kinds only. The box
   is admin only in codex-agents, within the guards in its README; OpenBao's
   store does not serve that namespace. In its own namespace the box has one

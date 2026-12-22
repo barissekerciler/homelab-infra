@@ -67,6 +67,7 @@ spec:
                     - claude-code
                     - codex
                     - codex-agents
+                    - grok-bot
                     - postgresql
                     - openbao
           plugins:

@@ -24,6 +24,8 @@ BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-cod
 PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
 # The Codex box's namespaces.
 CODEX = {"codex", "codex-agents"}
+# The Grok bot's namespace; neither box reads it.
+GROK = {"grok-bot"}
 # Namespaces that exist without a manifest in this repository.
 BUILT_IN = {"default", "flux-system", "kube-system"}
 CLIENT = "home.bariss.dev/claude-box-client"
@@ -155,7 +157,7 @@ def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
         bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
     # `view` holds no Secrets; the box is admin only in its sandbox.
     read = {"view", "claude-code-read-namespaced"}
-    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - CODEX}
+    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - CODEX - GROK}
     expected["claude-agents"] = read | {"admin"}
     expected["claude-code"] = read | {"claude-code-delete-pods"}
     assert bound == expected
@@ -347,7 +349,7 @@ def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
     [condition] = store["spec"]["conditions"]
     [expression] = condition["namespaceSelector"]["matchExpressions"]
     assert expression["operator"] == "NotIn"
-    assert expression["values"] == ["claude-agents", "codex-agents"]
+    assert expression["values"] == ["claude-agents", "codex-agents", "grok-bot"]
 
 
 def test_claude_agents_pods_cannot_evict_other_workloads():

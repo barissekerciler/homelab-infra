@@ -260,7 +260,10 @@ those of the private apps included, behind their logins
 
 The tailnet policy makes tagged machines (the nodes, the Pi, TrueNAS)
 destinations only, so none of them opens a connection to another machine
-over Tailscale.
+over Tailscale. The Grok bot's machine, outside the cluster, reaches the nodes
+on 80 and 443 and the Kubernetes API on homelab (6443), where its ServiceAccount has rights
+only in the namespace `grok-bot`
+([grok-bot](../apps/production/grok-bot/README.md)).
 
 Cilium always admits traffic from a pod's own node, so a process on the node
 or a host-network pod reaches any pod on that node past its NetworkPolicy
@@ -306,9 +309,9 @@ Secret values live in OpenBao (`apps/production/openbao`), KV v2 mount `secret`,
 key `<namespace>/<secret name>`. Git holds an ExternalSecret per Secret that names
 its keys; the External Secrets Operator (`infrastructure/external-secrets`) reads
 them through the ClusterSecretStore `openbao` and refreshes every 10 minutes.
-The store serves every namespace except `claude-agents` and `codex-agents`,
-where the Claude Code and Codex boxes are admin, so a box cannot read OpenBao
-through an ExternalSecret of its own.
+The store serves every namespace except `claude-agents`, `codex-agents` and
+`grok-bot`, where the Claude Code and Codex boxes and the Grok bot are admin, so
+none of them can read OpenBao through an ExternalSecret of its own.
 
 ```mermaid
 flowchart LR
@@ -411,7 +414,7 @@ last writes.
   are:
   - `Prometheus alert` forwards Prometheus' own alerts (kube-prometheus-stack's
     rules) from its `ALERTS` series: every critical one, and the warnings
-    except those in `claude-agents`, `codex-agents` and the `-dev` namespaces and the node
+    except those in `claude-agents`, `codex-agents`, `grok-bot` and the `-dev` namespaces and the node
     saturation warnings, which fire under normal load. A pod stuck for 15
     minutes (`ContainerCreating`, an image pull, an init container or
     unschedulable: `KubePodNotReady`) or crash-looping
