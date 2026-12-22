@@ -99,6 +99,17 @@ The restored tree is Dovecot's `/mail` (one directory per address, owned by
   993, 4190). Postfix reaches only DNS, Mailu's pods and the tunnel's
   WireGuard endpoint.
 
+## Agent account
+
+The mailbox `agent` belongs to an AI agent and can write to one address only.
+Postfix ties the rule to the login, not to the sender address
+(`postfix.overrides` in `release.yaml`): whoever logs in as `agent` gets
+`554 5.7.1 Access denied` for every other recipient, aliases and local
+mailboxes included. The address comes from the Secret `mailu-agent`
+(`mailu-agent-secret.yaml`), so neither the account's password nor the admin UI
+changes the rule. A Sieve script of the account cannot send outside either:
+Dovecot hands its mail to front's port 25 without a login, which does not relay.
+
 ## Secrets
 
 `secret/mail/mailu-secret` in OpenBao, keys `secret-key` (Mailu's session and
@@ -106,7 +117,9 @@ cookie key) and `wireguard-private-key` (the tunnel's key);
 `secret/mail/mailu-dmarc`, key `sender` (the address DMARC reports come
 from); `secret/mail/mailu-backup`, key `password` (the Maildir backup's
 encryption password, also kept outside the house, or the copies cannot be
-read). The database password is generated into `secret/postgresql/mailu-db`.
+read); `secret/mail/mailu-agent`, key `recipient` (the one address the agent
+account may write to). The database password is generated into
+`secret/postgresql/mailu-db`.
 
 ## Commands
 

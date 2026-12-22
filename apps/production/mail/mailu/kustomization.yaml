@@ -8,6 +8,7 @@ resources:
   - mailu-secret.yaml
   - mailu-db-secret.yaml
   - mailu-dmarc-secret.yaml
+  - mailu-agent-secret.yaml
   - mailu-backup-secret.yaml
   - certificate.yaml
   - release.yaml
