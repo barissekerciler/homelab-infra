@@ -26,6 +26,11 @@ spec:
     # starts. KubePrism, Talos's API load balancer on every node, does.
     k8sServiceHost: localhost
     k8sServicePort: 7445
+    # Service addresses are translated at the pod's interface, not in its
+    # connect() calls: gVisor pods have a network stack of their own, make no
+    # such calls on the node and would reach no Service, cluster DNS included.
+    socketLB:
+      hostNamespaceOnly: true
     securityContext:
       capabilities:
         # The chart's defaults without SYS_MODULE: Talos does not let

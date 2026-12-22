@@ -32,6 +32,8 @@ Upstream's default for it admits every caller without credentials.
   (`talos/schematic.yaml`). Nothing sets it for you: a sandbox without it is an
   ordinary runc pod that shares the node's kernel, so set it for any code you
   do not trust. Under gVisor some programs run slower or not at all.
+  Services work from gVisor pods only because Cilium translates them at the
+  pod's interface (`socketLB` in `infrastructure/cilium/release.yaml`).
 - A `Sandbox` gets no NetworkPolicy. A `SandboxTemplate` without
   `networkPolicy` gets upstream's default: in only from the sandbox-router,
   out only to the internet.

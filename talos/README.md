@@ -99,8 +99,9 @@ What the policies in this repository depend on:
 - Cilium gives every set of pod labels (namespace included) an identity and
   carries it through the tunnel, so pod and namespace selectors work across
   nodes. Pods no policy selects are not filtered.
-- Services, hostPorts and NodePorts are translated when a connection opens,
-  before any policy sees it, so a rule sees the pod behind a Service. The
+- Services, hostPorts and NodePorts are translated at the pod's interface
+  (`socketLB.hostNamespaceOnly`, which gVisor pods need), before any policy
+  sees the packet, so a rule sees the pod behind a Service. The
   egress policies of the two boxes and their sandboxes (claude-code,
   claude-agents, codex, codex-agents) rely on that: their ipBlock
   excludes every private range, the pod and Service ranges included, and

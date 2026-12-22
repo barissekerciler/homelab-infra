@@ -63,6 +63,11 @@ def test_talos_required_values():
     assert v["cgroup"] == {"autoMount": {"enabled": False}, "hostRoot": "/sys/fs/cgroup"}
 
 
+def test_gvisor_pods_reach_services():
+    # Translation in connect() never sees a gVisor pod's own network stack.
+    assert values()["socketLB"] == {"hostNamespaceOnly": True}
+
+
 def test_hostports_answer_on_the_lan_and_tailscale():
     # Without kube-proxy, Cilium serves hostPorts only on its devices: the LAN
     # NIC and tailscale0.
