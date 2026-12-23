@@ -4,6 +4,8 @@ metadata:
   name: agent-mail
   labels:
     app: agent-mail
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   selector:

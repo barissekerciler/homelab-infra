@@ -8,8 +8,8 @@ cluster, never single databases, so the split is the backup policy:
 
 | Cluster | Directory | Holds | Backups |
 | --- | --- | --- | --- |
-| `postgres` (main) | `apps/production/postgresql` | data that matters: Immich, Nextcloud, Mailu, Roundcube, Vikunja, Umami, the agents' mailbox, anything important added later | WAL archive + nightly base backup, 14 days, copied to Hetzner |
-| `postgres-pantry` | `apps/dev/postgresql` | handy but expendable: test and scratch databases | none |
+| `postgres` (main) | `apps/production/postgresql` | data that matters: Immich, Nextcloud, Mailu, Roundcube, Vikunja, Umami, anything important added later | WAL archive + nightly base backup, 14 days, copied to Hetzner |
+| `postgres-pantry` | `apps/dev/postgresql` | handy but expendable: the agents' mailbox, test and scratch databases | none |
 
 A new database goes into the main cluster unless losing it would not matter.
 
@@ -20,7 +20,7 @@ Layout:
 | `apps/base/postgresql` | `postgresql` (before `prod` and `dev`) | what both clusters share and exists once: Namespace, NetworkPolicy, password store (`passwords.yaml`), superuser, PodMonitor |
 | `apps/base/postgresql/cluster` | none of its own | the Cluster both overlays build on (image, superuser, initdb, settings, resources) |
 | `apps/production/postgresql` | `prod` | the main cluster: its `cluster.yaml` patch (name, instances, size), backups, and its roles and databases in `databases/` |
-| `apps/dev/postgresql` | `dev` | the pantry: its `cluster.yaml` patch |
+| `apps/dev/postgresql` | `dev` | the pantry: its `cluster.yaml` patch, and its roles and databases in `databases/` |
 
 A role and its database go next to the app that uses them. Tenants
 (`docs/tenants.md`) keep theirs in their own repository, in the same
@@ -43,7 +43,8 @@ A role and its database go next to the app that uses them. Tenants
 ## Roles, databases, passwords
 
 Every role is a `DatabaseRole` and every database a `Database`, one file per
-app in `apps/production/postgresql/databases/` (main cluster). A role that
+app in `apps/production/postgresql/databases/` (main cluster) or
+`apps/dev/postgresql/databases/` (pantry). A role that
 exists in both clusters has one `DatabaseRole` per cluster and one password
 Secret. A `Database`'s or `DatabaseRole`'s
 cluster cannot change; moving one means recreating it (Flux `force`), and the
@@ -66,7 +67,7 @@ Adding a database:
 
 1. Copy `databases/vikunja.yaml` and `databases/vikunja-db-secret.yaml`, rename, list
    both in `databases/kustomization.yaml`. For the pantry, use
-   `cluster: postgres-pantry`.
+   `apps/dev/postgresql/databases/` and `cluster: postgres-pantry`.
 2. In the app's namespace add an ExternalSecret `<role>-db` reading
    `postgresql/<role>-db` (copy `apps/production/vikunja/vikunja-db-secret.yaml`) and
    point the app at `postgres-rw.postgresql.svc.cluster.local` (pantry:

@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: postgresql
 resources:
   - ../../base/postgresql/cluster
+  - databases
 patches:
   - path: cluster.yaml
     target:

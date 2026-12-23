@@ -14,6 +14,3 @@ resources:
   - vikunja-db-secret.yaml
   - umami.yaml
   - umami-db-secret.yaml
-  - agent-mailbox.yaml
-  - agent-mailbox-db-secret.yaml
-  - agent-mailbox-web-db-secret.yaml

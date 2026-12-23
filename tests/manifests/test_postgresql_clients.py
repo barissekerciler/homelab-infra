@@ -83,12 +83,12 @@ def test_database_urls_point_at_the_primary():
 
 def test_only_expendable_databases_live_in_the_pantry():
     # Whatever matters stays in the backed-up main cluster; the pantry holds
-    # only tenants' expendable databases.
+    # the agents' mailbox and tenants' expendable databases.
     clusters = {path: {row["spec"]["name"]: row["spec"]["cluster"]["name"]
                        for row in rendered(path) if row["kind"] == "Database"}
                 for path in ("apps/production", "apps/dev")}
     assert set(clusters["apps/production"].values()) == {"postgres"}
-    assert clusters["apps/dev"] == {}
+    assert clusters["apps/dev"] == {"agent_mailbox": "postgres-pantry"}
     assert [row["metadata"]["name"] for row in rendered("apps/dev")
             if row["kind"] == "Cluster"] == ["postgres-pantry"]
     rows = rendered("apps/production") + rendered("apps/dev")

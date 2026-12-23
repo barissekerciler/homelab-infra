@@ -29,7 +29,7 @@ metadata:
   namespace: postgresql
 spec:
   cluster:
-    name: postgres
+    name: postgres-pantry
   name: agent_mailbox
   login: true
   passwordSecret:
@@ -42,7 +42,7 @@ metadata:
   namespace: postgresql
 spec:
   cluster:
-    name: postgres
+    name: postgres-pantry
   name: agent_mailbox
   owner: agent_mailbox
   permissions:
@@ -81,7 +81,7 @@ metadata:
   namespace: postgresql
 spec:
   cluster:
-    name: postgres
+    name: postgres-pantry
   name: agent_mailbox_web
   login: true
   passwordSecret:

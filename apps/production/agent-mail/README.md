@@ -19,9 +19,9 @@ https://agent-mail.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 - `networkpolicy.yaml` admits the two boxes' pods and the pods in `grok-bot`
   to MCP, and Traefik to the web page, which is a port of its own without
   MCP. The server reaches PostgreSQL, the Kubernetes API and DNS.
-- Data: the database `agent_mailbox` in the main PostgreSQL cluster
-  (`apps/production/postgresql/databases/agent-mailbox.yaml`), backed up with
-  it. The web page reads as the role `agent_mailbox_web`, which has only
+- Data: the database `agent_mailbox` in the pantry PostgreSQL cluster
+  (`apps/dev/postgresql/databases/agent-mailbox.yaml`), without backups: the
+  messages are expendable. The web page reads as the role `agent_mailbox_web`, which has only
   `SELECT`. The server applies its schema at start.
 - Image: Jenkins builds `main` of the repository
   (`ghcr.io/barissekerciler/agent-mailbox:main-<commit time>-<commit>`,
