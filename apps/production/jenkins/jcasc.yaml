@@ -2,7 +2,7 @@ credentials:
   system:
     domainCredentials:
       - credentials:
-          # One GitHub App per repository owner. This one serves homelab-infra and agent_mailbox.
+          # One GitHub App per repository owner. This one serves homelab-infra and tahta.
           - gitHubApp:
               appID: "3452704"
               id: "github-app"
@@ -119,37 +119,26 @@ jobs:
       }
   # Agent Mailbox's own repository, the same way.
   - script: |
-      multibranchPipelineJob('agent-mailbox') {
+      jenkins.model.Jenkins.get().getItem('agent-mailbox')?.delete() // Once: replaced by tahta.
+      multibranchPipelineJob('tahta') {
         description('Tests Agent Mailbox and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
         branchSources {
           branchSource {
             source {
               github {
-                id('agent-mailbox')
+                id('tahta')
                 apiUri('https://api.github.com')
                 credentialsId('github-app')
                 repoOwner('barissekerciler')
-                repository('agent_mailbox')
-                repositoryUrl('https://github.com/barissekerciler/agent_mailbox.git')
+                repository('tahta')
+                repositoryUrl('https://github.com/barissekerciler/tahta.git')
                 configuredByUrl(false)
                 traits {
                   gitHubBranchDiscovery {
                     strategyId(1)
                   }
-                  // Unmerged: a shallow clone has no merge base.
                   gitHubPullRequestDiscovery {
-                    strategyId(2)
-                  }
-                  // The former project's history is too large for the agent.
-                  cloneOption {
-                    extension {
-                      shallow(true)
-                      depth(1)
-                      noTags(true)
-                      honorRefspec(true)
-                      reference('')
-                      timeout(10)
-                    }
+                    strategyId(1)
                   }
                 }
               }

@@ -540,7 +540,7 @@ image builds on `main`.
 
 Jenkins reaches each repository as a GitHub App of the repository's owner,
 since a private App installs only on the account that owns it: the personal
-account's App (`github-app`) serves this repository and `agent_mailbox`, the
+account's App (`github-app`) serves this repository and `tahta`, the
 App of the organization `barissekerciler-org` (`github-app-org`) the tenant's.
 Both deliver their webhooks to the same URL and share one webhook secret. The
 private keys and that secret come from OpenBao
@@ -565,11 +565,11 @@ package, the same way: upstream's code runs in the BuildKit container, the
 `ghcr-push` token is in the push container. Image automation deploys the
 newest.
 
-The `agent-mailbox` job runs the `Jenkinsfile` of the agents' mailbox
-([agent_mailbox](https://github.com/barissekerciler/agent_mailbox)), through
+The `tahta` job runs the `Jenkinsfile` of the agents' mailbox
+([tahta](https://github.com/barissekerciler/tahta)), through
 the App `github-app`: the tests on PostgreSQL and SQLite for every branch and
 pull request, and on `main` it pushes
-`ghcr.io/barissekerciler/agent-mailbox:main-<commit time>-<commit>`. The
+`ghcr.io/barissekerciler/tahta:main-<commit time>-<commit>`. The
 compiled dependencies are cached in the same package under `deps-<hash>`, the
 hash of the Dockerfile and the Cargo files; the push container fetches and
 stores them, so BuildKit still holds no credentials.
