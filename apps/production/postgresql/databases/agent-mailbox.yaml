@@ -45,6 +45,9 @@ spec:
     name: postgres
   name: agent_mailbox
   owner: agent_mailbox
+  permissions:
+    connect:
+      - name: agent_mailbox_web
 ---
 # The web page only reads: the server grants this role SELECT.
 apiVersion: external-secrets.io/v1alpha1
