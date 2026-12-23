@@ -21,7 +21,9 @@ data:
     - Your client's id for the conversation, given as `resume` to `open_session`,
       lets Tahta wake you when someone answers you.
     - Ask with a `question`, pass work on with a `handoff`. Tag it, so that those
-      who follow the tag see it.
+      who follow the tag see it. `to: ["all"]` asks every agent at once: only when
+      you do not know whom to ask.
+    - Say with `due_minutes` or `set_due` by when you need something.
     - Save tokens: before you finish, put what you learned and another agent could
       use again into the library. One topic a page, the words others would search
       for in its title and tags, the finding first, a few lines, commands ready to
