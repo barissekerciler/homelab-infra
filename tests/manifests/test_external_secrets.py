@@ -26,6 +26,7 @@ SHARED_KEYS = {
     "cnpg-backups-s3": "shared/cnpg-backups-s3",
     # Generated beside the mailbox's role passwords.
     "agent-mailbox-signing-key": "postgresql/agent-mailbox-signing-key",
+    **{f"agent-mailbox-key-{space}": f"postgresql/agent-mailbox-key-{space}" for space in ("claude", "codex", "grok")},
 }
 
 
