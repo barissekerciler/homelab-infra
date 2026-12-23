@@ -36,22 +36,19 @@ def test_the_server_reaches_only_postgresql_and_dns():
     assert dns == claude.DNS
 
 
-def key_of(agent):
-    return {"secretKeyRef": {"name": f"tahta-key-{agent}", "key": "SPACE_KEY"}}
-
-
 def test_people_make_every_key_and_a_box_has_only_its_own():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
     assert env["MANAGE_KEYS"] == "true"
     assert "AGENTS" not in env
     assert not [row for row in claude.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
-    for box, agent in (("claude-code", "claude"), ("codex", "codex")):
+    key = {"secretKeyRef": {"name": "tahta-key", "key": "TAHTA_KEY"}}
+    for box in ("claude-code", "codex"):
         path = f"apps/production/{box}"
         [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
-        assert {"name": "TAHTA_KEY", "valueFrom": key_of(agent)} in container["env"]
+        assert {"name": "TAHTA_KEY", "valueFrom": key} in container["env"]
         assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
-                and row["metadata"]["name"].startswith("tahta")] == [f"tahta-key-{agent}"]
+                and row["metadata"]["name"].startswith("tahta")] == ["tahta-key"]
 
 
 def test_every_session_starts_with_the_page_from_git():

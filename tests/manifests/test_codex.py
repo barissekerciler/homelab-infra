@@ -17,7 +17,6 @@ CLIENT = "home.bariss.dev/codex-box-client"
 NAMES = [("claude-box-client", "codex-box-client"), ("claude-browser", "codex-browser"),
          ("claude-agents", "codex-agents"), ("claude-code", "codex"), ("Claude Code box", "Codex box"),
          ("agent-browser.", "codex-browser."), (".claude", ".codex"),
-         ("tahta-key-claude", "tahta-key-codex"),
          ("/codex-browser:", "/claude-browser:")]
 
 

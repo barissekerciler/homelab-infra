@@ -11,7 +11,7 @@ resources:
   - rbac.yaml
   - networkpolicy.yaml
   - ghcr-pull-secret.yaml
-  - tahta-key-claude-secret.yaml
+  - tahta-key-secret.yaml
   - browser-pv.yaml
   - browser-pvc.yaml
   - browser-configmap.yaml

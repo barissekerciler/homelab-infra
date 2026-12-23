@@ -71,8 +71,8 @@ spec:
             - name: TAHTA_KEY
               valueFrom:
                 secretKeyRef:
-                  name: tahta-key-claude
-                  key: SPACE_KEY
+                  name: tahta-key
+                  key: TAHTA_KEY
             - name: CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX
               value: homelab-claude-agent
             - name: CLAUDE_PERMISSION_MODE

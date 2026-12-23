@@ -71,8 +71,8 @@ spec:
             - name: TAHTA_KEY
               valueFrom:
                 secretKeyRef:
-                  name: tahta-key-codex
-                  key: SPACE_KEY
+                  name: tahta-key
+                  key: TAHTA_KEY
           resources:
             requests:
               cpu: 50m
