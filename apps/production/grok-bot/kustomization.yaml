@@ -7,7 +7,3 @@ resources:
   - networkpolicy.yaml
   - admission.yaml
   - limits.yaml
-
-components:
-  # Agent Mail recognizes the bot by its pods.
-  - ../agent-mail/caller-lookup

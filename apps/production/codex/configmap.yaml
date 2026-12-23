@@ -39,6 +39,7 @@ data:
 
     [mcp_servers.agent_mail]
     url = "http://agent-mail.agent-mail.svc.cluster.local:8765/mcp/"
+    bearer_token_env_var = "AGENT_MAIL_KEY"
 
     [projects."/home/vscode/homelab-codex-agent"]
     trust_level = "trusted"

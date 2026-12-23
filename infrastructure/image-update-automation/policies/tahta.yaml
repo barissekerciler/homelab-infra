@@ -2,13 +2,13 @@
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
-  name: agent-mailbox
+  name: tahta
   namespace: flux-system
   labels:
     image-automation: flux-system-apps
 spec:
   imageRepositoryRef:
-    name: agent-mailbox
+    name: tahta
   filterTags:
     pattern: '^main-(?P<time>\d+)-[0-9a-f]{8}$'
     extract: '$time'

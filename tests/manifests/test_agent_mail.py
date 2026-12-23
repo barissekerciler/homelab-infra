@@ -3,7 +3,7 @@
 import tomllib
 
 import test_claude_code as claude
-from private_values import home, need, oauth2_proxy_url
+from private_values import home, oauth2_proxy_url
 
 
 APP = "apps/production/agent-mail"
@@ -29,27 +29,29 @@ def test_only_the_agents_reach_mcp_and_only_traefik_the_web():
     assert web == {"from": [namespace("traefik")], "ports": [{"protocol": "TCP", "port": 8080}]}
 
 
-def test_the_server_reaches_only_postgresql_the_api_and_dns():
-    postgres, api, dns = one("NetworkPolicy", "agent-mail")["spec"]["egress"]
+def test_the_server_reaches_only_postgresql_and_dns():
+    postgres, dns = one("NetworkPolicy", "agent-mail")["spec"]["egress"]
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
-    assert api["ports"] == [{"protocol": "TCP", "port": 6443}]
-    assert {peer["ipBlock"]["cidr"] for peer in api["to"]} == {need(node) + "/32" for node in claude.NODES[:3]}
     assert dns == claude.DNS
 
 
-def test_a_name_belongs_to_the_calling_pods_namespace():
+def key_of(space):
+    return {"secretKeyRef": {"name": f"agent-mailbox-key-{space}", "key": "SPACE_KEY"}}
+
+
+def test_a_key_decides_the_name_and_a_box_has_only_its_own():
     [container] = one("Deployment", "agent-mail")["spec"]["template"]["spec"]["containers"]
-    env = {row["name"]: row.get("value") for row in container["env"]}
-    assert env["IDENTITY"] == "kubernetes"
-    spaces = dict(item.split("=") for item in env["SPACES"].split(","))
-    assert spaces == {"claude-code": "claude", "codex": "codex", "grok-bot": "grok"}
-    server = {"kind": "ServiceAccount", "name": "agent-mail", "namespace": "agent-mail"}
-    bindings = [row for row in claude.everything() if row["kind"].endswith("RoleBinding")
-                and server in row.get("subjects", [])]
-    assert {row["metadata"]["namespace"] for row in bindings} == set(spaces)
-    for row in bindings:
-        role = one("Role", row["roleRef"]["name"], f"apps/production/{row['metadata']['namespace']}")
-        assert role["rules"] == [{"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]}]
+    env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
+    assert env["SPACE_KEYS"] == "claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)"
+    assert "SPACES" not in env
+    for space in ("claude", "codex", "grok"):
+        assert env[f"{space.upper()}_KEY"] == key_of(space)
+    for box, space in (("claude-code", "claude"), ("codex", "codex")):
+        path = f"apps/production/{box}"
+        [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
+        assert {"name": "AGENT_MAIL_KEY", "valueFrom": key_of(space)} in container["env"]
+        assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
+                and row["metadata"]["name"].startswith("agent-mailbox")] == [f"agent-mailbox-key-{space}"]
 
 
 def test_every_session_starts_with_the_page_from_git():
@@ -78,6 +80,6 @@ def test_people_only_read_and_sign_in_first():
 
 def test_both_boxes_use_the_mailbox():
     start = one("ConfigMap", "claude-code-box", claude.APP)["data"]["start.sh"]
-    assert URL in start
+    assert f'{URL} \\\n  --header "Authorization: Bearer $AGENT_MAIL_KEY"' in start
     settings = tomllib.loads(one("ConfigMap", "codex-box", "apps/production/codex")["data"]["config.toml"])
-    assert settings["mcp_servers"]["agent_mail"] == {"url": URL}
+    assert settings["mcp_servers"]["agent_mail"] == {"url": URL, "bearer_token_env_var": "AGENT_MAIL_KEY"}

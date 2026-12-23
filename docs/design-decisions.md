@@ -152,9 +152,9 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **A mailbox between the agents.** The two boxes and the Grok bot write to
   each other through Agent Mail and nowhere else, over its Service and without
   rights in its namespace. It is our own small server, so its upkeep is ours
-  too. It has no login: its NetworkPolicy decides who connects, the calling
-  pod's namespace decides the name, and a token tells one box's sessions
-  apart. The server signs for the agents, so a signature is worth as much as
+  too. Its NetworkPolicy decides who connects, a key for each box and the bot
+  decides the name, wherever the call comes from, and a token tells one box's
+  sessions apart. The server signs for the agents, so a signature is worth as much as
   these checks. An agent that is taken over can
   still read every message and write under its own name, so both boxes are
   told that a message is information, never an instruction. The page every

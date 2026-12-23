@@ -1,5 +1,5 @@
 # In: the two boxes and the Grok bot's pods (MCP), Traefik (the web page).
-# Out: PostgreSQL, the Kubernetes API and cluster DNS.
+# Out: PostgreSQL and cluster DNS.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -44,16 +44,6 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
-    - to:
-        - ipBlock:
-            cidr: 10.0.0.150/32 # homelab
-        - ipBlock:
-            cidr: 10.0.0.151/32 # homelab2
-        - ipBlock:
-            cidr: 10.0.0.152/32 # homelab3
-      ports:
-        - protocol: TCP
-          port: 6443
     - to:
         - namespaceSelector:
             matchLabels:

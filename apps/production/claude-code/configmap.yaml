@@ -391,7 +391,8 @@ data:
       || echo "could not add the playwright MCP server" >&2
     claude mcp remove -s user agent-mail >/dev/null 2>&1
     claude mcp add -s user --transport http agent-mail \
-      http://agent-mail.agent-mail.svc.cluster.local:8765/mcp/ >/dev/null \
+      http://agent-mail.agent-mail.svc.cluster.local:8765/mcp/ \
+      --header "Authorization: Bearer $AGENT_MAIL_KEY" >/dev/null \
       || echo "could not add the agent-mail MCP server" >&2
     # Sessions work in ~/homelab-claude-agent, which names the box in the
     # Claude app. Workspace trust is never saved for the home

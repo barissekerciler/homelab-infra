@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: agent-mail
-          image: ghcr.io/barissekerciler/agent-mailbox:main-1798036083-320ef8a2 # {"$imagepolicy": "flux-system:agent-mailbox"}
+          image: ghcr.io/barissekerciler/tahta:main-1798039161-5b5dd15a # {"$imagepolicy": "flux-system:tahta"}
           env:
             - name: DATABASE_URL
               valueFrom:
@@ -45,11 +45,24 @@ spec:
                 secretKeyRef:
                   name: agent-mailbox-signing-key
                   key: SIGNING_KEY
-            # The caller's namespace decides which name it may use.
-            - name: IDENTITY
-              value: kubernetes
-            - name: SPACES
-              value: claude-code=claude,codex=codex,grok-bot=grok
+            - name: CLAUDE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-key-claude
+                  key: SPACE_KEY
+            - name: CODEX_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-key-codex
+                  key: SPACE_KEY
+            - name: GROK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-key-grok
+                  key: SPACE_KEY
+            # The key a client sends decides which name it may use.
+            - name: SPACE_KEYS
+              value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
             - name: ALLOWED_HOSTS
               value: agent-mail.agent-mail.svc.cluster.local
             - name: MCP_LISTEN

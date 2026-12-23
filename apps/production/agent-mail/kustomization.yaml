@@ -8,6 +8,9 @@ resources:
   - agent-mailbox-db-secret.yaml
   - agent-mailbox-web-db-secret.yaml
   - agent-mailbox-signing-key-secret.yaml
+  - agent-mailbox-key-claude-secret.yaml
+  - agent-mailbox-key-codex-secret.yaml
+  - agent-mailbox-key-grok-secret.yaml
   - library-configmap.yaml
   - deployment.yaml
   - service.yaml

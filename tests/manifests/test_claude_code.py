@@ -144,9 +144,7 @@ def test_the_box_reads_only_cluster_scoped_kinds_cluster_wide():
     assert {(row["kind"], row["metadata"]["name"]) for row in rendered()
             if row["kind"] in {"Role", "ClusterRole"}} == {
         ("ClusterRole", "claude-code-read"), ("ClusterRole", "claude-code-read-namespaced"),
-        ("Role", "claude-code-delete-pods"),
-        # Agent Mail's, not the box's.
-        ("Role", "agent-mail-caller-lookup")}
+        ("Role", "claude-code-delete-pods")}
 
 
 def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():

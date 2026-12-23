@@ -68,6 +68,11 @@ spec:
               value: C.UTF-8
             - name: TERM
               value: xterm-256color
+            - name: AGENT_MAIL_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-key-claude
+                  key: SPACE_KEY
             - name: CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX
               value: homelab-claude-agent
             - name: CLAUDE_PERMISSION_MODE

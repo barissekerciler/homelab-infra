@@ -11,6 +11,7 @@ resources:
   - rbac.yaml
   - networkpolicy.yaml
   - ghcr-pull-secret.yaml
+  - agent-mailbox-key-codex-secret.yaml
   - browser-pv.yaml
   - browser-pvc.yaml
   - browser-configmap.yaml
@@ -22,5 +23,3 @@ resources:
 components:
   # The Codex box reads this namespace.
   - read-access
-  # Agent Mail recognizes the box by its pod.
-  - ../agent-mail/caller-lookup
