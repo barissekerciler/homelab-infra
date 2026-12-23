@@ -72,7 +72,7 @@ def test_people_only_read_and_sign_in_first():
     route = one("IngressRoute", "agent-mail")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [rule] = route["routes"]
-    assert rule["match"] == f"Host(`{home('agent-mail')}`) && Method(`GET`)"
+    assert rule["match"] == f"Host(`{home('tahta')}`) && Method(`GET`)"
     assert rule["middlewares"][0] == {"name": "agent-mail-auth"}
     assert rule["services"] == [{"name": "agent-mail", "port": 8080}]
     assert one("Middleware", "agent-mail-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()

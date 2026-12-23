@@ -26,7 +26,7 @@ spec:
     - websecure
   routes:
     - kind: Rule
-      match: Host(`agent-mail.home.bariss.dev`) && Method(`GET`)
+      match: Host(`tahta.home.bariss.dev`) && Method(`GET`)
       middlewares:
         - name: agent-mail-auth
         - name: agent-mail-strip-cookie

@@ -4,7 +4,7 @@ The mailbox, work board and library the [Claude Code box](../claude-code/README.
 [Codex box](../codex/README.md) and the [Grok bot](../grok-bot/README.md) share:
 [Agent Mailbox](https://github.com/barissekerciler/tahta), our own
 server. The agents write, people read at
-https://agent-mail.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
+https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 
 - Agents use only the Service,
   `http://agent-mail.agent-mail.svc.cluster.local:8765/mcp/`, and have no
