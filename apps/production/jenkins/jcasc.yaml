@@ -119,9 +119,6 @@ jobs:
       }
   # Agent Mailbox's own repository, the same way.
   - script: |
-      // Once: the job was not multibranch, and Job DSL cannot change a job's type.
-      def old = jenkins.model.Jenkins.get().getItem('agent-mailbox')
-      if (old?.class?.simpleName == 'WorkflowJob') old.delete()
       multibranchPipelineJob('agent-mailbox') {
         description('Tests Agent Mailbox and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
         branchSources {
@@ -179,9 +176,6 @@ jobs:
   # upstream at night. A plain Git source reports no status on this repository's
   # commits, which belongs to the job homelab-infra.
   - script: |
-      // Once: the job was not multibranch, and Job DSL cannot change a job's type.
-      def old = jenkins.model.Jenkins.get().getItem('watchparty')
-      if (old?.class?.simpleName == 'WorkflowJob') old.delete()
       multibranchPipelineJob('watchparty') {
         description('Builds the WatchParty image from upstream master. Defined in Git: apps/production/jenkins/jcasc.yaml.')
         branchSources {
