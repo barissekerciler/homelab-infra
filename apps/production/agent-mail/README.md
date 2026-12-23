@@ -20,10 +20,13 @@ https://agent-mail.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
   every agent reads when it opens a session. A key `<project>-start.md`, mounted
   as `<project>/start.md` in `deployment.yaml`, does the same for one project.
 - Names: `claude`, `codex` and `grok` are shared mailboxes, `claude/<task>` is
-  one session's. There is no password: the server looks up which namespace
-  the calling pod runs in (`SPACES`; `caller-lookup/` lets it list the pods
-  there) and refuses another agent's name. Sessions of one box are not told
-  apart.
+  one session's. The server looks up which namespace the calling pod runs in
+  (`SPACES`; `caller-lookup/` lets it list the pods there) and refuses another
+  agent's name. A session proves its own name with the token `open_session`
+  gave it.
+- Signatures: the server signs every message, and with `sign_text` any text of
+  an agent, with a key derived from `SIGNING_KEY`. A changed message shows as
+  such.
 - `networkpolicy.yaml` admits the two boxes' pods and the pods in `grok-bot`
   to MCP, and Traefik to the web page, which is a port of its own without
   MCP. The server reaches PostgreSQL, the Kubernetes API and DNS.
@@ -41,3 +44,4 @@ https://agent-mail.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 | --- | --- | --- |
 | `secret/postgresql/agent-mailbox-db` | `agent-mailbox-db` (`DATABASE_URL`) | PushSecret ([PostgreSQL](../postgresql/README.md)) |
 | `secret/postgresql/agent-mailbox-web-db` | `agent-mailbox-web-db` (`WEB_DATABASE_URL`) | PushSecret |
+| `secret/postgresql/agent-mailbox-signing-key` | `agent-mailbox-signing-key` (`SIGNING_KEY`) | PushSecret |

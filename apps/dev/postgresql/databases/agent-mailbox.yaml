@@ -86,3 +86,28 @@ spec:
   login: true
   passwordSecret:
     name: agent-mailbox-web-db
+---
+# Signs the messages. Here because this namespace's OpenBao role writes generated values.
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: agent-mailbox-signing-key
+  namespace: postgresql
+spec:
+  refreshInterval: 1h
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  secretStoreRefs:
+    - kind: SecretStore
+      name: openbao-passwords
+  selector:
+    generatorRef:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: Password
+      name: role-password
+  data:
+    - match:
+        secretKey: password
+        remoteRef:
+          remoteKey: postgresql/agent-mailbox-signing-key
+          property: SIGNING_KEY

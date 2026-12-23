@@ -40,6 +40,11 @@ spec:
                 secretKeyRef:
                   name: agent-mailbox-web-db
                   key: WEB_DATABASE_URL
+            - name: SIGNING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-signing-key
+                  key: SIGNING_KEY
             # The caller's namespace decides which name it may use.
             - name: IDENTITY
               value: kubernetes

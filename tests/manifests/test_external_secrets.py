@@ -24,6 +24,8 @@ SHARED_KEYS = {
     # identities file on the NAS (truenas/apps/seaweedfs/config.py).
     "openbao-snapshots-s3": "shared/openbao-snapshots-s3",
     "cnpg-backups-s3": "shared/cnpg-backups-s3",
+    # Generated beside the mailbox's role passwords.
+    "agent-mailbox-signing-key": "postgresql/agent-mailbox-signing-key",
 }
 
 
