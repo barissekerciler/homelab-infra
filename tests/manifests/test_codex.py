@@ -121,7 +121,7 @@ def test_the_box_starts_remote_control_once_it_is_signed_in():
     start = box()["start.sh"]
     assert "curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh" in start
     assert "latest" not in start
-    assert 'cp /opt/box/box.md "$HOME/.codex/AGENTS.md"' in start
+    assert 'install -m 0644 /opt/box/box.md "$HOME/.codex/AGENTS.md"' in start
     assert start.index("codex login status") < start.index("codex remote-control start")
     rules = box()["box.md"]
     assert "delete pod -l app=codex-browser" in rules and "freenas-iscsi-csi-delete" in rules

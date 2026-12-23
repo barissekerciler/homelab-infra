@@ -340,7 +340,8 @@ data:
     [ -f "$HOME/.ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C codex@homelab -f "$HOME/.ssh/id_ed25519"
     # Codex reads its global instructions from this file and imports nothing.
     mkdir -p "$HOME/.codex"
-    cp /opt/box/box.md "$HOME/.codex/AGENTS.md"
+    # A plain cp keeps the read-only mode and fails the next time.
+    install -m 0644 /opt/box/box.md "$HOME/.codex/AGENTS.md"
     # Sessions work in ~/homelab-codex-agent, which /etc/codex/config.toml trusts.
     dir="$HOME/homelab-codex-agent"
     mkdir -p "$dir"
