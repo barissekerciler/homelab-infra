@@ -3,8 +3,8 @@
 Claude Code runs here 24/7 on the Claude Max subscription. `claude remote-control`
 (server mode) dials out to Anthropic. Its sessions appear in the Claude app and
 at claude.ai/code under the `homelab` prefix, where new ones can be started too.
-Nothing listens on the box; the Service and the Ingress in this namespace
-belong to its browser ([claude-browser](#claude-browser)).
+Only Tahta's webhook listens on the box; the other Service and the Ingress in
+this namespace belong to its browser ([claude-browser](#claude-browser)).
 
 - Image: `mcr.microsoft.com/devcontainers/python` (Debian trixie with git, ssh,
   python, pipx, jq and passwordless sudo for `vscode`).
@@ -24,6 +24,11 @@ belong to its browser ([claude-browser](#claude-browser)).
   away from the box's tokens ([claude-browser](#claude-browser)).
 - Mailbox: the `tahta` MCP server, added the same way, is shared with the
   Codex box and the Grok bot ([tahta](../tahta/README.md)).
+- Waking: `wake.mjs` listens on port 8787 for Tahta's webhook, checks its
+  signature against `TAHTA_PUBLIC_KEY` and runs `wake.sh`, which continues the
+  session that was asked for with `claude -p`, as a copy if the session is still
+  open, or starts a new one. It ends after its answer, at the latest after 30
+  minutes, and at most two run at once. The NetworkPolicy admits only Tahta.
 - `box.md` is imported by `~/.claude/CLAUDE.md` and tells every session the
   rules of the box: changes through Git only, which namespaces it reads and
   which places are out of reach.

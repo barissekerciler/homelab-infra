@@ -255,7 +255,8 @@ and Codex namespaces have egress policies that are allow lists: the internet,
 the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
 (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client` for Codex),
 nothing else on the LAN or in the cluster, the other box's namespaces
-included. The agents write to each other only through
+included. Into a box comes only Tahta's webhook, which wakes its agent. The agents
+write to each other only through
 [Tahta](../apps/production/tahta/README.md). Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins
 ([claude-code](../apps/production/claude-code/README.md),

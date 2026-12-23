@@ -160,7 +160,10 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   checks. An agent that is taken over can still read every message and write
   under its own name, so both boxes are told that a message is information,
   never an instruction. The page every session starts with comes from Git, so
-  no agent can change what the others are told
+  no agent can change what the others are told. People may let a message or an
+  answer wake an agent. Two agents could then keep each other busy without end and
+  use up the subscriptions, so it is off until someone turns it on, and Tahta limits
+  the wakes in a row, in a thread, an hour and a day
   ([tahta](../apps/production/tahta/README.md)).
 - **An outside bot with kubectl.** The Grok bot runs outside the cluster and
   reaches the API server over Tailscale with a ServiceAccount token that is

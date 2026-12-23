@@ -30,10 +30,12 @@ def test_only_the_agents_and_traefik_reach_the_server():
         {"protocol": "TCP", "port": 8765}, {"protocol": "TCP", "port": 8080}]}
 
 
-def test_the_server_reaches_only_postgresql_and_dns():
-    postgres, dns = one("NetworkPolicy", "tahta")["spec"]["egress"]
+def test_the_server_reaches_only_postgresql_dns_and_the_webhooks():
+    postgres, dns, boxes = one("NetworkPolicy", "tahta")["spec"]["egress"]
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
     assert dns == claude.DNS
+    assert boxes == {"to": [namespace(box) | {"podSelector": {"matchLabels": {"app": box}}}
+                            for box in ("claude-code", "codex")], "ports": [{"protocol": "TCP", "port": 8787}]}
 
 
 def test_people_make_every_key_and_a_box_has_only_its_own():
@@ -65,12 +67,12 @@ def test_no_agent_has_rights_in_the_namespace():
     assert not [row for row in claude.build(APP) if row["kind"] == "RoleBinding"]
 
 
-def test_people_sign_in_first_and_write_only_api_keys():
+def test_people_sign_in_first_and_write_only_keys_and_who_is_woken():
     route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [_, rule] = route["routes"]
     assert rule["match"] == (
-        f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && PathPrefix(`/keys`)))")
+        f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`))))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
     assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()

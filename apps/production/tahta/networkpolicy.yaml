@@ -1,5 +1,5 @@
 # In: the two boxes and the Grok bot's pods (MCP), Traefik (MCP and the web page).
-# Out: PostgreSQL and cluster DNS.
+# Out: PostgreSQL, cluster DNS and the boxes' webhooks.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -58,3 +58,19 @@ spec:
           port: 53
         - protocol: UDP
           port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: claude-code
+          podSelector:
+            matchLabels:
+              app: claude-code
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: codex
+          podSelector:
+            matchLabels:
+              app: codex
+      ports:
+        - protocol: TCP
+          port: 8787

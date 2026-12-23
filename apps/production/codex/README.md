@@ -4,8 +4,8 @@ OpenAI's Codex CLI runs here 24/7 on the ChatGPT subscription: the
 [Claude Code box](../claude-code/README.md) under other names, with its own
 home, browser and sandbox ([codex-agents](../codex-agents/README.md)).
 `codex remote-control` dials out to OpenAI, and the box appears in the ChatGPT
-mobile app as the host `homelab-codex-agent`. Nothing listens on the box; the
-Service and the Ingress in this namespace belong to its browser
+mobile app as the host `homelab-codex-agent`. Only Tahta's webhook listens on the box; the
+other Service and the Ingress in this namespace belong to its browser
 ([codex-browser](#codex-browser)).
 
 OpenAI documents Remote Control for hosts that run its desktop app on macOS
@@ -35,6 +35,9 @@ this box relies on it.
   - The `playwright` MCP server is the codex-browser pod, over HTTP.
   - The `tahta` MCP server is the mailbox shared with the Claude Code box
     and the Grok bot ([tahta](../tahta/README.md)).
+- Waking: `wake.mjs`, the same file as the Claude Code box's, receives Tahta's
+  webhook on port 8787, and `wake.sh` hands the prompt to the session with
+  `codex queue --resume` or starts one with `codex exec`.
   - `~/homelab-codex-agent`, where sessions work, is a trusted project.
 - `box.md` is copied to `~/.codex/AGENTS.md` at every start (Codex imports no
   file into its instructions) and tells every session the rules of the box:

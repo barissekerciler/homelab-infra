@@ -73,6 +73,14 @@ spec:
                 secretKeyRef:
                   name: tahta-key
                   key: TAHTA_KEY
+            - name: WAKE_AGENT
+              value: codex
+            # The key tahta.home.bariss.dev/agents shows.
+            - name: TAHTA_PUBLIC_KEY
+              value: -9ZKxCwtI-rHBQtoRm7qH9g5B5qjqWAqS_k5QZsPL78
+          ports:
+            - name: wake
+              containerPort: 8787
           resources:
             requests:
               cpu: 50m

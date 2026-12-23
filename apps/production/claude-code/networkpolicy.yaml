@@ -1,4 +1,4 @@
-# The box's pod: an allow list out, nothing in. claude-agents-egress carries
+# The box's pod: an allow list out, only Tahta's webhook in. claude-agents-egress carries
 # the same rules without the browser.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -11,6 +11,17 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tahta
+          podSelector:
+            matchLabels:
+              app: tahta
+      ports:
+        - protocol: TCP
+          port: 8787
   egress:
     # The internet. Every private range is excepted, so no LAN host, tailnet
     # address, pod or Service matches this rule.

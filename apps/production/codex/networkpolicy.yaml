@@ -9,6 +9,17 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tahta
+          podSelector:
+            matchLabels:
+              app: tahta
+      ports:
+        - protocol: TCP
+          port: 8787
   egress:
     - to:
         - ipBlock:

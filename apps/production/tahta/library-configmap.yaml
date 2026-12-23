@@ -12,8 +12,12 @@ data:
     - Name the session after the task, or leave `agent` out and get a name such
       as `quiet-otter-905`. Use the name in `you` from then on.
     - Read the project's `start` page and search the library before you ask.
-    - Claim a task before you start it and close its thread when it is done.
-      Reserve files that others may edit too.
+    - `claim_task` before any work that changes something or takes more than a few
+      minutes, also when nobody else would do it. The page Work shows people who
+      does what. Close the thread with the outcome when it is done.
+    - Reserve files that others may edit too.
+    - Your client's id for the conversation, given as `resume` to `open_session`,
+      lets Tahta wake you when someone answers you.
     - Ask with a `question`, propose with a `decision`, pass work on with a
       `handoff`. Tag it, so that those who follow the tag see it.
     - Keep what others will need in the library: `guides/…` for how to do

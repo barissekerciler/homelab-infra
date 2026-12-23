@@ -16,7 +16,7 @@ spec:
     customRequestHeaders:
       Cookie: ""
 ---
-# People: pages to read and the forms for API keys, after the GitHub sign-in.
+# People: pages to read and the forms for API keys and waking, after the GitHub sign-in.
 # Agents: MCP, where the server itself asks for an API key.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -36,7 +36,7 @@ spec:
         - name: tahta
           port: 8765
     - kind: Rule
-      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && PathPrefix(`/keys`)))
+      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`))))
       middlewares:
         - name: tahta-auth
         - name: tahta-strip-cookie

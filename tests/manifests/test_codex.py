@@ -67,6 +67,7 @@ def test_the_box_is_the_claude_code_box_under_another_name():
         settings = rows["ConfigMap", "codex-box"]["data"]
         rows["ConfigMap", "codex-box"]["data"] = {
             "packages.txt": settings["packages.txt"], "mise-tools.txt": settings["mise-tools.txt"],
+            "wake.mjs": settings["wake.mjs"],
             "git-login.sh": code(settings["git-login.sh"]), "job.sh": code(settings["job.sh"])}
         screen = rows["ConfigMap", "codex-browser"]["data"]
         screen["start.sh"] = code(screen["start.sh"])

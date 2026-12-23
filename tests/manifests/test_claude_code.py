@@ -95,16 +95,19 @@ def test_the_box_preempts_rather_than_waits():
     assert priority["value"] > 0
 
 
-def test_nothing_listens_on_the_box():
-    # The Service and the Ingress in the namespace are the browser's.
+def test_only_tahta_reaches_the_box_and_only_its_webhook():
+    # The other Service and the Ingress are the browser's.
     assert {(row["kind"], row["metadata"]["name"]) for row in rendered()
             if row["kind"] in {"Service", "Ingress", "IngressRoute"}} == {
-        ("Service", "claude-browser"), ("Ingress", "claude-browser")}
+        ("Service", "claude-code"), ("Service", "claude-browser"), ("Ingress", "claude-browser")}
     assert one("Service", "claude-browser")["spec"]["selector"] == {"app": "claude-browser"}
     policy = one("NetworkPolicy", "claude-code")
     assert policy["spec"]["podSelector"] == {"matchLabels": {"app": "claude-code"}}
     assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
-    assert "ingress" not in policy["spec"]
+    assert policy["spec"]["ingress"] == [{
+        "from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "tahta"}},
+                  "podSelector": {"matchLabels": {"app": "tahta"}}}],
+        "ports": [{"protocol": "TCP", "port": 8787}]}]
 
 
 def box_bindings(kind, box=BOX):
