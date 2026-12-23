@@ -26,7 +26,7 @@ SHARED_KEYS = {
     "cnpg-backups-s3": "shared/cnpg-backups-s3",
     # Generated beside the mailbox's role passwords.
     "tahta-signing-key": "postgresql/tahta-signing-key",
-    **{f"tahta-key-{agent}": f"postgresql/tahta-key-{agent}" for agent in ("claude", "codex", "grok")},
+    **{f"tahta-key-{agent}": f"postgresql/tahta-key-{agent}" for agent in ("claude", "codex")},
 }
 
 

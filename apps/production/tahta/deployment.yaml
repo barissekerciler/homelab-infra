@@ -51,27 +51,6 @@ spec:
                 secretKeyRef:
                   name: tahta-signing-key
                   key: SIGNING_KEY
-            - name: CLAUDE_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: tahta-key-claude
-                  key: SPACE_KEY
-            - name: CODEX_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: tahta-key-codex
-                  key: SPACE_KEY
-            - name: GROK_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: tahta-key-grok
-                  key: SPACE_KEY
-            # The key a client sends decides which name it may use.
-            - name: AGENT_KEYS
-              value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
-            # The same for the version before AGENT_KEYS; goes with it.
-            - name: SPACE_KEYS
-              value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
             - name: ALLOWED_HOSTS
               value: tahta.tahta.svc.cluster.local,tahta.home.bariss.dev
             - name: MCP_LISTEN

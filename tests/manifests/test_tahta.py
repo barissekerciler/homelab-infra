@@ -40,13 +40,12 @@ def key_of(agent):
     return {"secretKeyRef": {"name": f"tahta-key-{agent}", "key": "SPACE_KEY"}}
 
 
-def test_a_key_decides_the_name_and_a_box_has_only_its_own():
+def test_people_make_every_key_and_a_box_has_only_its_own():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
-    assert env["AGENT_KEYS"] == "claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)"
+    assert env["MANAGE_KEYS"] == "true"
     assert "AGENTS" not in env
-    for agent in ("claude", "codex", "grok"):
-        assert env[f"{agent.upper()}_KEY"] == key_of(agent)
+    assert not [row for row in claude.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
     for box, agent in (("claude-code", "claude"), ("codex", "codex")):
         path = f"apps/production/{box}"
         [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
@@ -88,7 +87,7 @@ def test_agents_outside_the_cluster_need_only_a_key():
     assert rule["services"] == [{"name": "tahta", "port": 8765}]
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value") for row in container["env"]}
-    assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "AGENT_KEYS" in env
+    assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "AGENTS" not in env
 
 
 def test_both_boxes_use_the_mailbox():
