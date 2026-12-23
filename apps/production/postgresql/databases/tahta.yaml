@@ -27,9 +27,11 @@ kind: DatabaseRole
 metadata:
   name: tahta
   namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   cluster:
-    name: postgres-pantry
+    name: postgres
   name: tahta
   login: true
   passwordSecret:
@@ -40,9 +42,11 @@ kind: Database
 metadata:
   name: tahta
   namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   cluster:
-    name: postgres-pantry
+    name: postgres
   name: tahta
   owner: tahta
   permissions:
@@ -79,9 +83,11 @@ kind: DatabaseRole
 metadata:
   name: tahta-web
   namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   cluster:
-    name: postgres-pantry
+    name: postgres
   name: tahta_web
   login: true
   passwordSecret:

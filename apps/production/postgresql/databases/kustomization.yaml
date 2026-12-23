@@ -14,3 +14,6 @@ resources:
   - vikunja-db-secret.yaml
   - umami.yaml
   - umami-db-secret.yaml
+  - tahta.yaml
+  - tahta-db-secret.yaml
+  - tahta-web-db-secret.yaml
