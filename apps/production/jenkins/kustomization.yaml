@@ -16,6 +16,7 @@ configMapGenerator:
     files:
       - jcasc.yaml
     options:
+      disableNameSuffixHash: true
       labels:
         jenkins-jenkins-config: "true"
 
