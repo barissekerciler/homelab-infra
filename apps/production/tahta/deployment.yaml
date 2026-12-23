@@ -70,7 +70,7 @@ spec:
             - name: SPACE_KEYS
               value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
             - name: ALLOWED_HOSTS
-              value: tahta.tahta.svc.cluster.local
+              value: tahta.tahta.svc.cluster.local,tahta.home.bariss.dev
             - name: MCP_LISTEN
               value: 0.0.0.0:8765
             - name: WEB_LISTEN

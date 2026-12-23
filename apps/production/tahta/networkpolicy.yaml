@@ -1,4 +1,4 @@
-# In: the two boxes and the Grok bot's pods (MCP), Traefik (the web page).
+# In: the two boxes and the Grok bot's pods (MCP), Traefik (MCP and the web page).
 # Out: PostgreSQL and cluster DNS.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -34,6 +34,8 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: traefik
       ports:
+        - protocol: TCP
+          port: 8765
         - protocol: TCP
           port: 8080
   egress:

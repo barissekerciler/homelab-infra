@@ -19,14 +19,15 @@ def namespace(name):
     return {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": name}}}
 
 
-def test_only_the_agents_reach_mcp_and_only_traefik_the_web():
+def test_only_the_agents_and_traefik_reach_the_server():
     spec = one("NetworkPolicy", "tahta")["spec"]
     assert spec["podSelector"] == {} and spec["policyTypes"] == ["Ingress", "Egress"]
     mcp, web = spec["ingress"]
     assert mcp == {"from": [
         *(namespace(box) | {"podSelector": {"matchLabels": {"app": box}}} for box in ("claude-code", "codex")),
         namespace("grok-bot")], "ports": [{"protocol": "TCP", "port": 8765}]}
-    assert web == {"from": [namespace("traefik")], "ports": [{"protocol": "TCP", "port": 8080}]}
+    assert web == {"from": [namespace("traefik")], "ports": [
+        {"protocol": "TCP", "port": 8765}, {"protocol": "TCP", "port": 8080}]}
 
 
 def test_the_server_reaches_only_postgresql_and_dns():
@@ -71,12 +72,23 @@ def test_no_agent_has_rights_in_the_namespace():
 def test_people_sign_in_first_and_write_only_api_keys():
     route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
-    [rule] = route["routes"]
+    [_, rule] = route["routes"]
     assert rule["match"] == (
         f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && PathPrefix(`/keys`)))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
     assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()
+
+
+def test_agents_outside_the_cluster_need_only_a_key():
+    [rule, _] = one("IngressRoute", "tahta")["spec"]["routes"]
+    assert rule["match"] == f"Host(`{home('tahta')}`) && (Path(`/mcp`) || Path(`/mcp/`))"
+    assert rule["priority"] == 1000
+    assert rule["middlewares"] == [{"name": "tahta-strip-cookie"}]
+    assert rule["services"] == [{"name": "tahta", "port": 8765}]
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
+    env = {row["name"]: row.get("value") for row in container["env"]}
+    assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "SPACE_KEYS" in env
 
 
 def test_both_boxes_use_the_mailbox():
