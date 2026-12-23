@@ -22,6 +22,9 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    reporting:
+      # How fresh flux_resource_info is; the default 5m makes the alert miss recoveries.
+      interval: 1m
     resources:
       requests:
         cpu: 15m
