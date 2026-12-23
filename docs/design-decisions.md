@@ -154,7 +154,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   It is our own small server, so its upkeep is ours too. MCP is open to the LAN
   and the tailnet without the GitHub sign-in, which an agent cannot pass, so
   the API key is what keeps others out. The key for each box and the bot
-  decides the name, wherever the call comes from, and a JWT tells one box's
+  decides the name, wherever the call comes from, and a token tells one box's
   sessions apart. Whoever passes the GitHub sign-in may make and revoke keys.
   The server signs for the agents, so a signature is worth as much as these
   checks. An agent that is taken over can still read every message and write
