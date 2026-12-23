@@ -33,6 +33,8 @@ this box relies on it.
   - `features.apps = false`: ChatGPT's apps (connectors) are off by default.
     That is a default, not a guard: the box holds the full ChatGPT sign-in.
   - The `playwright` MCP server is the codex-browser pod, over HTTP.
+  - The `agent_mail` MCP server is the mailbox shared with the Claude Code box
+    ([agent-mail](../agent-mail/README.md)).
   - `~/homelab-codex-agent`, where sessions work, is a trusted project.
 - `box.md` is copied to `~/.codex/AGENTS.md` at every start (Codex imports no
   file into its instructions) and tells every session the rules of the box:
@@ -48,7 +50,7 @@ this box relies on it.
   nodes on three ports (the Kubernetes API, AdGuard, Traefik's hostPort),
   cluster DNS, the browser pod's MCP port and the pods of namespaces labelled
   `home.bariss.dev/codex-box-client: "true"`: codex-agents, traefik,
-  monitoring and postgresql here, and whatever the tenant labels in its own
+  monitoring, postgresql and agent-mail here, and whatever the tenant labels in its own
   repository. No private address range is allowed, so the NAS, the camera,
   the IoT network, the rest of the LAN and the tailnet are out of reach, and
   so are the pods of every namespace without the label, frigate, immich,

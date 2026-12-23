@@ -1,0 +1,30 @@
+# In: the two boxes and Traefik. Out: nothing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-mail
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: claude-code
+          podSelector:
+            matchLabels:
+              app: claude-code
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: codex
+          podSelector:
+            matchLabels:
+              app: codex
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8765

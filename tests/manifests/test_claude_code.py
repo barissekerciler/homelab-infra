@@ -200,7 +200,7 @@ def test_only_these_namespaces_admit_the_box():
     # A tenant namespace sets the label in the tenant's repository.
     labelled = {row["metadata"]["name"] for row in everything() if row["kind"] == "Namespace"
                 and CLIENT in (row["metadata"].get("labels") or {})}
-    assert labelled == {"claude-agents", "traefik", "monitoring", "postgresql"}
+    assert labelled == {"claude-agents", "traefik", "monitoring", "postgresql", "agent-mail"}
 
 
 def test_claude_runs_as_the_non_root_user():

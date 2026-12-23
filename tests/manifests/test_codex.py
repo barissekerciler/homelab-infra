@@ -92,7 +92,7 @@ def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_its_nam
     assert bound == expected
     labelled = {row["metadata"]["name"] for row in claude.everything() if row["kind"] == "Namespace"
                 and CLIENT in (row["metadata"].get("labels") or {})}
-    assert labelled == {"codex-agents", "traefik", "monitoring", "postgresql"}
+    assert labelled == {"codex-agents", "traefik", "monitoring", "postgresql", "agent-mail"}
 
 
 def test_codex_runs_on_the_subscription_and_is_named_in_the_app():

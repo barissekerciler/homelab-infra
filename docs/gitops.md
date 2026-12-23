@@ -244,7 +244,8 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it. WatchParty, built from upstream master, and Jenkins' build pods have
+it, Agent Mail only the Claude Code and Codex boxes and Traefik, which passes
+it nothing but `GET`. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
@@ -253,7 +254,8 @@ and Codex namespaces have egress policies that are allow lists: the internet,
 the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
 (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client` for Codex),
 nothing else on the LAN or in the cluster, the other box's namespaces
-included. Through Traefik a box still reaches every home host's route,
+included. The two boxes write to each other only through
+[Agent Mail](../apps/production/agent-mail/README.md). Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins
 ([claude-code](../apps/production/claude-code/README.md),
 [codex](../apps/production/codex/README.md)).
@@ -468,7 +470,7 @@ no image tag for it, and an added container that runs the app's own image
   release inside their current major (`^<version>`), so minors and patches
   arrive by themselves and a new major is a manual change of the range.
   Exceptions, each explained in its file: 0.x images keep their minor where a
-  minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
+  minor breaks things (Frigate `~0.18`, Agent Mail `~0.3`) and take every 0.x release otherwise
   (the Intel GPU plugin, uv for the box's job pods);
   cloudflared's calendar versions have no upper bound.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`,

@@ -1,0 +1,53 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: agent-mail-auth
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: agent-mail-home
+spec:
+  redirectRegex:
+    regex: ^https://([^/]+)/$
+    replacement: https://${1}/mail
+---
+# The sign-in cookie is valid for every home host; it stops here.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: agent-mail-strip-cookie
+spec:
+  headers:
+    customRequestHeaders:
+      Cookie: ""
+---
+# People only read: no writing method, no compose form, no /mcp.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: agent-mail
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`agent-mail.home.bariss.dev`) && Path(`/`) && Method(`GET`)
+      middlewares:
+        - name: agent-mail-auth
+        - name: agent-mail-home
+      services:
+        - name: agent-mail
+          port: 8765
+    - kind: Rule
+      match: Host(`agent-mail.home.bariss.dev`) && PathPrefix(`/mail`) && Method(`GET`) && !PathRegexp(`^/mail/[^/]+/overseer`)
+      middlewares:
+        - name: agent-mail-auth
+        - name: agent-mail-strip-cookie
+      services:
+        - name: agent-mail
+          port: 8765
+  tls: {}

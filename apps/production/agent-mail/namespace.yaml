@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-mail
+  labels:
+    home.bariss.dev/claude-box-client: "true"
+    home.bariss.dev/codex-box-client: "true"
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

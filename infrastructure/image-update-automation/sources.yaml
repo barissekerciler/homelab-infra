@@ -202,3 +202,12 @@ spec:
   interval: 1h
   secretRef:
     name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: agent-mail
+  namespace: flux-system
+spec:
+  image: ghcr.io/dicklesworthstone/mcp_agent_mail_rust
+  interval: 12h
