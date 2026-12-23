@@ -132,7 +132,7 @@ of them.
   own host by a Pages Function to `umami.bariss.dev`
 - `tahta` (`apps/production/tahta`): the mailbox, work board and
   library the two boxes and the Grok bot share over MCP, through its Service only;
-  people only read it, behind the GitHub sign-in
+  people read it and give out its API keys, behind the GitHub sign-in
 - `watchparty` (`apps/production/watchparty`): watching videos together on
   `watch.home.bariss.dev`, open to the LAN and the tailnet without a sign-in;
   Jenkins builds its image from upstream master at night

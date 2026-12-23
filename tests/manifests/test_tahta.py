@@ -1,4 +1,4 @@
-"""Tahta: only the two boxes and the Grok bot write, under their own names; people read behind the GitHub sign-in."""
+"""Tahta: only the two boxes and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
 
 import tomllib
 
@@ -68,11 +68,12 @@ def test_no_agent_has_rights_in_the_namespace():
     assert not [row for row in claude.build(APP) if row["kind"] == "RoleBinding"]
 
 
-def test_people_only_read_and_sign_in_first():
+def test_people_sign_in_first_and_write_only_api_keys():
     route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [rule] = route["routes"]
-    assert rule["match"] == f"Host(`{home('tahta')}`) && Method(`GET`)"
+    assert rule["match"] == (
+        f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && PathPrefix(`/keys`)))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
     assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()

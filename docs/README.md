@@ -27,5 +27,5 @@ Runbooks sit next to what they describe:
 | [claude-agents](../apps/production/claude-agents/README.md) | The box's sandbox namespace and its guards |
 | [Codex box](../apps/production/codex/README.md) | The 24/7 Codex box: settings, rights, sign-in and pairing, and its browser pod |
 | [codex-agents](../apps/production/codex-agents/README.md) | The Codex box's sandbox namespace |
-| [Tahta](../apps/production/tahta/README.md) | The mailbox, work board and library the agents share: access, the read-only web view, data |
+| [Tahta](../apps/production/tahta/README.md) | The mailbox, work board and library the agents share: access, API keys, the web pages, data |
 | [grok-bot](../apps/production/grok-bot/README.md) | The Grok bot's namespace, its guards and its kubeconfig |

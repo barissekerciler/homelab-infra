@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tahta
-          image: ghcr.io/barissekerciler/tahta:main-1798041494-48a28093 # {"$imagepolicy": "flux-system:tahta"}
+          image: ghcr.io/barissekerciler/tahta:main-1798042830-50250a53 # {"$imagepolicy": "flux-system:tahta"}
           env:
             - name: DATABASE_URL
               valueFrom:
@@ -75,6 +75,9 @@ spec:
               value: 0.0.0.0:8765
             - name: WEB_LISTEN
               value: 0.0.0.0:8080
+            # The pages are behind the GitHub sign-in.
+            - name: MANAGE_KEYS
+              value: "true"
             - name: LIBRARY_DIR
               value: /library
           volumeMounts:

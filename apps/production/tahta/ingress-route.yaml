@@ -16,7 +16,7 @@ spec:
     customRequestHeaders:
       Cookie: ""
 ---
-# The web port: pages to read, no MCP.
+# The web port: pages to read and the forms for API keys, no MCP.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -26,7 +26,7 @@ spec:
     - websecure
   routes:
     - kind: Rule
-      match: Host(`tahta.home.bariss.dev`) && Method(`GET`)
+      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && PathPrefix(`/keys`)))
       middlewares:
         - name: tahta-auth
         - name: tahta-strip-cookie

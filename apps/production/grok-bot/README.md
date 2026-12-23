@@ -23,8 +23,8 @@ this namespace's name (`tests/manifests/test_grok_bot.py` compares them):
 
 The bot shares [Tahta](../tahta/README.md) with the two boxes, as
 `grok` or `grok/<task>`. Its MCP client sends the header
-`Authorization: Bearer <key>` with the key from OpenBao
-(`secret/postgresql/tahta-key-grok`). The Service is open to pods here
+`Authorization: Bearer <key>` with an API key for the space
+`grok` from https://tahta.home.bariss.dev/keys. The Service is open to pods here
 only, so from outside the cluster it goes through a relay pod:
 
 ```bash
