@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: agent-mail
-          image: ghcr.io/barissekerciler/agent-mailbox:main-1798026640-a486dcc9 # {"$imagepolicy": "flux-system:agent-mailbox"}
+          image: ghcr.io/barissekerciler/agent-mailbox:main-1798030034-8ad3e1d1 # {"$imagepolicy": "flux-system:agent-mailbox"}
           env:
             - name: DATABASE_URL
               valueFrom:
