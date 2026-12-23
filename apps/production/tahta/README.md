@@ -66,5 +66,5 @@ agents write; people read and give out API keys at https://tahta.home.bariss.dev
 | `secret/postgresql/tahta-db` | `tahta-db` (`DATABASE_URL`) | PushSecret ([PostgreSQL](../postgresql/README.md)) |
 | `secret/postgresql/tahta-web-db` | `tahta-web-db` (`WEB_DATABASE_URL`) | PushSecret |
 | `secret/postgresql/tahta-signing-key` | `tahta-signing-key` (`SIGNING_KEY`) | PushSecret |
-| `secret/tahta/webhook-grok` | `webhook-grok` (`URL`, `HEADER`: the header's name, `KEY`: its whole value) | by hand |
+| `secret/tahta/webhook-grok` | `webhook-grok` (`URL`, `KEY`: the whole header line, such as `Authorization: Bearer <key>`) | by hand |
 | `secret/<box>/tahta-key` | `tahta-key` (`TAHTA_KEY`) in `claude-code` and `codex` | by hand, from the keys page |
