@@ -51,6 +51,12 @@ spec:
               value: 0.0.0.0:8765
             - name: WEB_LISTEN
               value: 0.0.0.0:8080
+            - name: LIBRARY_DIR
+              value: /library
+          volumeMounts:
+            - name: library
+              mountPath: /library
+              readOnly: true
           ports:
             - name: mcp
               containerPort: 8765
@@ -87,3 +93,10 @@ spec:
             limits:
               cpu: "1"
               memory: 256Mi
+      volumes:
+        - name: library
+          configMap:
+            name: agent-mail-library
+            items:
+              - key: general-start.md
+                path: general/start.md

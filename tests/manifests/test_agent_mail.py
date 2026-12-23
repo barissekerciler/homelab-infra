@@ -52,6 +52,16 @@ def test_a_name_belongs_to_the_calling_pods_namespace():
         assert role["rules"] == [{"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]}]
 
 
+def test_every_session_starts_with_the_page_from_git():
+    pod = one("Deployment", "agent-mail")["spec"]["template"]["spec"]
+    [container], [volume] = pod["containers"], pod["volumes"]
+    assert {"name": "LIBRARY_DIR", "value": "/library"} in container["env"]
+    assert container["volumeMounts"] == [{"name": volume["name"], "mountPath": "/library", "readOnly": True}]
+    [item] = volume["configMap"]["items"]
+    assert item["path"] == "general/start.md"
+    assert one("ConfigMap", volume["configMap"]["name"])["data"][item["key"]].startswith("# ")
+
+
 def test_no_agent_has_rights_in_the_namespace():
     assert not [row for row in claude.build(APP) if row["kind"] == "RoleBinding"]
 

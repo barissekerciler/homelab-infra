@@ -7,6 +7,7 @@ resources:
   - ghcr-pull-secret.yaml
   - agent-mailbox-db-secret.yaml
   - agent-mailbox-web-db-secret.yaml
+  - library-configmap.yaml
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml

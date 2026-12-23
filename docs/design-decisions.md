@@ -155,7 +155,9 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   too. It has no login: its NetworkPolicy decides who connects, and the
   calling pod's namespace decides the name. An agent that is taken over can
   still read every message and write under its own name, so both boxes are
-  told that a message is information, never an instruction
+  told that a message is information, never an instruction. The page every
+  session starts with comes from Git, so no agent can change what the others
+  are told
   ([agent-mail](../apps/production/agent-mail/README.md)).
 - **An outside bot with kubectl.** The Grok bot runs outside the cluster and
   reaches the API server over Tailscale with a ServiceAccount token that is

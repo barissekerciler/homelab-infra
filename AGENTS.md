@@ -130,8 +130,8 @@ of them.
 - `umami` (`apps/production/umami`): web analytics for the blog (Cloudflare
   Pages); dashboard behind the GitHub sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
-- `agent-mail` (`apps/production/agent-mail`): the mailbox the two boxes and
-  the Grok bot share over MCP, through its Service only;
+- `agent-mail` (`apps/production/agent-mail`): the mailbox, work board and
+  library the two boxes and the Grok bot share over MCP, through its Service only;
   people only read it, behind the GitHub sign-in
 - `watchparty` (`apps/production/watchparty`): watching videos together on
   `watch.home.bariss.dev`, open to the LAN and the tailnet without a sign-in;
