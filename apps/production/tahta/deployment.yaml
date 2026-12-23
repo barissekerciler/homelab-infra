@@ -62,9 +62,14 @@ spec:
               value: "true"
             - name: LIBRARY_DIR
               value: /library
+            - name: WEBHOOK_DIR
+              value: /webhooks
           volumeMounts:
             - name: library
               mountPath: /library
+              readOnly: true
+            - name: webhook-grok
+              mountPath: /webhooks/grok
               readOnly: true
           ports:
             - name: mcp
@@ -114,3 +119,8 @@ spec:
             items:
               - key: general-start.md
                 path: general/start.md
+        # Without it, Tahta runs and cannot wake Grok.
+        - name: webhook-grok
+          secret:
+            secretName: webhook-grok
+            optional: true

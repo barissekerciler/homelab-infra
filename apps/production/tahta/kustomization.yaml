@@ -8,6 +8,7 @@ resources:
   - tahta-db-secret.yaml
   - tahta-web-db-secret.yaml
   - tahta-signing-key-secret.yaml
+  - webhook-grok-secret.yaml
   - library-configmap.yaml
   - deployment.yaml
   - service.yaml

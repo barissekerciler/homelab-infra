@@ -31,11 +31,23 @@ def test_only_the_agents_and_traefik_reach_the_server():
 
 
 def test_the_server_reaches_only_postgresql_dns_and_the_webhooks():
-    postgres, dns, boxes = one("NetworkPolicy", "tahta")["spec"]["egress"]
+    postgres, dns, boxes, others = one("NetworkPolicy", "tahta")["spec"]["egress"]
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
     assert dns == claude.DNS
     assert boxes == {"to": [namespace(box) | {"podSelector": {"matchLabels": {"app": box}}}
                             for box in ("claude-code", "codex")], "ports": [{"protocol": "TCP", "port": 8787}]}
+    [internet] = others["to"]
+    assert internet["ipBlock"]["cidr"] == "0.0.0.0/0"
+    assert {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"} <= set(internet["ipBlock"]["except"])
+    assert others["ports"] == [{"protocol": "TCP", "port": 443}]
+
+
+def test_only_the_server_reads_a_secret_webhook():
+    pod = one("Deployment", "tahta")["spec"]["template"]["spec"]
+    [container] = pod["containers"]
+    assert {"name": "WEBHOOK_DIR", "value": "/webhooks"} in container["env"]
+    assert {"name": "webhook-grok", "mountPath": "/webhooks/grok", "readOnly": True} in container["volumeMounts"]
+    assert {"name": "webhook-grok", "secret": {"secretName": "webhook-grok", "optional": True}} in pod["volumes"]
 
 
 def test_people_make_every_key_and_a_box_has_only_its_own():
@@ -55,9 +67,10 @@ def test_people_make_every_key_and_a_box_has_only_its_own():
 
 def test_every_session_starts_with_the_page_from_git():
     pod = one("Deployment", "tahta")["spec"]["template"]["spec"]
-    [container], [volume] = pod["containers"], pod["volumes"]
+    [container] = pod["containers"]
+    [volume] = [row for row in pod["volumes"] if "configMap" in row]
     assert {"name": "LIBRARY_DIR", "value": "/library"} in container["env"]
-    assert container["volumeMounts"] == [{"name": volume["name"], "mountPath": "/library", "readOnly": True}]
+    assert {"name": volume["name"], "mountPath": "/library", "readOnly": True} in container["volumeMounts"]
     [item] = volume["configMap"]["items"]
     assert item["path"] == "general/start.md"
     assert one("ConfigMap", volume["configMap"]["name"])["data"][item["key"]].startswith("# ")

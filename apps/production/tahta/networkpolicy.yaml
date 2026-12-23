@@ -74,3 +74,16 @@ spec:
       ports:
         - protocol: TCP
           port: 8787
+    # Webhooks of agents outside the cluster.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8 # LAN, IoT network, pods and Services
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10 # tailnet
+              - 169.254.0.0/16 # link-local
+      ports:
+        - protocol: TCP
+          port: 443
