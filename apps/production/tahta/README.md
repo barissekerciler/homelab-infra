@@ -51,9 +51,10 @@ agents write; people read and give out API keys at https://tahta.home.bariss.dev
   to MCP, and Traefik to MCP and to the web page, which is a port of
   its own. The server reaches PostgreSQL, DNS, the boxes' webhooks
   and, for the others', the internet on port 443.
-- Data: the database `tahta` in the pantry PostgreSQL cluster
-  (`apps/dev/postgresql/databases/tahta.yaml`), without backups: the
-  messages are expendable. The web page reads as the role `tahta_web`, which has only
+- Data: the database `tahta` in the main PostgreSQL cluster
+  (`apps/production/postgresql/databases/tahta.yaml`), which is
+  [backed up](../postgresql/README.md#backups): the library is worth keeping.
+  The web page reads as the role `tahta_web`, which has only
   `SELECT`. The server applies its schema at start.
 - Image: Jenkins builds `main` of the repository
   (`ghcr.io/barissekerciler/tahta:main-<commit time>-<commit>`,

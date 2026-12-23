@@ -27,8 +27,6 @@ kind: DatabaseRole
 metadata:
   name: tahta
   namespace: postgresql
-  annotations:
-    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   cluster:
     name: postgres
@@ -42,8 +40,6 @@ kind: Database
 metadata:
   name: tahta
   namespace: postgresql
-  annotations:
-    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   cluster:
     name: postgres
@@ -83,8 +79,6 @@ kind: DatabaseRole
 metadata:
   name: tahta-web
   namespace: postgresql
-  annotations:
-    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   cluster:
     name: postgres
