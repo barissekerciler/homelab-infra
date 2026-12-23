@@ -36,23 +36,23 @@ def test_the_server_reaches_only_postgresql_and_dns():
     assert dns == claude.DNS
 
 
-def key_of(space):
-    return {"secretKeyRef": {"name": f"tahta-key-{space}", "key": "SPACE_KEY"}}
+def key_of(agent):
+    return {"secretKeyRef": {"name": f"tahta-key-{agent}", "key": "SPACE_KEY"}}
 
 
 def test_a_key_decides_the_name_and_a_box_has_only_its_own():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
-    assert env["SPACE_KEYS"] == "claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)"
-    assert "SPACES" not in env
-    for space in ("claude", "codex", "grok"):
-        assert env[f"{space.upper()}_KEY"] == key_of(space)
-    for box, space in (("claude-code", "claude"), ("codex", "codex")):
+    assert env["AGENT_KEYS"] == "claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)"
+    assert "AGENTS" not in env
+    for agent in ("claude", "codex", "grok"):
+        assert env[f"{agent.upper()}_KEY"] == key_of(agent)
+    for box, agent in (("claude-code", "claude"), ("codex", "codex")):
         path = f"apps/production/{box}"
         [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
-        assert {"name": "TAHTA_KEY", "valueFrom": key_of(space)} in container["env"]
+        assert {"name": "TAHTA_KEY", "valueFrom": key_of(agent)} in container["env"]
         assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
-                and row["metadata"]["name"].startswith("tahta")] == [f"tahta-key-{space}"]
+                and row["metadata"]["name"].startswith("tahta")] == [f"tahta-key-{agent}"]
 
 
 def test_every_session_starts_with_the_page_from_git():
@@ -88,7 +88,7 @@ def test_agents_outside_the_cluster_need_only_a_key():
     assert rule["services"] == [{"name": "tahta", "port": 8765}]
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value") for row in container["env"]}
-    assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "SPACE_KEYS" in env
+    assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "AGENT_KEYS" in env
 
 
 def test_both_boxes_use_the_mailbox():

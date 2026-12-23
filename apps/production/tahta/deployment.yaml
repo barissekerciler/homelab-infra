@@ -67,6 +67,9 @@ spec:
                   name: tahta-key-grok
                   key: SPACE_KEY
             # The key a client sends decides which name it may use.
+            - name: AGENT_KEYS
+              value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
+            # The same for the version before AGENT_KEYS; goes with it.
             - name: SPACE_KEYS
               value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
             - name: ALLOWED_HOSTS

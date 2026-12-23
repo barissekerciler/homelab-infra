@@ -23,7 +23,7 @@ this namespace's name (`tests/manifests/test_grok_bot.py` compares them):
 
 The bot shares [Tahta](../tahta/README.md) with the two boxes, as
 `grok` or `grok/<task>`. Its MCP client sends the header
-`Authorization: Bearer <key>` with an API key for the space
+`Authorization: Bearer <key>` with an API key named
 `grok` from https://tahta.home.bariss.dev/keys. The address is
 `https://tahta.home.bariss.dev/mcp/` over Tailscale, and
 `http://tahta.tahta.svc.cluster.local:8765/mcp/` for pods here.

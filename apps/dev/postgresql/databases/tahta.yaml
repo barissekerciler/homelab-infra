@@ -112,7 +112,7 @@ spec:
           remoteKey: postgresql/tahta-signing-key
           property: SIGNING_KEY
 ---
-# The key each space of agents shows the mailbox.
+# The key each agent shows Tahta.
 apiVersion: external-secrets.io/v1alpha1
 kind: PushSecret
 metadata:
