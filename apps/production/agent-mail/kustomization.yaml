@@ -5,6 +5,8 @@ resources:
   - namespace.yaml
   - pv.yaml
   - pvc.yaml
+  - agent-mailbox-db-secret.yaml
+  - agent-mailbox-web-db-secret.yaml
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml

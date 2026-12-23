@@ -149,6 +149,37 @@ jobs:
           }
         }
       }
+  # Tests Agent Mailbox and builds its image (its own Jenkinsfile); polls main.
+  - script: |
+      pipelineJob('agent-mailbox') {
+        description('Tests Agent Mailbox and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
+        logRotator {
+          numToKeep(20)
+        }
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM {
+                scmpoll_spec('H/5 * * * *')
+              }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/barissekerciler/agent_mailbox.git')
+                }
+                branch('main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
 appearance:
   themeManager:
     disableUserThemes: false

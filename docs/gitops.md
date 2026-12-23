@@ -25,7 +25,7 @@ flowchart TB
       n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
-    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds WatchParty's image and<br/>the Claude Code box's browser image"]
+    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Agent Mailbox and the box's browser"]
   end
 
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
@@ -563,6 +563,12 @@ since upstream's own fails on its lock file) and pushes
 package, the same way: upstream's code runs in the BuildKit container, the
 `ghcr-push` token is in the push container. Image automation deploys the
 newest.
+
+The `agent-mailbox` job does the same for the agents' mailbox from its own
+repository ([agent_mailbox](https://github.com/barissekerciler/agent_mailbox)),
+with that repository's `Jenkinsfile`: it polls `main` every five minutes, runs
+the tests on PostgreSQL and SQLite and pushes
+`ghcr.io/barissekerciler/agent-mailbox:main-<commit time>-<commit>`.
 
 ## Backups and disaster recovery
 

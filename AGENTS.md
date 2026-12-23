@@ -79,8 +79,8 @@ of them.
 - `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): GitHub
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
 - `jenkins`: CI, including this repository's checks and the Claude Code
-  box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`)
-  and WatchParty's image (`watchparty`)
+  box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
+  WatchParty's image (`watchparty`) and Agent Mailbox's (`agent-mailbox`)
 - `cilium`: CNI (VXLAN, WireGuard between the nodes), kube-proxy replacement
   and NetworkPolicy enforcement; hostPorts answer on the LAN NIC and
   `tailscale0` (`talos/README.md`)

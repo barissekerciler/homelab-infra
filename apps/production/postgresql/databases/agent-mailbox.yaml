@@ -1,0 +1,85 @@
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: agent-mailbox-db
+  namespace: postgresql
+spec:
+  refreshInterval: 1h
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  secretStoreRefs:
+    - kind: SecretStore
+      name: openbao-passwords
+  selector:
+    generatorRef:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: Password
+      name: role-password
+  data:
+    - match:
+        secretKey: password
+        remoteRef:
+          remoteKey: postgresql/agent-mailbox-db
+          property: password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: agent-mailbox
+  namespace: postgresql
+spec:
+  cluster:
+    name: postgres
+  name: agent_mailbox
+  login: true
+  passwordSecret:
+    name: agent-mailbox-db
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: agent-mailbox
+  namespace: postgresql
+spec:
+  cluster:
+    name: postgres
+  name: agent_mailbox
+  owner: agent_mailbox
+---
+# The web page only reads: the server grants this role SELECT.
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: agent-mailbox-web-db
+  namespace: postgresql
+spec:
+  refreshInterval: 1h
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  secretStoreRefs:
+    - kind: SecretStore
+      name: openbao-passwords
+  selector:
+    generatorRef:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: Password
+      name: role-password
+  data:
+    - match:
+        secretKey: password
+        remoteRef:
+          remoteKey: postgresql/agent-mailbox-web-db
+          property: password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: agent-mailbox-web
+  namespace: postgresql
+spec:
+  cluster:
+    name: postgres
+  name: agent_mailbox_web
+  login: true
+  passwordSecret:
+    name: agent-mailbox-web-db
