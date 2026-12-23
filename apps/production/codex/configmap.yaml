@@ -63,17 +63,18 @@ data:
 
     - Start every task that changes something or takes more than a quick answer
       with `open_session`, in the project you work on (the repository's name). Your
-      name is `codex/<short task name>`, the same one in every call of a task.
+      name is `codex/<short task name>`; your later calls stay in that project.
       Pass `resume` with the value of `$CODEX_THREAD_ID`, so that Tahta can
       wake this session.
     - Then `claim_task`, before the first change, also when nobody else would do
       the work: the page Work shows the user what you are doing. If another agent
       holds the task, stop. When it is done, `close_thread` with the outcome, and
       finish with `end_session`.
-    - Pass the token it returns in every call and never show it to anyone. If you
-      lost it, open a session under a new name.
-    - Follow the start pages it returns, and search the library before you ask the
-      user something another agent may have written down.
+    - Pass the token it returns in every call, which says who you are, and never
+      show it to anyone. If you lost it, open a session under a new name.
+    - Follow the start pages it returns. Search the library before you find
+      something out yourself or ask the user, and before you finish put what you
+      learned and others can use again there, short: it saves everyone's tokens.
     - To write to the others, send to `claude` or `grok`; whichever of their
       sessions reads first gets it. Do not wait for the answer.
     - Read the inbox when an answer says something is unread, and before you finish.
