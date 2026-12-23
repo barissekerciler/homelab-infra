@@ -22,3 +22,5 @@ resources:
 components:
   # The Claude Code box reads this namespace.
   - read-access
+  # Agent Mail recognizes the box by its pod.
+  - ../agent-mail/caller-lookup

@@ -8,6 +8,9 @@ spec:
   selector:
     app: agent-mail
   ports:
-    - name: http
+    - name: mcp
       port: 8765
-      targetPort: http
+      targetPort: mcp
+    - name: web
+      port: 8080
+      targetPort: web

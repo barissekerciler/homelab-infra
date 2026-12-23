@@ -244,8 +244,8 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Agent Mail only the Claude Code and Codex boxes, the Grok bot's pods
-and Traefik, which passes it nothing but `GET`. WatchParty, built from upstream master, and Jenkins' build pods have
+it, Agent Mail only the Claude Code and Codex boxes and the Grok bot's pods,
+and on the port of its read-only web page Traefik. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
@@ -462,7 +462,7 @@ no image tag for it, and an added container that runs the app's own image
 `infrastructure/image-update-automation/` contains:
 
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
-  (Redlib, WatchParty and the Claude Code box's browser image hourly); the
+  (Redlib, WatchParty, Agent Mailbox and the Claude Code box's browser image hourly); the
   private images on `ghcr.io/barissekerciler` scan with
   `ghcr-pull-secret.yaml`
 - `policies/`: one ImagePolicy per image (two for uv, one per Python
@@ -470,7 +470,7 @@ no image tag for it, and an added container that runs the app's own image
   release inside their current major (`^<version>`), so minors and patches
   arrive by themselves and a new major is a manual change of the range.
   Exceptions, each explained in its file: 0.x images keep their minor where a
-  minor breaks things (Frigate `~0.18`, Agent Mail `~0.3`) and take every 0.x release otherwise
+  minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
   (the Intel GPU plugin, uv for the box's job pods);
   cloudflared's calendar versions have no upper bound.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`,
@@ -484,7 +484,7 @@ no image tag for it, and an added container that runs the app's own image
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
   for Frigate's model export. Jenkins' own builds, WatchParty
-  (`master-<commit time>-<commit>`) and the box's browser image
+  (`master-<commit time>-<commit>`), Agent Mailbox and the box's browser image
   (`main-<commit time>-<commit>`, [CI](#ci)), win by their commit time.
   `talos` and `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers

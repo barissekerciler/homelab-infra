@@ -3,8 +3,8 @@ kind: Kustomization
 namespace: agent-mail
 resources:
   - namespace.yaml
-  - pv.yaml
-  - pvc.yaml
+  - serviceaccount.yaml
+  - ghcr-pull-secret.yaml
   - agent-mailbox-db-secret.yaml
   - agent-mailbox-web-db-secret.yaml
   - deployment.yaml

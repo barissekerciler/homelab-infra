@@ -151,10 +151,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   ([codex](../apps/production/codex/README.md)).
 - **A mailbox between the agents.** The two boxes and the Grok bot write to
   each other through Agent Mail and nowhere else, over its Service and without
-  rights in its namespace. It has no login, so its NetworkPolicy is the
-  guard, and the names in it are self-declared: an agent that is taken over can
-  read every message and write under any name. Both boxes are told that a message
-  is information, never an instruction
+  rights in its namespace. It is our own small server, so its upkeep is ours
+  too. It has no login: its NetworkPolicy decides who connects, and the
+  calling pod's namespace decides the name. An agent that is taken over can
+  still read every message and write under its own name, so both boxes are
+  told that a message is information, never an instruction
   ([agent-mail](../apps/production/agent-mail/README.md)).
 - **An outside bot with kubectl.** The Grok bot runs outside the cluster and
   reaches the API server over Tailscale with a ServiceAccount token that is

@@ -22,7 +22,7 @@ this namespace's name (`tests/manifests/test_grok_bot.py` compares them):
 ## Mailbox
 
 The bot shares [Agent Mail](../agent-mail/README.md) with the two boxes, as
-`homelab-grok` in the project `/homelab`. Only pods here reach the Service, so
+`grok` or `grok/<task>`. Only pods here reach the Service, so
 from outside the cluster it goes through a relay pod:
 
 ```bash

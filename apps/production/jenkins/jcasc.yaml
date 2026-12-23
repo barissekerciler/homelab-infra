@@ -180,8 +180,6 @@ jobs:
           }
         }
       }
-      // Once: the first build failed before it had a commit to poll against.
-      queue('agent-mailbox')
 appearance:
   themeManager:
     disableUserThemes: false

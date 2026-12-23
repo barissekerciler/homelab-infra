@@ -6,9 +6,6 @@ metadata:
     app: agent-mail
 spec:
   replicas: 1
-  # One writer for the RWO volume.
-  strategy:
-    type: Recreate
   selector:
     matchLabels:
       app: agent-mail
@@ -17,61 +14,62 @@ spec:
       labels:
         app: agent-mail
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: agent-mail
       enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        fsGroup: 10001
-        fsGroupChangePolicy: OnRootMismatch
+        runAsUser: 65532
+        runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: agent-mail
-          image: ghcr.io/dicklesworthstone/mcp_agent_mail_rust:0.3.41@sha256:f9e7c2ec118d8fff84974701447f39086f8c8b0fc0deb716fb454a6cc2016980 # {"$imagepolicy": "flux-system:agent-mail"}
+          image: ghcr.io/barissekerciler/agent-mailbox:main-1798026640-a486dcc9 # {"$imagepolicy": "flux-system:agent-mailbox"}
           env:
-            # No login: networkpolicy.yaml decides who connects.
-            - name: AM_ALLOW_UNAUTHENTICATED_NETWORK
-              value: "1"
-            - name: HTTP_RBAC_DEFAULT_ROLE
-              value: writer
-            - name: HTTP_ALLOWED_HOSTS
-              value: agent-mail.agent-mail.svc.cluster.local,agent-mail.home.bariss.dev
-            # The built-in operator that watches agents and can mail them.
-            - name: AM_ATC_ENABLED
-              value: "false"
-            - name: AM_CACHE_PROFILE
-              value: conservative
-            - name: DATABASE_CACHE_BUDGET_KB
-              value: "65536"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-db
+                  key: DATABASE_URL
+            - name: WEB_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: agent-mailbox-web-db
+                  key: WEB_DATABASE_URL
+            # The caller's namespace decides which name it may use.
+            - name: IDENTITY
+              value: kubernetes
+            - name: SPACES
+              value: claude-code=claude,codex=codex,grok-bot=grok
+            - name: ALLOWED_HOSTS
+              value: agent-mail.agent-mail.svc.cluster.local
+            - name: MCP_LISTEN
+              value: 0.0.0.0:8765
+            - name: WEB_LISTEN
+              value: 0.0.0.0:8080
           ports:
-            - name: http
+            - name: mcp
               containerPort: 8765
+            - name: web
+              containerPort: 8080
           startupProbe:
             httpGet:
-              path: /health/liveness
-              port: http
-              httpHeaders:
-                - name: Host
-                  value: localhost
-            periodSeconds: 5
+              path: /health/live
+              port: mcp
+            periodSeconds: 2
             failureThreshold: 60
           readinessProbe:
             httpGet:
-              path: /health/liveness
-              port: http
-              httpHeaders:
-                - name: Host
-                  value: localhost
+              path: /health/ready
+              port: mcp
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
-              path: /health/liveness
-              port: http
-              httpHeaders:
-                - name: Host
-                  value: localhost
+              path: /health/live
+              port: mcp
             periodSeconds: 30
             timeoutSeconds: 5
           securityContext:
@@ -82,25 +80,8 @@ spec:
                 - ALL
           resources:
             requests:
-              cpu: 20m
-              memory: 96Mi
+              cpu: 5m
+              memory: 32Mi
             limits:
               cpu: "1"
-              memory: 512Mi
-          volumeMounts:
-            # The server refuses a mailbox directory that does not exist.
-            - name: data
-              mountPath: /data/mailbox
-              subPath: mailbox
-            - name: tmp
-              mountPath: /tmp
-            - name: home
-              mountPath: /home/appuser
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: agent-mail-data
-        - name: tmp
-          emptyDir: {}
-        - name: home
-          emptyDir: {}
+              memory: 256Mi
