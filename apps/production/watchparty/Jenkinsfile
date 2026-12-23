@@ -83,7 +83,13 @@ spec:
         skipDefaultCheckout()
         timeout(time: 45, unit: 'MINUTES')
         disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        // A push to this repository starts no build.
+        overrideIndexTriggers(false)
         timestamps()
+    }
+    triggers {
+        pollSCM('H 3 * * *')
     }
     environment {
         IMAGE = 'ghcr.io/barissekerciler/watchparty'

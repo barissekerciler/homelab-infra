@@ -2,7 +2,7 @@ credentials:
   system:
     domainCredentials:
       - credentials:
-          # One GitHub App per repository owner. This one serves homelab-infra.
+          # One GitHub App per repository owner. This one serves homelab-infra and agent_mailbox.
           - gitHubApp:
               appID: "3452704"
               id: "github-app"
@@ -117,66 +117,103 @@ jobs:
           }
         }
       }
-  # Builds WatchParty's image from upstream master
-  # (apps/production/watchparty/Jenkinsfile); polls upstream at night.
+  # Agent Mailbox's own repository, the same way.
   - script: |
-      pipelineJob('watchparty') {
-        description('Builds the WatchParty image from upstream master. Defined in Git: apps/production/jenkins/jcasc.yaml.')
-        logRotator {
-          numToKeep(20)
-        }
-        properties {
-          pipelineTriggers {
-            triggers {
-              pollSCM {
-                scmpoll_spec('H 3 * * *')
+      // Once: the job was not multibranch, and Job DSL cannot change a job's type.
+      def old = jenkins.model.Jenkins.get().getItem('agent-mailbox')
+      if (old?.class?.simpleName == 'WorkflowJob') old.delete()
+      multibranchPipelineJob('agent-mailbox') {
+        description('Tests Agent Mailbox and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
+        branchSources {
+          branchSource {
+            source {
+              github {
+                id('agent-mailbox')
+                apiUri('https://api.github.com')
+                credentialsId('github-app')
+                repoOwner('barissekerciler')
+                repository('agent_mailbox')
+                repositoryUrl('https://github.com/barissekerciler/agent_mailbox.git')
+                configuredByUrl(false)
+                traits {
+                  gitHubBranchDiscovery {
+                    strategyId(1)
+                  }
+                  // Unmerged: a shallow clone has no merge base.
+                  gitHubPullRequestDiscovery {
+                    strategyId(2)
+                  }
+                  // The former project's history is too large for the agent.
+                  cloneOption {
+                    extension {
+                      shallow(true)
+                      depth(1)
+                      noTags(true)
+                      honorRefspec(true)
+                      reference('')
+                      timeout(10)
+                    }
+                  }
+                }
               }
             }
           }
         }
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote {
-                  url('https://github.com/barissekerciler/homelab-infra.git')
-                }
-                branch('main')
-              }
-            }
-            scriptPath('apps/production/watchparty/Jenkinsfile')
-            lightweight(true)
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(20)
+          }
+        }
+        triggers {
+          periodicFolderTrigger {
+            interval('1d')
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('Jenkinsfile')
           }
         }
       }
-  # Tests Agent Mailbox and builds its image (its own Jenkinsfile); polls main.
+  # Builds WatchParty's image from upstream master; its Jenkinsfile polls
+  # upstream at night. A plain Git source reports no status on this repository's
+  # commits, which belongs to the job homelab-infra.
   - script: |
-      pipelineJob('agent-mailbox') {
-        description('Tests Agent Mailbox and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
-        logRotator {
-          numToKeep(20)
-        }
-        properties {
-          pipelineTriggers {
-            triggers {
-              pollSCM {
-                scmpoll_spec('H/5 * * * *')
+      // Once: the job was not multibranch, and Job DSL cannot change a job's type.
+      def old = jenkins.model.Jenkins.get().getItem('watchparty')
+      if (old?.class?.simpleName == 'WorkflowJob') old.delete()
+      multibranchPipelineJob('watchparty') {
+        description('Builds the WatchParty image from upstream master. Defined in Git: apps/production/jenkins/jcasc.yaml.')
+        branchSources {
+          branchSource {
+            source {
+              gitSource {
+                id('watchparty')
+                remote('https://github.com/barissekerciler/homelab-infra.git')
+                traits {
+                  gitBranchDiscovery()
+                  headWildcardFilter {
+                    includes('main')
+                    excludes('')
+                  }
+                }
               }
             }
           }
         }
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote {
-                  url('https://github.com/barissekerciler/agent_mailbox.git')
-                }
-                branch('main')
-              }
-            }
-            scriptPath('Jenkinsfile')
-            lightweight(true)
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(20)
+          }
+        }
+        triggers {
+          periodicFolderTrigger {
+            interval('1d')
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('apps/production/watchparty/Jenkinsfile')
           }
         }
       }

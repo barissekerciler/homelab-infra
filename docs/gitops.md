@@ -540,8 +540,8 @@ image builds on `main`.
 
 Jenkins reaches each repository as a GitHub App of the repository's owner,
 since a private App installs only on the account that owns it: the personal
-account's App (`github-app`) serves this repository, the App of the
-organization `barissekerciler-org` (`github-app-org`) serves the tenant's.
+account's App (`github-app`) serves this repository and `agent_mailbox`, the
+App of the organization `barissekerciler-org` (`github-app-org`) the tenant's.
 Both deliver their webhooks to the same URL and share one webhook secret. The
 private keys and that secret come from OpenBao
 (`secret/jenkins/jenkins-jcasc-secrets`).
@@ -552,7 +552,8 @@ route: the webhooks come through the Cloudflare tunnel
 (`jenkins-hook.bariss.dev`, only `/github-webhook/`) straight to the Service,
 and build agents connect to the Service and to `jenkins-agent:50000`.
 
-The `watchparty` job builds WatchParty's image, which upstream does not
+The `watchparty` job, multibranch like the others but limited to this
+repository's `main`, builds WatchParty's image, which upstream does not
 publish. It polls upstream master
 ([howardchung/watchparty](https://github.com/howardchung/watchparty)) at
 night, when a new build that empties the rooms disturbs nobody, and, when
@@ -564,10 +565,10 @@ package, the same way: upstream's code runs in the BuildKit container, the
 `ghcr-push` token is in the push container. Image automation deploys the
 newest.
 
-The `agent-mailbox` job does the same for the agents' mailbox from its own
-repository ([agent_mailbox](https://github.com/barissekerciler/agent_mailbox)),
-with that repository's `Jenkinsfile`: it polls `main` every five minutes, runs
-the tests on PostgreSQL and SQLite and pushes
+The `agent-mailbox` job runs the `Jenkinsfile` of the agents' mailbox
+([agent_mailbox](https://github.com/barissekerciler/agent_mailbox)), through
+the App `github-app`: the tests on PostgreSQL and SQLite for every branch and
+pull request, and on `main` it pushes
 `ghcr.io/barissekerciler/agent-mailbox:main-<commit time>-<commit>`. The
 compiled dependencies are cached in the same package under `deps-<hash>`, the
 hash of the Dockerfile and the Cargo files; the push container fetches and
