@@ -568,7 +568,10 @@ The `agent-mailbox` job does the same for the agents' mailbox from its own
 repository ([agent_mailbox](https://github.com/barissekerciler/agent_mailbox)),
 with that repository's `Jenkinsfile`: it polls `main` every five minutes, runs
 the tests on PostgreSQL and SQLite and pushes
-`ghcr.io/barissekerciler/agent-mailbox:main-<commit time>-<commit>`.
+`ghcr.io/barissekerciler/agent-mailbox:main-<commit time>-<commit>`. The
+compiled dependencies are cached in the same package under `deps-<hash>`, the
+hash of the Dockerfile and the Cargo files; the push container fetches and
+stores them, so BuildKit still holds no credentials.
 
 ## Backups and disaster recovery
 
