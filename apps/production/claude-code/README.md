@@ -23,7 +23,7 @@ belong to its browser ([claude-browser](#claude-browser)).
   is the claude-browser pod beside the box, over HTTP. Chromium runs there,
   away from the box's tokens ([claude-browser](#claude-browser)).
 - Mailbox: the `agent-mail` MCP server, added the same way, is shared with the
-  Codex box ([agent-mail](../agent-mail/README.md)).
+  Codex box and the Grok bot ([agent-mail](../agent-mail/README.md)).
 - `box.md` is imported by `~/.claude/CLAUDE.md` and tells every session the
   rules of the box: changes through Git only, which namespaces it reads and
   which places are out of reach.
@@ -58,7 +58,7 @@ belong to its browser ([claude-browser](#claude-browser)).
   Operator, VPA). They come from the component `read-access/`, which every
   kustomization that creates a namespace lists; `system-namespaces/` does the
   same for `default`, `flux-system` and `kube-system`. frigate, immich, mail,
-  nextcloud and openbao do not list it, and neither do the
+  nextcloud, openbao and agent-mail do not list it, and neither do the
   [Codex box](../codex/README.md)'s codex and codex-agents or
   [grok-bot](../grok-bot/README.md), so the box reads no objects there
   through the API: no pods, logs or ConfigMaps. It still learns about them:

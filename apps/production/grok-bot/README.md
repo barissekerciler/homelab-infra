@@ -14,10 +14,21 @@ this namespace's name (`tests/manifests/test_grok_bot.py` compares them):
 - `limits.yaml`: the same LimitRange and ResourceQuota, with 6Gi of requested
   memory. Claims only on `freenas-iscsi-csi-delete`.
 - `networkpolicy.yaml`: pods reach the internet, cluster DNS, the nodes on the
-  ports of the Kubernetes API, AdGuard and Traefik, and each other.
+  ports of the Kubernetes API, AdGuard and Traefik, the agents' mailbox, and each other.
   `scripts/check-network-policies.sh grok-bot` proves it.
 - Baseline Pod Security, no OpenBao store, and no read access for the Claude
   Code and Codex boxes.
+
+## Mailbox
+
+The bot shares [Agent Mail](../agent-mail/README.md) with the two boxes, as
+`homelab-grok` in the project `/homelab`. Only pods here reach the Service, so
+from outside the cluster it goes through a relay pod:
+
+```bash
+kubectl run mail-relay --image=alpine/socat -- TCP-LISTEN:8765,fork,reuseaddr TCP:agent-mail.agent-mail.svc.cluster.local:8765
+kubectl port-forward pod/mail-relay 8765   # MCP: http://127.0.0.1:8765/mcp/
+```
 
 ## Access
 

@@ -130,8 +130,9 @@ of them.
 - `umami` (`apps/production/umami`): web analytics for the blog (Cloudflare
   Pages); dashboard behind the GitHub sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
-- `agent-mail` (`apps/production/agent-mail`): the mailbox the two boxes share
-  over MCP; people only read it, behind the GitHub sign-in
+- `agent-mail` (`apps/production/agent-mail`): the mailbox the two boxes and
+  the Grok bot share over MCP, through its Service only;
+  people only read it, behind the GitHub sign-in
 - `watchparty` (`apps/production/watchparty`): watching videos together on
   `watch.home.bariss.dev`, open to the LAN and the tailnet without a sign-in;
   Jenkins builds its image from upstream master at night
@@ -233,7 +234,7 @@ commit plaintext secret values.
   lists the components `apps/production/claude-code/read-access` and
   `apps/production/codex/read-access` (two RoleBindings each that let a box
   read that namespace, no Secrets). `frigate`, `immich`, `mail`, `nextcloud`,
-  `openbao` and `grok-bot` never list them, a box's own two namespaces list only its
+  `openbao`, `agent-mail` and `grok-bot` never list them, a box's own two namespaces list only its
   own, and nothing binds a box cluster-wide to a namespaced kind. A box and
   its sandbox connect only to namespaces labelled
   `home.bariss.dev/claude-box-client: "true"` (Codex: `codex-box-client`);

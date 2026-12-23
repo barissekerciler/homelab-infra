@@ -34,7 +34,7 @@ this box relies on it.
     That is a default, not a guard: the box holds the full ChatGPT sign-in.
   - The `playwright` MCP server is the codex-browser pod, over HTTP.
   - The `agent_mail` MCP server is the mailbox shared with the Claude Code box
-    ([agent-mail](../agent-mail/README.md)).
+    and the Grok bot ([agent-mail](../agent-mail/README.md)).
   - `~/homelab-codex-agent`, where sessions work, is a trusted project.
 - `box.md` is copied to `~/.codex/AGENTS.md` at every start (Codex imports no
   file into its instructions) and tells every session the rules of the box:
@@ -66,7 +66,7 @@ this box relies on it.
   which every kustomization that creates a namespace lists beside the Claude
   Code box's; `../claude-code/system-namespaces/` does the same for
   `default`, `flux-system` and `kube-system`. frigate, immich, mail,
-  nextcloud and openbao do not list it, and neither do claude-code and
+  nextcloud, openbao and agent-mail do not list it, and neither do claude-code and
   claude-agents (the two boxes read nothing of each other) or grok-bot. The
   ClusterRoleBinding `codex-read` covers cluster-scoped kinds only. The box
   is admin only in codex-agents, within the guards in its README; OpenBao's

@@ -52,5 +52,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
+    # The agents' shared mailbox.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agent-mail
+      ports:
+        - protocol: TCP
+          port: 8765
     - to:
         - podSelector: {}

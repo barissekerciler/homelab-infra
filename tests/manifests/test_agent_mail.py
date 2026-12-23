@@ -1,4 +1,4 @@
-"""Agent Mail: only the two boxes write, people read behind the GitHub sign-in, nothing goes out."""
+"""Agent Mail: only the two boxes and the Grok bot write, people read behind the GitHub sign-in, nothing goes out."""
 
 import tomllib
 
@@ -15,7 +15,7 @@ def one(kind, name, path=APP):
     return row
 
 
-def test_only_the_boxes_and_traefik_connect_and_nothing_leaves():
+def test_only_the_agents_and_traefik_connect_and_nothing_leaves():
     spec = one("NetworkPolicy", "agent-mail")["spec"]
     assert spec["podSelector"] == {} and spec["policyTypes"] == ["Ingress", "Egress"]
     assert "egress" not in spec
@@ -24,7 +24,12 @@ def test_only_the_boxes_and_traefik_connect_and_nothing_leaves():
     assert rule["from"] == [
         *({"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": box}},
            "podSelector": {"matchLabels": {"app": box}}} for box in ("claude-code", "codex")),
-        {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]
+        *({"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": name}}}
+          for name in ("grok-bot", "traefik"))]
+
+
+def test_no_agent_has_rights_in_the_namespace():
+    assert not [row for row in claude.build(APP) if row["kind"] == "RoleBinding"]
 
 
 def test_people_only_read_and_sign_in_first():

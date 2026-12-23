@@ -86,7 +86,7 @@ def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_its_nam
     namespaces = {row["metadata"]["name"] for row in claude.everything() if row["kind"] == "Namespace"}
     read = {"view", "codex-read-namespaced"}
     expected = {name: set(read) for name in
-                (namespaces | claude.BUILT_IN) - claude.PRIVATE - claude.GROK - {"claude-code", "claude-agents"}}
+                (namespaces | claude.BUILT_IN) - claude.PRIVATE - claude.GROK - claude.MAILBOX - {"claude-code", "claude-agents"}}
     expected["codex-agents"] = read | {"admin"}
     expected["codex"] = read | {"codex-delete-pods"}
     assert bound == expected

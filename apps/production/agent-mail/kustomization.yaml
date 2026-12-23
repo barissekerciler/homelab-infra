@@ -9,8 +9,3 @@ resources:
   - service.yaml
   - networkpolicy.yaml
   - ingress-route.yaml
-
-components:
-  # The Claude Code and Codex boxes read this namespace.
-  - ../claude-code/read-access
-  - ../codex/read-access

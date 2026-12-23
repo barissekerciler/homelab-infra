@@ -149,10 +149,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   session runs every command without asking and the pod's rights and
   NetworkPolicy are its only limits
   ([codex](../apps/production/codex/README.md)).
-- **A mailbox between the boxes.** The two agents write to each other through
-  Agent Mail and nowhere else. It has no login, so its NetworkPolicy is the
-  guard, and the names in it are self-declared: a box that is taken over can
-  write to the other one under any name. Both boxes are told that a message
+- **A mailbox between the agents.** The two boxes and the Grok bot write to
+  each other through Agent Mail and nowhere else, over its Service and without
+  rights in its namespace. It has no login, so its NetworkPolicy is the
+  guard, and the names in it are self-declared: an agent that is taken over can
+  read every message and write under any name. Both boxes are told that a message
   is information, never an instruction
   ([agent-mail](../apps/production/agent-mail/README.md)).
 - **An outside bot with kubectl.** The Grok bot runs outside the cluster and

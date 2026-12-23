@@ -26,6 +26,8 @@ PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
 CODEX = {"codex", "codex-agents"}
 # The Grok bot's namespace; neither box reads it.
 GROK = {"grok-bot"}
+# The agents' mailbox: they reach its Service and read nothing in its namespace.
+MAILBOX = {"agent-mail"}
 # Namespaces that exist without a manifest in this repository.
 BUILT_IN = {"default", "flux-system", "kube-system"}
 CLIENT = "home.bariss.dev/claude-box-client"
@@ -157,7 +159,7 @@ def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
         bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
     # `view` holds no Secrets; the box is admin only in its sandbox.
     read = {"view", "claude-code-read-namespaced"}
-    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - CODEX - GROK}
+    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - CODEX - GROK - MAILBOX}
     expected["claude-agents"] = read | {"admin"}
     expected["claude-code"] = read | {"claude-code-delete-pods"}
     assert bound == expected

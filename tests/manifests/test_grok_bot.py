@@ -30,10 +30,12 @@ def test_the_guards_are_those_of_claude_agents():
     assert namespace["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
 
 
-def test_its_pods_reach_no_other_namespace_but_traefik():
+def test_its_pods_reach_no_other_namespace_but_traefik_and_the_mailbox():
     [policy] = [row for row in claude.build(APP) if row["kind"] == "NetworkPolicy"]
     assert policy["spec"]["podSelector"] == {} and policy["spec"]["policyTypes"] == ["Egress"]
     theirs = [row for row in claude.agents() if row["kind"] == "NetworkPolicy"][0]
     assert policy["spec"]["egress"] == theirs["spec"]["egress"][:3] + [
         {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]},
+        {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "agent-mail"}}}],
+         "ports": [{"protocol": "TCP", "port": 8765}]},
         {"to": [{"podSelector": {}}]}]

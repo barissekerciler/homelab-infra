@@ -1,4 +1,4 @@
-# In: the two boxes and Traefik. Out: nothing.
+# In: the two boxes, the Grok bot's pods and Traefik. Out: nothing.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -22,6 +22,9 @@ spec:
           podSelector:
             matchLabels:
               app: codex
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: grok-bot
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik

@@ -244,8 +244,8 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Agent Mail only the Claude Code and Codex boxes and Traefik, which passes
-it nothing but `GET`. WatchParty, built from upstream master, and Jenkins' build pods have
+it, Agent Mail only the Claude Code and Codex boxes, the Grok bot's pods
+and Traefik, which passes it nothing but `GET`. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
@@ -254,7 +254,7 @@ and Codex namespaces have egress policies that are allow lists: the internet,
 the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
 (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client` for Codex),
 nothing else on the LAN or in the cluster, the other box's namespaces
-included. The two boxes write to each other only through
+included. The agents write to each other only through
 [Agent Mail](../apps/production/agent-mail/README.md). Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins
 ([claude-code](../apps/production/claude-code/README.md),
