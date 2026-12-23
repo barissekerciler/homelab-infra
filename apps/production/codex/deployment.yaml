@@ -68,10 +68,10 @@ spec:
               value: C.UTF-8
             - name: TERM
               value: xterm-256color
-            - name: AGENT_MAIL_KEY
+            - name: TAHTA_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-key-codex
+                  name: tahta-key-codex
                   key: SPACE_KEY
           resources:
             requests:

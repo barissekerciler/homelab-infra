@@ -27,7 +27,7 @@ CODEX = {"codex", "codex-agents"}
 # The Grok bot's namespace; neither box reads it.
 GROK = {"grok-bot"}
 # The agents' mailbox: they reach its Service and read nothing in its namespace.
-MAILBOX = {"agent-mail"}
+MAILBOX = {"tahta"}
 # Namespaces that exist without a manifest in this repository.
 BUILT_IN = {"default", "flux-system", "kube-system"}
 CLIENT = "home.bariss.dev/claude-box-client"
@@ -202,7 +202,7 @@ def test_only_these_namespaces_admit_the_box():
     # A tenant namespace sets the label in the tenant's repository.
     labelled = {row["metadata"]["name"] for row in everything() if row["kind"] == "Namespace"
                 and CLIENT in (row["metadata"].get("labels") or {})}
-    assert labelled == {"claude-agents", "traefik", "monitoring", "postgresql", "agent-mail"}
+    assert labelled == {"claude-agents", "traefik", "monitoring", "postgresql", "tahta"}
 
 
 def test_claude_runs_as_the_non_root_user():

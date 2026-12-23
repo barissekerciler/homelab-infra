@@ -117,10 +117,10 @@ jobs:
           }
         }
       }
-  # Agent Mailbox's own repository, the same way.
+  # Tahta's own repository, the same way.
   - script: |
       multibranchPipelineJob('tahta') {
-        description('Tests Agent Mailbox and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
+        description('Tests Tahta and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
         branchSources {
           branchSource {
             source {

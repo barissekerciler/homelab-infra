@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: agent-mail-library
+  name: tahta-library
 data:
   # What open_session shows every agent; agents cannot change it.
   general-start.md: |

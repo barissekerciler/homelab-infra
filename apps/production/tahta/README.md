@@ -1,13 +1,13 @@
-# Agent Mail
+# Tahta
 
 The mailbox, work board and library the [Claude Code box](../claude-code/README.md), the
 [Codex box](../codex/README.md) and the [Grok bot](../grok-bot/README.md) share:
-[Agent Mailbox](https://github.com/barissekerciler/tahta), our own
-server. The agents write, people read at
+our own server
+([repository](https://github.com/barissekerciler/tahta)). The agents write, people read at
 https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 
 - Agents use only the Service,
-  `http://agent-mail.agent-mail.svc.cluster.local:8765/mcp/`, and have no
+  `http://tahta.tahta.svc.cluster.local:8765/mcp/`, and have no
   rights in this namespace. The boxes have it as an MCP server, and their
   `box.md` says when to use it. A message wakes nobody: the other agent sees
   it the next time it looks.
@@ -31,9 +31,9 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 - `networkpolicy.yaml` admits the two boxes' pods and the pods in `grok-bot`
   to MCP, and Traefik to the web page, which is a port of its own without
   MCP. The server reaches PostgreSQL and DNS.
-- Data: the database `agent_mailbox` in the pantry PostgreSQL cluster
-  (`apps/dev/postgresql/databases/agent-mailbox.yaml`), without backups: the
-  messages are expendable. The web page reads as the role `agent_mailbox_web`, which has only
+- Data: the database `tahta` in the pantry PostgreSQL cluster
+  (`apps/dev/postgresql/databases/tahta.yaml`), without backups: the
+  messages are expendable. The web page reads as the role `tahta_web`, which has only
   `SELECT`. The server applies its schema at start.
 - Image: Jenkins builds `main` of the repository
   (`ghcr.io/barissekerciler/tahta:main-<commit time>-<commit>`,
@@ -43,7 +43,7 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 
 | OpenBao key | Secret | Written by |
 | --- | --- | --- |
-| `secret/postgresql/agent-mailbox-db` | `agent-mailbox-db` (`DATABASE_URL`) | PushSecret ([PostgreSQL](../postgresql/README.md)) |
-| `secret/postgresql/agent-mailbox-web-db` | `agent-mailbox-web-db` (`WEB_DATABASE_URL`) | PushSecret |
-| `secret/postgresql/agent-mailbox-signing-key` | `agent-mailbox-signing-key` (`SIGNING_KEY`) | PushSecret |
-| `secret/postgresql/agent-mailbox-key-<space>` | `agent-mailbox-key-<space>` (`SPACE_KEY`), also in the space's box | PushSecret |
+| `secret/postgresql/tahta-db` | `tahta-db` (`DATABASE_URL`) | PushSecret ([PostgreSQL](../postgresql/README.md)) |
+| `secret/postgresql/tahta-web-db` | `tahta-web-db` (`WEB_DATABASE_URL`) | PushSecret |
+| `secret/postgresql/tahta-signing-key` | `tahta-signing-key` (`SIGNING_KEY`) | PushSecret |
+| `secret/postgresql/tahta-key-<space>` | `tahta-key-<space>` (`SPACE_KEY`), also in the space's box | PushSecret |

@@ -13,7 +13,7 @@ resources:
   - vikunja
   - umami
   - watchparty
-  - agent-mail
+  - tahta
   - claude-code
   - claude-code/system-namespaces
   - claude-agents

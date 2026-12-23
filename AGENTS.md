@@ -80,7 +80,7 @@ of them.
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
 - `jenkins`: CI, including this repository's checks and the Claude Code
   box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
-  WatchParty's image (`watchparty`) and Agent Mailbox's (`tahta`)
+  WatchParty's image (`watchparty`) and Tahta's (`tahta`)
 - `cilium`: CNI (VXLAN, WireGuard between the nodes), kube-proxy replacement
   and NetworkPolicy enforcement; hostPorts answer on the LAN NIC and
   `tailscale0` (`talos/README.md`)
@@ -130,7 +130,7 @@ of them.
 - `umami` (`apps/production/umami`): web analytics for the blog (Cloudflare
   Pages); dashboard behind the GitHub sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
-- `agent-mail` (`apps/production/agent-mail`): the mailbox, work board and
+- `tahta` (`apps/production/tahta`): the mailbox, work board and
   library the two boxes and the Grok bot share over MCP, through its Service only;
   people only read it, behind the GitHub sign-in
 - `watchparty` (`apps/production/watchparty`): watching videos together on
@@ -234,7 +234,7 @@ commit plaintext secret values.
   lists the components `apps/production/claude-code/read-access` and
   `apps/production/codex/read-access` (two RoleBindings each that let a box
   read that namespace, no Secrets). `frigate`, `immich`, `mail`, `nextcloud`,
-  `openbao`, `agent-mail` and `grok-bot` never list them, a box's own two namespaces list only its
+  `openbao`, `tahta` and `grok-bot` never list them, a box's own two namespaces list only its
   own, and nothing binds a box cluster-wide to a namespaced kind. A box and
   its sandbox connect only to namespaces labelled
   `home.bariss.dev/claude-box-client: "true"` (Codex: `codex-box-client`);

@@ -17,7 +17,7 @@ CLIENT = "home.bariss.dev/codex-box-client"
 NAMES = [("claude-box-client", "codex-box-client"), ("claude-browser", "codex-browser"),
          ("claude-agents", "codex-agents"), ("claude-code", "codex"), ("Claude Code box", "Codex box"),
          ("agent-browser.", "codex-browser."), (".claude", ".codex"),
-         ("mailbox-key-claude", "mailbox-key-codex"),
+         ("tahta-key-claude", "tahta-key-codex"),
          ("/codex-browser:", "/claude-browser:")]
 
 
@@ -93,7 +93,7 @@ def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_its_nam
     assert bound == expected
     labelled = {row["metadata"]["name"] for row in claude.everything() if row["kind"] == "Namespace"
                 and CLIENT in (row["metadata"].get("labels") or {})}
-    assert labelled == {"codex-agents", "traefik", "monitoring", "postgresql", "agent-mail"}
+    assert labelled == {"codex-agents", "traefik", "monitoring", "postgresql", "tahta"}
 
 
 def test_codex_runs_on_the_subscription_and_is_named_in_the_app():

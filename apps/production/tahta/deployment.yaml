@@ -1,22 +1,28 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: agent-mail
+  name: tahta
   labels:
-    app: agent-mail
+    app: tahta
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
+  # All state is in PostgreSQL, so the old pod serves until the new one is ready.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
-      app: agent-mail
+      app: tahta
   template:
     metadata:
       labels:
-        app: agent-mail
+        app: tahta
     spec:
-      serviceAccountName: agent-mail
+      serviceAccountName: tahta
       enableServiceLinks: false
       imagePullSecrets:
         - name: ghcr-pull
@@ -27,44 +33,44 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: agent-mail
-          image: ghcr.io/barissekerciler/tahta:main-1798039161-5b5dd15a # {"$imagepolicy": "flux-system:tahta"}
+        - name: tahta
+          image: ghcr.io/barissekerciler/tahta:main-1798041494-48a28093 # {"$imagepolicy": "flux-system:tahta"}
           env:
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-db
+                  name: tahta-db
                   key: DATABASE_URL
             - name: WEB_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-web-db
+                  name: tahta-web-db
                   key: WEB_DATABASE_URL
             - name: SIGNING_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-signing-key
+                  name: tahta-signing-key
                   key: SIGNING_KEY
             - name: CLAUDE_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-key-claude
+                  name: tahta-key-claude
                   key: SPACE_KEY
             - name: CODEX_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-key-codex
+                  name: tahta-key-codex
                   key: SPACE_KEY
             - name: GROK_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agent-mailbox-key-grok
+                  name: tahta-key-grok
                   key: SPACE_KEY
             # The key a client sends decides which name it may use.
             - name: SPACE_KEYS
               value: claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)
             - name: ALLOWED_HOSTS
-              value: agent-mail.agent-mail.svc.cluster.local
+              value: tahta.tahta.svc.cluster.local
             - name: MCP_LISTEN
               value: 0.0.0.0:8765
             - name: WEB_LISTEN
@@ -80,6 +86,11 @@ spec:
               containerPort: 8765
             - name: web
               containerPort: 8080
+          # New connections stop arriving before the server does.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           startupProbe:
             httpGet:
               path: /health/live
@@ -114,7 +125,7 @@ spec:
       volumes:
         - name: library
           configMap:
-            name: agent-mail-library
+            name: tahta-library
             items:
               - key: general-start.md
                 path: general/start.md

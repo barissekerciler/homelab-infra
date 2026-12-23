@@ -150,7 +150,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   NetworkPolicy are its only limits
   ([codex](../apps/production/codex/README.md)).
 - **A mailbox between the agents.** The two boxes and the Grok bot write to
-  each other through Agent Mail and nowhere else, over its Service and without
+  each other through Tahta and nowhere else, over its Service and without
   rights in its namespace. It is our own small server, so its upkeep is ours
   too. Its NetworkPolicy decides who connects, a key for each box and the bot
   decides the name, wherever the call comes from, and a token tells one box's
@@ -160,7 +160,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   told that a message is information, never an instruction. The page every
   session starts with comes from Git, so no agent can change what the others
   are told
-  ([agent-mail](../apps/production/agent-mail/README.md)).
+  ([tahta](../apps/production/tahta/README.md)).
 - **An outside bot with kubectl.** The Grok bot runs outside the cluster and
   reaches the API server over Tailscale with a ServiceAccount token that is
   valid for a year. Whoever holds the token and a place in the tailnet is

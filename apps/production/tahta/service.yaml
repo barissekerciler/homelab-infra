@@ -1,12 +1,12 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: agent-mail
+  name: tahta
   labels:
-    app: agent-mail
+    app: tahta
 spec:
   selector:
-    app: agent-mail
+    app: tahta
   ports:
     - name: mcp
       port: 8765

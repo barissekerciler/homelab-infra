@@ -25,7 +25,7 @@ flowchart TB
       n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
-    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Agent Mailbox and the box's browser"]
+    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Tahta and the box's browser"]
   end
 
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
@@ -244,7 +244,7 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Agent Mail only the Claude Code and Codex boxes and the Grok bot's pods,
+it, Tahta only the Claude Code and Codex boxes and the Grok bot's pods,
 and on the port of its read-only web page Traefik. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on
@@ -255,7 +255,7 @@ the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
 (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client` for Codex),
 nothing else on the LAN or in the cluster, the other box's namespaces
 included. The agents write to each other only through
-[Agent Mail](../apps/production/agent-mail/README.md). Through Traefik a box still reaches every home host's route,
+[Tahta](../apps/production/tahta/README.md). Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins
 ([claude-code](../apps/production/claude-code/README.md),
 [codex](../apps/production/codex/README.md)).
@@ -462,7 +462,7 @@ no image tag for it, and an added container that runs the app's own image
 `infrastructure/image-update-automation/` contains:
 
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
-  (Redlib, WatchParty, Agent Mailbox and the Claude Code box's browser image hourly); the
+  (Redlib, WatchParty, Tahta and the Claude Code box's browser image hourly); the
   private images on `ghcr.io/barissekerciler` scan with
   `ghcr-pull-secret.yaml`
 - `policies/`: one ImagePolicy per image (two for uv, one per Python
@@ -484,7 +484,7 @@ no image tag for it, and an added container that runs the app's own image
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
   for Frigate's model export. Jenkins' own builds, WatchParty
-  (`master-<commit time>-<commit>`), Agent Mailbox and the box's browser image
+  (`master-<commit time>-<commit>`), Tahta and the box's browser image
   (`main-<commit time>-<commit>`, [CI](#ci)), win by their commit time.
   `talos` and `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers

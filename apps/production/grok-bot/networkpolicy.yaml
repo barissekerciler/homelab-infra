@@ -56,7 +56,7 @@ spec:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: agent-mail
+              kubernetes.io/metadata.name: tahta
       ports:
         - protocol: TCP
           port: 8765

@@ -3,6 +3,5 @@ kind: Kustomization
 namespace: postgresql
 resources:
   - tahta.yaml
-  - agent-mailbox.yaml
-  - agent-mailbox-db-secret.yaml
-  - agent-mailbox-web-db-secret.yaml
+  - tahta-db-secret.yaml
+  - tahta-web-db-secret.yaml

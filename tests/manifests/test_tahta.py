@@ -1,4 +1,4 @@
-"""Agent Mail: only the two boxes and the Grok bot write, under their own names; people read behind the GitHub sign-in."""
+"""Tahta: only the two boxes and the Grok bot write, under their own names; people read behind the GitHub sign-in."""
 
 import tomllib
 
@@ -6,8 +6,8 @@ import test_claude_code as claude
 from private_values import home, oauth2_proxy_url
 
 
-APP = "apps/production/agent-mail"
-URL = "http://agent-mail.agent-mail.svc.cluster.local:8765/mcp/"
+APP = "apps/production/tahta"
+URL = "http://tahta.tahta.svc.cluster.local:8765/mcp/"
 
 
 def one(kind, name, path=APP):
@@ -20,7 +20,7 @@ def namespace(name):
 
 
 def test_only_the_agents_reach_mcp_and_only_traefik_the_web():
-    spec = one("NetworkPolicy", "agent-mail")["spec"]
+    spec = one("NetworkPolicy", "tahta")["spec"]
     assert spec["podSelector"] == {} and spec["policyTypes"] == ["Ingress", "Egress"]
     mcp, web = spec["ingress"]
     assert mcp == {"from": [
@@ -30,17 +30,17 @@ def test_only_the_agents_reach_mcp_and_only_traefik_the_web():
 
 
 def test_the_server_reaches_only_postgresql_and_dns():
-    postgres, dns = one("NetworkPolicy", "agent-mail")["spec"]["egress"]
+    postgres, dns = one("NetworkPolicy", "tahta")["spec"]["egress"]
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
     assert dns == claude.DNS
 
 
 def key_of(space):
-    return {"secretKeyRef": {"name": f"agent-mailbox-key-{space}", "key": "SPACE_KEY"}}
+    return {"secretKeyRef": {"name": f"tahta-key-{space}", "key": "SPACE_KEY"}}
 
 
 def test_a_key_decides_the_name_and_a_box_has_only_its_own():
-    [container] = one("Deployment", "agent-mail")["spec"]["template"]["spec"]["containers"]
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
     assert env["SPACE_KEYS"] == "claude=$(CLAUDE_KEY),codex=$(CODEX_KEY),grok=$(GROK_KEY)"
     assert "SPACES" not in env
@@ -49,13 +49,13 @@ def test_a_key_decides_the_name_and_a_box_has_only_its_own():
     for box, space in (("claude-code", "claude"), ("codex", "codex")):
         path = f"apps/production/{box}"
         [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
-        assert {"name": "AGENT_MAIL_KEY", "valueFrom": key_of(space)} in container["env"]
+        assert {"name": "TAHTA_KEY", "valueFrom": key_of(space)} in container["env"]
         assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
-                and row["metadata"]["name"].startswith("agent-mailbox")] == [f"agent-mailbox-key-{space}"]
+                and row["metadata"]["name"].startswith("tahta")] == [f"tahta-key-{space}"]
 
 
 def test_every_session_starts_with_the_page_from_git():
-    pod = one("Deployment", "agent-mail")["spec"]["template"]["spec"]
+    pod = one("Deployment", "tahta")["spec"]["template"]["spec"]
     [container], [volume] = pod["containers"], pod["volumes"]
     assert {"name": "LIBRARY_DIR", "value": "/library"} in container["env"]
     assert container["volumeMounts"] == [{"name": volume["name"], "mountPath": "/library", "readOnly": True}]
@@ -69,17 +69,17 @@ def test_no_agent_has_rights_in_the_namespace():
 
 
 def test_people_only_read_and_sign_in_first():
-    route = one("IngressRoute", "agent-mail")["spec"]
+    route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [rule] = route["routes"]
     assert rule["match"] == f"Host(`{home('tahta')}`) && Method(`GET`)"
-    assert rule["middlewares"][0] == {"name": "agent-mail-auth"}
-    assert rule["services"] == [{"name": "agent-mail", "port": 8080}]
-    assert one("Middleware", "agent-mail-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()
+    assert rule["middlewares"][0] == {"name": "tahta-auth"}
+    assert rule["services"] == [{"name": "tahta", "port": 8080}]
+    assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()
 
 
 def test_both_boxes_use_the_mailbox():
     start = one("ConfigMap", "claude-code-box", claude.APP)["data"]["start.sh"]
-    assert f'{URL} \\\n  --header "Authorization: Bearer $AGENT_MAIL_KEY"' in start
+    assert f'{URL} \\\n  --header "Authorization: Bearer $TAHTA_KEY"' in start
     settings = tomllib.loads(one("ConfigMap", "codex-box", "apps/production/codex")["data"]["config.toml"])
-    assert settings["mcp_servers"]["agent_mail"] == {"url": URL, "bearer_token_env_var": "AGENT_MAIL_KEY"}
+    assert settings["mcp_servers"]["tahta"] == {"url": URL, "bearer_token_env_var": "TAHTA_KEY"}

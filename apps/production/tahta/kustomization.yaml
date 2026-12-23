@@ -1,16 +1,16 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: agent-mail
+namespace: tahta
 resources:
   - namespace.yaml
   - serviceaccount.yaml
   - ghcr-pull-secret.yaml
-  - agent-mailbox-db-secret.yaml
-  - agent-mailbox-web-db-secret.yaml
-  - agent-mailbox-signing-key-secret.yaml
-  - agent-mailbox-key-claude-secret.yaml
-  - agent-mailbox-key-codex-secret.yaml
-  - agent-mailbox-key-grok-secret.yaml
+  - tahta-db-secret.yaml
+  - tahta-web-db-secret.yaml
+  - tahta-signing-key-secret.yaml
+  - tahta-key-claude-secret.yaml
+  - tahta-key-codex-secret.yaml
+  - tahta-key-grok-secret.yaml
   - library-configmap.yaml
   - deployment.yaml
   - service.yaml

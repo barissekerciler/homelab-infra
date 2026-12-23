@@ -25,8 +25,8 @@ SHARED_KEYS = {
     "openbao-snapshots-s3": "shared/openbao-snapshots-s3",
     "cnpg-backups-s3": "shared/cnpg-backups-s3",
     # Generated beside the mailbox's role passwords.
-    "agent-mailbox-signing-key": "postgresql/agent-mailbox-signing-key",
-    **{f"agent-mailbox-key-{space}": f"postgresql/agent-mailbox-key-{space}" for space in ("claude", "codex", "grok")},
+    "tahta-signing-key": "postgresql/tahta-signing-key",
+    **{f"tahta-key-{space}": f"postgresql/tahta-key-{space}" for space in ("claude", "codex", "grok")},
 }
 
 

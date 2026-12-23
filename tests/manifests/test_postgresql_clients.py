@@ -88,7 +88,7 @@ def test_only_expendable_databases_live_in_the_pantry():
                        for row in rendered(path) if row["kind"] == "Database"}
                 for path in ("apps/production", "apps/dev")}
     assert set(clusters["apps/production"].values()) == {"postgres"}
-    assert clusters["apps/dev"] == {"agent_mailbox": "postgres-pantry"}
+    assert clusters["apps/dev"] == {"tahta": "postgres-pantry"}
     assert [row["metadata"]["name"] for row in rendered("apps/dev")
             if row["kind"] == "Cluster"] == ["postgres-pantry"]
     rows = rendered("apps/production") + rendered("apps/dev")

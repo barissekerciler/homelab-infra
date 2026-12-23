@@ -22,8 +22,8 @@ belong to its browser ([claude-browser](#claude-browser)).
 - Browser: the `playwright` MCP server (user scope, re-added at every start)
   is the claude-browser pod beside the box, over HTTP. Chromium runs there,
   away from the box's tokens ([claude-browser](#claude-browser)).
-- Mailbox: the `agent-mail` MCP server, added the same way, is shared with the
-  Codex box and the Grok bot ([agent-mail](../agent-mail/README.md)).
+- Mailbox: the `tahta` MCP server, added the same way, is shared with the
+  Codex box and the Grok bot ([tahta](../tahta/README.md)).
 - `box.md` is imported by `~/.claude/CLAUDE.md` and tells every session the
   rules of the box: changes through Git only, which namespaces it reads and
   which places are out of reach.
@@ -42,7 +42,7 @@ belong to its browser ([claude-browser](#claude-browser)).
   nodes on three ports (the Kubernetes API, AdGuard, Traefik's hostPort),
   cluster DNS, the browser pod's MCP port and the pods of namespaces labelled
   `home.bariss.dev/claude-box-client: "true"`: claude-agents, traefik,
-  monitoring, postgresql and agent-mail here, and whatever the tenant labels in its own
+  monitoring, postgresql and tahta here, and whatever the tenant labels in its own
   repository. No private address range is allowed, so the NAS, the camera,
   the IoT network, the rest of the LAN and the tailnet are out of reach, and
   so are the pods of every namespace without the label, frigate, immich,
@@ -58,7 +58,7 @@ belong to its browser ([claude-browser](#claude-browser)).
   Operator, VPA). They come from the component `read-access/`, which every
   kustomization that creates a namespace lists; `system-namespaces/` does the
   same for `default`, `flux-system` and `kube-system`. frigate, immich, mail,
-  nextcloud, openbao and agent-mail do not list it, and neither do the
+  nextcloud, openbao and tahta do not list it, and neither do the
   [Codex box](../codex/README.md)'s codex and codex-agents or
   [grok-bot](../grok-bot/README.md), so the box reads no objects there
   through the API: no pods, logs or ConfigMaps. It still learns about them:
