@@ -202,4 +202,6 @@ jobs:
 appearance:
   themeManager:
     disableUserThemes: false
-    theme: "dark"
+    theme:
+      light: "dark"
+      dark: "dark"
