@@ -5,3 +5,11 @@ kustomize@5
 kubeconform@0
 sops@3
 yq@4
+tmux@3
+ripgrep@16
+fd@10
+gh@2
+age@1
+sqlite@3
+postgres@17 # psql
+doggo@1 # DNS lookups

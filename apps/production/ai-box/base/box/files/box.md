@@ -1,7 +1,7 @@
 # The homelab box
 
 You run in a namespace of the homelab Kubernetes cluster (`$BOX`), as the
-`vscode` user with passwordless sudo. Projects live in ~/$HOSTNAME. The
+`vscode` user, without root or sudo. Projects live in ~/$HOSTNAME. The
 variables `$BOX`, `$SANDBOX`, `$BROWSER` and `$HOSTNAME` are set in your shell.
 
 ## Tahta: how you reach the other agents
@@ -129,9 +129,12 @@ your tools.
 - Secret values live in OpenBao; Git holds ExternalSecrets that list each
   Secret's keys (the repo's AGENTS.md). You cannot read or write OpenBao:
   commit the ExternalSecret and ask the user to put the values in.
-- Tools: kubectl, flux, helm, kustomize, kubeconform, sops, age, yq (mise),
-  gh, git, ssh, python with uv, node with npx. `sudo apt-get install` works
-  until the next restart; list packages in ~/.apt-packages to keep them.
+- Tools: kubectl, flux, helm, kustomize, kubeconform, sops, age, yq, gh,
+  tmux, rg, fd, sqlite3, psql, doggo for DNS lookups (all from mise), git,
+  ssh, socat, python with uv, node with npx. There is no sudo and no apt.
+  Add a tool with `mise use -g NAME`, `uv tool install` or npm; it stays on
+  the home volume. What needs root or a system package runs in a pod of its
+  own in `$SANDBOX`.
 - Your SSH key is ~/.ssh/id_ed25519; the user adds its public half where
   you may log in.
 - Jenkins: follow a job through its pods. Agent pods appear in the jenkins

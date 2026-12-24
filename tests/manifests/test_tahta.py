@@ -3,6 +3,7 @@
 import tomllib
 
 import test_claude_code as claude
+from test_ai_boxes import template
 from private_values import home, oauth2_proxy_url
 
 
@@ -60,7 +61,7 @@ def test_people_make_every_key_and_a_box_has_only_its_own():
     key = {"secretKeyRef": {"name": "tahta-key", "key": "TAHTA_KEY"}}
     for box in BOXES:
         path = f"apps/production/ai-box/{box}"
-        [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
+        [container] = template(claude.build(path), box)["spec"]["containers"]
         [mine] = [row["valueFrom"]["secretKeyRef"] for row in container["env"] if row["name"] == "TAHTA_KEY"]
         assert mine | {"optional": True} == key["secretKeyRef"] | {"optional": True}
         assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"

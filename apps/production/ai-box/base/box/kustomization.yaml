@@ -21,7 +21,6 @@ configMapGenerator:
       - files/git-login.sh
       - files/job.sh
       - files/mise-tools.txt
-      - files/packages.txt
       - files/setup.sh
       - files/wait-for-browser.sh
       - files/wake.mjs

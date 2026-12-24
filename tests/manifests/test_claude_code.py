@@ -220,9 +220,11 @@ def test_only_these_namespaces_admit_the_box():
     assert labelled == {"claude-agents", "traefik", "monitoring", "postgresql", "tahta"}
 
 
-def test_claude_runs_as_the_non_root_user():
+def test_claude_runs_without_root():
     container = pod()["containers"][0]
-    assert container["securityContext"]["runAsUser"] == 1000
+    assert container["securityContext"] == {
+        "runAsNonRoot": True, "runAsUser": 1000, "runAsGroup": 1000,
+        "allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
     # Remote Control refuses API keys and setup tokens.
     assert not {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"} & set(env(container))
 
@@ -386,7 +388,7 @@ def test_claude_agents_pods_cannot_evict_other_workloads():
 def test_the_box_reads_the_platform_kinds_and_no_leftover_groups():
     groups = {group for rule in one("ClusterRole", "claude-code-read-namespaced")["rules"]
               for group in rule["apiGroups"]}
-    assert {"cilium.io", "tuppr.home-operations.com", "postgresql.cnpg.io"} <= groups
+    assert {"cilium.io", "tuppr.home-operations.com", "postgresql.cnpg.io", "agents.x-k8s.io"} <= groups
     assert not {"helm.cattle.io", "k3s.cattle.io", "clickhouse.com"} & groups
 
 
@@ -541,6 +543,8 @@ def test_the_tools_on_the_home_volume_are_named_releases():
     assert re.search(r"base=https://nodejs\.org/dist/v24\.\d+\.\d+\n", start)
     assert "sha256sum -c" in start
     assert "latest" not in start
+    # gh writes its own path, which carries its version, into git's settings.
+    assert start.index("mise use -g") < start.index("mise upgrade -y") < start.index("gh auth setup-git")
 
 
 def test_job_pods_start_from_a_release_that_image_automation_follows():

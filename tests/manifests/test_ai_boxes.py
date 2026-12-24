@@ -1,6 +1,7 @@
 """Every box is the Claude Code box under other names: same rights, guards, network and browser."""
 
 import copy
+import re
 
 import pytest
 
@@ -39,6 +40,13 @@ def by_name(rows):
     return {(row["kind"], row["metadata"]["name"]): row for row in rows}
 
 
+def template(rows, box):
+    """The box's pod template, whether its workload is a Deployment or a Sandbox."""
+    [spec] = [row["spec"] for (kind, name), row in by_name(rows).items()
+              if name == box and kind in ("Deployment", "Sandbox")]
+    return spec.get("template") or spec["podTemplate"]
+
+
 @pytest.mark.parametrize("box", BOXES)
 def test_the_sandbox_is_claude_agents_under_another_name(box):
     assert by_name(renamed(claude.build(claude.SANDBOX), names(box))) == by_name(claude.build(app(f"{box}-agents")))
@@ -51,7 +59,10 @@ def test_the_box_is_the_claude_code_box_under_another_name(box):
              if row["kind"] == "PersistentVolumeClaim"}
     theirs = renamed(theirs, [(disks[row["metadata"]["name"]], row["spec"]["volumeName"]) for row in ours
                               if row["kind"] == "PersistentVolumeClaim"])
+    pods = [template(rows, box) for rows in (theirs, ours)]
     theirs, ours = by_name(theirs), by_name(ours)
+    if ours.pop(("Sandbox", box), None):
+        del theirs["Deployment", box]
     assert set(theirs) == set(ours)
     shared = {"BOX", "SANDBOX", "BROWSER", "BROWSER_HOST", "HOME", "PATH", "TAHTA_PUBLIC_KEY"}
     for rows in (theirs, ours):
@@ -59,10 +70,14 @@ def test_the_box_is_the_claude_code_box_under_another_name(box):
             if kind == "PersistentVolume":
                 del row["spec"]["csi"]["volumeAttributes"]["storage.kubernetes.io/csiProvisionerIdentity"]
         del rows["ConfigMap", "box"]["data"]
-        [container] = rows["Deployment", box]["spec"]["template"]["spec"]["containers"]
+        rows["Deployment", f"{box}-browser"]["spec"]["template"]["spec"].pop("runtimeClassName", None)
+    for pod in pods:
+        pod["spec"].pop("runtimeClassName", None)
+        [container] = pod["spec"]["containers"]
         container["env"] = {row["name"]: row["value"] for row in container["env"] if row["name"] in shared}
         container["volumeMounts"] = [row for row in container["volumeMounts"] if "subPath" not in row]
-    assert set(ours["Deployment", box]["spec"]["template"]["spec"]["containers"][0]["env"]) == shared
+    assert set(pods[1]["spec"]["containers"][0]["env"]) == shared
+    assert pods[0] == pods[1]
     for key in ours:
         assert theirs[key] == ours[key], key
 
@@ -89,9 +104,15 @@ def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_the_oth
     assert labelled == {f"{box}-agents", "traefik", "monitoring", "postgresql", "tahta"}
 
 
+@pytest.mark.parametrize("box", ["claude-code", *BOXES])
+def test_no_script_of_a_box_needs_root(box):
+    for name, text in claude.files(claude.build(app(box))).items():
+        assert name.endswith(".md") or not re.search(r"\b(sudo|apt|apt-get)\b", text), name
+
+
 @pytest.mark.parametrize("box, agent", {"claude-code": "claude", **BOXES}.items())
 def test_tahta_wakes_the_box_under_its_own_name(box, agent):
-    [container] = by_name(claude.build(app(box)))["Deployment", box]["spec"]["template"]["spec"]["containers"]
+    [container] = template(claude.build(app(box)), box)["spec"]["containers"]
     assert claude.env(container)["WAKE_AGENT"] == agent
     assert f"`{agent}`" in claude.files(claude.build(app(box)))["box.md"]
 

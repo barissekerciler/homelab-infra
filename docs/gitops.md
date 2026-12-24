@@ -132,7 +132,8 @@ flowchart LR
 
 `infrastructure` also creates the `agent-sandbox` Kustomization, which applies
 upstream's own manifests from a release tag of its public repository
-([agent-sandbox](../infrastructure/agent-sandbox/README.md)).
+([agent-sandbox](../infrastructure/agent-sandbox/README.md)). `prod` uses its
+`Sandbox` kind for the Antigravity box.
 
 This repository and the tenants' are fetched every minute, and a new commit is
 applied as soon as it is fetched. Every Kustomization also re-applies itself every 2 minutes, so
@@ -157,6 +158,8 @@ CloudNativePG HelmReleases in `infrastructure` install the `traefik.io`,
 - `infrastructure` health-checks every such CRD that a later Kustomization uses
   (`clusters/homelab/infrastructure.yaml`). It turns Ready once Helm has
   installed them, and only then do the Kustomizations that depend on it start.
+  The `Sandbox` CRD, which the `agent-sandbox` Kustomization installs, is
+  health-checked the same way.
 
 `tests/flux/test_cold_start.py` fails when an object of a chart CRD kind lands
 in `infrastructure`, or when a later Kustomization uses a CRD that is not
@@ -432,6 +435,8 @@ last writes.
     on TrueNAS and is not watched here; TrueNAS mails its own failures.
   - A Flux Kustomization, HelmRelease or GitRepository not ready for 15
     minutes, and a certificate within 14 days of expiry.
+  - The Antigravity box without a ready pod for 15 minutes: it is a Sandbox, for
+    which Prometheus has no rule of its own.
   - `Prometheus unreachable`: Grafana's queries fail. The other rules then
     keep their last state.
 

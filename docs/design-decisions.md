@@ -152,11 +152,20 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   on the rendered boxes catch.
 - **Remote Control where the vendor does not support it.** On Linux Codex's is an
   experimental command, and Antigravity's service needs systemd, so the
-  box runs the service's own command in the foreground instead. Both agents' own sandboxes need user
-  namespaces, which the pod does not get, so a session that runs commands without
-  asking has the pod's rights and NetworkPolicy as its only limits
+  box runs the service's own command in the foreground instead. Codex's own sandbox
+  needs user namespaces, which its pod does not get, and Antigravity's stays off, so
+  a session that runs commands without asking has the pod's rights and
+  NetworkPolicy as its only limits
   ([codex](../apps/production/ai-box/codex/README.md),
   [antigravity](../apps/production/ai-box/antigravity/README.md)).
+- **Antigravity's box is a Sandbox under gVisor.** The nodes a box runs on are
+  control planes, so a kernel exploit from its pod would reach the whole cluster.
+  Under gVisor the pod and its browser talk to a kernel in user space. It does not
+  protect what the box may use anyway: its tokens, its rights and its network. The
+  costs: a Sandbox takes a change from Git only when its pod is created again, VPA
+  and Reloader do not know the kind, and system calls and file access are slower.
+  Claude Code and Codex stay Deployments under runc
+  ([antigravity](../apps/production/ai-box/antigravity/README.md#sandbox-and-gvisor)).
 - **A mailbox between the agents.** The boxes and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.
   It is our own small server, so its upkeep is ours too. MCP is open to the LAN

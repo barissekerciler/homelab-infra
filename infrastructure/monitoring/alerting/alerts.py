@@ -137,6 +137,13 @@ rules = [
          "{{ .Labels.kind }} {{ .Labels.exported_namespace }}/{{ .Labels.name }} is not ready",
          "Not ready for 15 minutes; flux get all -A shows why.",
          severity="warning", pending="15m"),
+    # A Sandbox has no Deployment whose missing replicas Prometheus would report.
+    rule("antigravity-box-down", "Antigravity box down",
+         'absent(kube_pod_status_ready{namespace="antigravity",pod="antigravity",condition="true"} == 1)',
+         ("gt", 0),
+         "The Antigravity box is not running",
+         "No ready pod for 15 minutes; kubectl -n antigravity describe sandbox antigravity shows why.",
+         severity="warning", pending="15m"),
     # cert-manager renews 30 days before expiry, so 14 days left means renewal fails.
     rule("certificate-expiring", "Certificate expiring",
          "min by (exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time()",

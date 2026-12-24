@@ -11,7 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Every path a Flux Kustomization in clusters/homelab applies.
 KUSTOMIZATIONS = ["apps/production", "apps/dev", "infrastructure", "infrastructure/configs"]
-WORKLOAD_KINDS = {"Deployment", "StatefulSet", "Job", "CronJob"}
+WORKLOAD_KINDS = {"Deployment", "StatefulSet", "Job", "CronJob", "Sandbox"}
 # AdGuard answers DNS on homelab's LAN address with hostNetwork.
 ALLOWED = {
     "adguard/adguardhome": "homelab",
@@ -28,7 +28,7 @@ def rendered(path):
 def pod_spec(row):
     if row["kind"] == "CronJob":
         return row["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    return row["spec"]["template"]["spec"]
+    return row["spec"]["podTemplate" if row["kind"] == "Sandbox" else "template"]["spec"]
 
 
 def pinned_node(spec):

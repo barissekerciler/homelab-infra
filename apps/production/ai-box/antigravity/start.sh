@@ -32,7 +32,7 @@ while true; do
     echo "agy exited; starting again in 10 s"
     sleep 10 &
   else
-    echo "Not signed in: kubectl -n antigravity exec -it deploy/antigravity -- agy login --no-browser"
+    echo "Not signed in: kubectl -n antigravity exec -it antigravity -- agy login --no-browser"
     sleep 30 &
   fi
   wait $!

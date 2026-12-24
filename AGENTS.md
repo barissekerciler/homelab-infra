@@ -58,7 +58,7 @@ of them.
 2. `sources` creates the HelmRepositories.
 3. `external-secrets`, `cert-manager` and `cert-issuers` run first;
    `infrastructure` waits for `sources` and `cert-issuers` and turns Ready once
-   its charts' CRDs exist (health checks).
+   its charts' CRDs and the `Sandbox` CRD exist (health checks).
 4. `infrastructure-configs`, `democratic-csi` and `postgresql` wait for
    `infrastructure`; `prod` (`apps/production`) and `dev` (`apps/dev`) wait
    for `infrastructure` and `postgresql`.
@@ -107,7 +107,9 @@ of them.
   coding agents around the clock through their vendors' Remote Control, each
   with its own home, browser and sandbox (`claude-agents`, `codex-agents`,
   `antigravity-agents`). Pod, rights, guards and egress rules come from
-  `ai-box/base`, and a box patches what differs. A box reads the namespaces
+  `ai-box/base`, and a box patches what differs: `antigravity` is a `Sandbox`
+  under gVisor, whose pod takes a change from Git only when it is created again.
+  A box has no root and no sudo. It reads the namespaces
   that bind it, is admin only in its sandbox, leaves through an allow-list
   egress policy and reads or reaches no other box; its GitHub account has no
   write access to this repository or the tenant's and opens pull requests

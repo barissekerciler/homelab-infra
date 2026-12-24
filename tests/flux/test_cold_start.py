@@ -41,6 +41,11 @@ def from_chart(group):
             and group not in EARLY_CRDS)
 
 
+def crd(group, kind):
+    name = kind.lower()
+    return f"{name}{'es' if name.endswith('x') else 's'}.{group}"
+
+
 def waits_for(name, specs):
     seen, todo = set(), [name]
     while todo:
@@ -65,7 +70,7 @@ def test_later_kustomizations_wait_for_the_crds_they_use():
     used = set()
     for name, spec in specs.items():
         if "infrastructure" in waits_for(name, specs):
-            used |= {f"{kind.lower()}s.{group}" for group, kind in kinds(spec["path"].removeprefix("./"))
+            used |= {crd(group, kind) for group, kind in kinds(spec["path"].removeprefix("./"))
                      if from_chart(group)}
     assert checked == used
 

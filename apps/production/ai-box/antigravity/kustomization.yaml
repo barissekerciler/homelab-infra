@@ -34,6 +34,51 @@ configMapGenerator:
 
 patches:
   - path: deployment.yaml
+  # The base's Deployment becomes a Sandbox of Agent Sandbox, under gVisor.
+  - target:
+      kind: Deployment
+      name: antigravity
+    options:
+      allowKindChange: true
+    patch: |
+      - op: replace
+        path: /apiVersion
+        value: agents.x-k8s.io/v1beta1
+      - op: replace
+        path: /kind
+        value: Sandbox
+      - op: move
+        from: /spec/template
+        path: /spec/podTemplate
+      - op: add
+        path: /spec/podTemplate/spec/runtimeClassName
+        value: gvisor
+      - op: add
+        path: /spec/failedPodPolicy
+        value: Recreate
+      # Tahta's webhook has a Service from the base.
+      - op: add
+        path: /spec/service
+        value: false
+      - op: add
+        path: /spec/operatingMode
+        value: Suspended
+      - op: remove
+        path: /spec/replicas
+      - op: remove
+        path: /spec/selector
+      - op: remove
+        path: /spec/strategy
+      # Reloader does not know the kind.
+      - op: remove
+        path: /metadata/annotations
+  - target:
+      kind: Deployment
+      name: antigravity-browser
+    patch: |
+      - op: add
+        path: /spec/template/spec/runtimeClassName
+        value: gvisor
   - target:
       kind: NetworkPolicy
       name: antigravity

@@ -31,26 +31,30 @@ objects; it is not part of the output. A box patches what differs, such as the
 client label its egress allows. `tests/manifests/test_ai_boxes.py` compares
 the rendered boxes.
 
-A new box is a folder like `antigravity` and one like `antigravity-agents`, a
+A new box is a folder like `codex` and one like `codex-agents`, a
 pair of RoleBindings in `read-access`, the client label on the namespaces it
 reaches, its names in the policies of `postgresql`, `monitoring` and `tahta`, and
 its sandbox in the lists that name the others
-(`git grep antigravity-agents`).
+(`git grep codex-agents`).
 
 ## The box
 
+- Pod: a Deployment under runc. Antigravity's is a `Sandbox` under gVisor
+  ([antigravity](antigravity/README.md#sandbox-and-gvisor)).
 - Image: `mcr.microsoft.com/devcontainers/python` (Debian trixie with git, ssh,
-  python, pipx, jq and passwordless sudo for `vscode`).
+  socat, python, pipx and jq).
+- The agent runs as `vscode` (uid 1000) without root: no capabilities and no
+  privilege escalation, so the image's sudo does nothing. Only the init
+  container that fills an empty home volume runs as root.
 - `/opt/box` holds two ConfigMaps: `box-common`, the same in every box, and `box`
   with the box's own files, among them `start.sh`, which starts the agent, and
   `wake.sh`.
-- `setup.sh` installs `packages.txt` with apt on every start (the root
-  filesystem resets) and, when the home volume is empty, uv and mise into
+- `setup.sh` installs, when the home volume is empty, uv and mise into
   `~/.local/bin` and Node into `~/.local/node`: the releases the script names,
   each checked against a SHA-256 from the same origin as the file, which
   catches a broken download but not a compromised origin. The `mise.run` script
   itself is not pinned. mise installs the CLIs in `mise-tools.txt`, which follow
-  the version prefix written there and are fetched again at every start. The
+  the version prefix written there; each start upgrades them within it. The
   agent comes from its vendor's installer and updates itself on the home volume.
 - Instructions: `box.md` tells every session the rules of the box, `agent.md`
   what is the agent's own.
@@ -75,8 +79,8 @@ its sandbox in the lists that name the others
   sandbox; the script reads it there, so a new release does not restart the box.
 - Home (`/home/vscode`) is an iSCSI claim: the sign-in, the sessions, their
   folder `~/homelab-<agent>-agent`, the SSH key `~/.ssh/id_ed25519` and anything
-  installed under home. To keep an extra apt package after restarts, add it to
-  `~/.apt-packages`.
+  installed under home, which is where an agent adds tools with mise, uv or npm.
+  What needs root runs in a pod of its own in the sandbox.
 - Each box has a PriorityClass of its own, so after a drain the scheduler evicts
   a lower-priority pod on another node rather than leave the box Pending.
 
@@ -103,7 +107,7 @@ the sandbox, which has the same egress rules apart from the browser's.
 - Read access per namespace, never cluster-wide. Two RoleBindings in a
   namespace give a box `view` (no Secrets) and the platform kinds of
   `<box>-read-namespaced` (Traefik, Cilium, CloudNativePG, Prometheus
-  Operator, VPA). They come from the component `read-access`, which every
+  Operator, VPA, Agent Sandbox). They come from the component `read-access`, which every
   kustomization that creates a namespace lists. frigate, immich, mail,
   nextcloud, openbao, tahta, [grok-bot](../grok-bot/README.md) and the boxes'
   own namespaces do not, so a box reads no objects there through the API: no
@@ -118,7 +122,7 @@ the sandbox, which has the same egress rules apart from the browser's.
   [guards](base/guards/README.md). In its own namespace it has one right beyond
   reading: the Role `<box>-delete-pods`, with which it restarts a stuck browser.
   It reads no Secrets there, runs nothing in another pod (no exec) and changes
-  no Deployment.
+  no Deployment or Sandbox.
 - Prometheus: the boxes read it in `monitoring` without a login, every series
   included: the cluster's, the NAS's and Home Assistant's. Prometheus runs with
   `--web.enable-lifecycle`, which its config reloader needs, so a box could also
@@ -153,7 +157,8 @@ somewhere without the box's tokens.
   browser runs beside the box and not in the sandbox, where the box reads
   Secrets.
 - The pod runs as uid 1000 (`runAsNonRoot`) without capabilities or privilege
-  escalation, under the runtime's default seccomp profile.
+  escalation, under the runtime's default seccomp profile. Antigravity's runs
+  under gVisor, which ignores that profile and is the boundary itself.
 - Chromium runs with `--no-sandbox`. Its own sandbox has to create user
   namespaces, and the default seccomp profile refuses that to a process without
   `CAP_SYS_ADMIN`; the pod keeps the profile. So a page that takes over a
@@ -195,6 +200,8 @@ requests. Sign in to GitHub in a browser as that account, then, for the box
 ```bash
 kubectl -n codex exec -it deploy/codex -- /opt/box/git-login.sh
 ```
+
+Antigravity's box has no Deployment; name its pod, `antigravity`.
 
 Open the printed URL, enter the code and authorize. The script makes git push
 over HTTPS with that account. Commits are authored as the owner of this

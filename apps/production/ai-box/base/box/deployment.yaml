@@ -54,10 +54,15 @@ spec:
           command:
             - bash
             - /opt/box/start.sh
-          # vscode, with passwordless sudo, so the agent can install what it needs.
+          # vscode without root: tools come from mise, uv and npm.
           securityContext:
+            runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           workingDir: /home/vscode
           env:
             - name: HOME

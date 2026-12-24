@@ -1,10 +1,5 @@
 # Sourced by every box's start.sh: tools, the work folder and Tahta's webhook.
 
-packages=$(sed 's/#.*//' /opt/box/packages.txt "$HOME/.apt-packages" 2>/dev/null | xargs)
-sudo apt-get update -qq || echo "apt-get update reported errors" >&2
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $packages >/dev/null \
-  || echo "apt-get install failed; continuing with what is installed" >&2
-
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_NO_MODIFY_PATH=1 sh || exit 1
 if [ ! -x "$HOME/.local/node/bin/node" ]; then
   base=https://nodejs.org/dist/v24.24.0
@@ -18,8 +13,15 @@ if [ ! -x "$HOME/.local/node/bin/node" ]; then
   rm -rf "$tmp"
 fi
 command -v mise >/dev/null || curl -fsSL https://mise.run | MISE_VERSION=v2026.12.11 sh || exit 1
-mise use -g -y $(sed 's/#.*//' /opt/box/mise-tools.txt | xargs) \
-  || echo "mise could not install every tool" >&2
+tools=$(sed 's/#.*//' /opt/box/mise-tools.txt | xargs)
+# One failed tool keeps mise from activating the others, so then one by one.
+mise use -g -y $tools || for tool in $tools; do
+  mise use -g -y "$tool" || echo "mise could not install $tool" >&2
+done
+# `mise use` keeps an installed version that fits the prefix.
+mise upgrade -y || echo "mise could not upgrade every tool" >&2
+# git calls gh by its full path, which changes with every gh release.
+! gh auth token >/dev/null 2>&1 || gh auth setup-git
 [ -f "$HOME/.ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C "$BOX@homelab" -f "$HOME/.ssh/id_ed25519"
 
 dir="$HOME/$HOSTNAME"

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NODE_HALF_MILLICORES = 2000
 # Containers allowed above half a node, with the reason.
 CPU_CEILING_EXCEPTIONS: dict[str, int] = {}
-WORKLOAD_KINDS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob"}
+WORKLOAD_KINDS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "Sandbox"}
 
 # Helm values paths that render a container, per active Flux HelmRelease.
 HELM_RESOURCES = [
@@ -109,7 +109,7 @@ def containers(path):
         spec = row["spec"]
         if row["kind"] == "CronJob":
             spec = spec["jobTemplate"]["spec"]
-        pod = spec["template"]["spec"]
+        pod = spec["podTemplate" if row["kind"] == "Sandbox" else "template"]["spec"]
         for key in ("initContainers", "containers"):
             for container in pod.get(key) or []:
                 yield f"{path}: {row['kind']}/{row['metadata']['name']}/{container['name']}", container

@@ -12,6 +12,9 @@ extensions on:
 | `SandboxClaim` | `extensions.agents.x-k8s.io/v1beta1` | A sandbox from a template |
 | `SandboxWarmPool` | `extensions.agents.x-k8s.io/v1beta1` | Sandboxes started ahead of the claims |
 
+The [Antigravity box](../../apps/production/ai-box/antigravity/README.md#sandbox-and-gvisor)
+is a `Sandbox`.
+
 ## How it is installed
 
 `sync.yaml` applies upstream's `k8s/` directory at a release tag, the source of
@@ -78,6 +81,9 @@ kubectl -n default delete sandbox hello
 ```
 
 ## Removal
+
+Make the Antigravity box a Deployment under runc first: without the controller
+nothing recreates its pod, and without the RuntimeClass no gVisor pod starts.
 
 Removing the directory from Git removes the controller. The CRDs and the
 namespace stay (`prune: disabled`), because deleting a CRD deletes every

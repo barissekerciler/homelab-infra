@@ -72,6 +72,7 @@ rules:
       - gateway.networking.k8s.io
       - cilium.io
       - tuppr.home-operations.com
+      - agents.x-k8s.io
       - talos.dev
       - postgresql.cnpg.io
       - barmancloud.cnpg.io
