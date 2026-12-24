@@ -25,7 +25,7 @@ Runbooks sit next to what they describe:
 | [AI box](../apps/production/ai-box/README.md) | The 24/7 agent boxes: what they share, network, rights, browser, GitHub |
 | [Claude Code box](../apps/production/ai-box/claude-code/README.md) | Claude Code: Remote Control and sign-in |
 | [Codex box](../apps/production/ai-box/codex/README.md) | Codex: settings, sign-in and pairing |
-| [Antigravity box](../apps/production/ai-box/antigravity/README.md) | Antigravity: the hub, permissions and sign-in |
+| [Antigravity box](../apps/production/ai-box/antigravity/README.md) | Antigravity: Remote Control, permissions and sign-in |
 | [Guards](../apps/production/ai-box/base/guards/README.md) | The limits of the sandbox namespaces and the Grok bot's |
 | [Agent Sandbox](../infrastructure/agent-sandbox/README.md) | The controller for one-pod agent sandboxes: how it updates, gVisor, removal |
 | [Tahta](../apps/production/tahta/README.md) | The mailbox, work board and library the agents share: access, API keys, the web pages, data |

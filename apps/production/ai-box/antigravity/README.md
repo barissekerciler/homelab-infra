@@ -1,14 +1,14 @@
 # Antigravity box
 
-Google's Antigravity CLI (`agy`) runs here 24/7 on the Google account. Its hub
-dials out to Google, and the box is steered from https://antigravity.google.com
-with the same account. The mobile app is not offered in the EU. What it shares
+Google's Antigravity CLI (`agy`) runs here 24/7 on the Google account. Its Remote
+Control dials out to Google, and the box is steered from
+https://antigravity.google.com with the same account, as the instance that
+`agy remote-control status` names. The mobile app is not offered in the EU. What it shares
 with the other boxes is in [ai-box](../README.md).
 
-- `start.sh` keeps `agy --hub --remote-control` running once the box is signed
-  in. The CLI's own background service (`agy remote-control start`) needs
-  systemd, which a pod does not have. The hub prints an address with a sign-in
-  token; the script removes the token from the log.
+- `start.sh` keeps `agy remote-control serve` running once the box is signed in.
+  It is the command of the systemd service that `agy remote-control start`
+  installs, and a pod has no systemd.
 - Permissions are chosen on the web page (Settings > Permissions) and stay on
   the home volume. "Turbo" runs every command without asking; the mode that
   relies on Antigravity's terminal sandbox does not work, because that needs
@@ -27,7 +27,7 @@ kubectl -n antigravity exec -it deploy/antigravity -- agy login --no-browser
 ```
 
 Open the printed URL, sign in with Google and paste the code back. Within half a
-minute the box starts the hub (`kubectl -n antigravity logs deploy/antigravity`).
+minute the box starts Remote Control (`kubectl -n antigravity logs deploy/antigravity`).
 
 `agy login --status` shows the login state; a real request proves it:
 

@@ -17,9 +17,7 @@ def test_antigravity_runs_on_the_google_account():
 def test_the_box_starts_remote_control_once_it_is_signed_in():
     start = box()["start.sh"]
     assert "curl -fsSL https://antigravity.google/cli/install.sh | bash" in start
-    assert start.index("agy login --status") < start.index("agy --hub --remote-control")
-    # The hub prints an address that signs its reader in.
-    assert "sed -u 's/#t=" in start
+    assert start.index("agy login --status") < start.index("agy remote-control serve")
 
 
 def test_the_rules_fit_in_one_file():

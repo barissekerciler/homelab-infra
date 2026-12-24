@@ -151,8 +151,8 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   a replacement that finds no target is skipped without an error, which the tests
   on the rendered boxes catch.
 - **Remote Control where the vendor does not support it.** On Linux Codex's is an
-  experimental command, and Antigravity's background service needs systemd, so
-  its hub runs in the foreground instead. Both agents' own sandboxes need user
+  experimental command, and Antigravity's service needs systemd, so the
+  box runs the service's own command in the foreground instead. Both agents' own sandboxes need user
   namespaces, which the pod does not get, so a session that runs commands without
   asking has the pod's rights and NetworkPolicy as its only limits
   ([codex](../apps/production/ai-box/codex/README.md),

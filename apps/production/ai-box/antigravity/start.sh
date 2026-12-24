@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prepares the box, then keeps Antigravity's Remote Control running. The CLI's own
-# daemon needs systemd; `--hub` is its server mode for containers.
+# Prepares the box, then keeps Antigravity's Remote Control running: `serve` is what the
+# CLI's systemd service runs.
 set -u
 . /opt/box/setup.sh
 
@@ -18,8 +18,7 @@ trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
 while true; do
   if agy login --status >/dev/null 2>&1; then
     /opt/box/wait-for-browser.sh
-    # The printed address carries a sign-in token; keep it out of the log.
-    agy --hub --remote-control > >(sed -u 's/#t=[^ ]*/#t=.../') 2>&1 &
+    agy remote-control serve &
     wait $!
     echo "agy exited; starting again in 10 s"
     sleep 10 &
