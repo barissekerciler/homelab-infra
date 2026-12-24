@@ -1,7 +1,7 @@
 # Guards
 
-The limits of a namespace where an agent is admin: the boxes' sandboxes
-(`claude-agents`, `codex-agents`, `antigravity-agents`, `t3-code-agents`) and
+The limits of a namespace where an agent is admin: the AI box's sandbox
+`t3-code-agents` and
 [grok-bot](../../../grok-bot/README.md). The objects take their names from the
 Namespace. `limits.yaml`:
 
@@ -17,7 +17,7 @@ Namespace. `limits.yaml`:
   reclaim policy is `Delete`, so deleting a claim deletes its zvol on the
   NAS. Every other class has a quota of 0 claims here; on a `Retain` class a
   deleted claim would leave its disk behind, outside the quota. A test
-  (`tests/manifests/test_claude_code.py`) fails when a class in Git is
+  (`tests/manifests/test_ai_box.py`) fails when a class in Git is
   missing from the quota.
 
 Guards:
@@ -43,11 +43,11 @@ Guards:
 - The egress NetworkPolicy `<namespace>-egress`, an allow list: the internet
   without any private address range, the nodes on the ports of the Kubernetes
   API, AdGuard and Traefik, and cluster DNS. Each namespace adds what else its
-  pods reach; a sandbox adds the namespaces with its box's client label. It
+  pods reach; the sandbox adds the namespaces with the box's client label. It
   selects every pod, whatever labels the pod carries. Cilium enforces it
   (`talos/README.md`); `scripts/check-network-policies.sh <namespace>` proves it
   with a throwaway pod on each node.
 
 Nothing in these namespaces holds a credential the agent must not see: it reads
-their Secrets. A pod whose image needs a pull secret, such as a box's browser,
+their Secrets. A pod whose image needs a pull secret, such as the box's browser,
 runs elsewhere ([Browser](../../README.md#browser)).

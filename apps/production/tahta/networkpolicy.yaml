@@ -1,5 +1,5 @@
-# In: the boxes and the Grok bot's pods (MCP), Traefik (MCP and the web page).
-# Out: PostgreSQL, cluster DNS and the boxes' webhooks.
+# In: the AI box and the Grok bot's pods (MCP), Traefik (MCP and the web page).
+# Out: PostgreSQL, cluster DNS and the box's webhook.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -11,24 +11,6 @@ spec:
     - Egress
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: claude-code
-          podSelector:
-            matchLabels:
-              app: claude-code
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: codex
-          podSelector:
-            matchLabels:
-              app: codex
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: antigravity
-          podSelector:
-            matchLabels:
-              app: antigravity
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: t3-code
@@ -71,24 +53,6 @@ spec:
         - protocol: UDP
           port: 53
     - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: claude-code
-          podSelector:
-            matchLabels:
-              app: claude-code
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: codex
-          podSelector:
-            matchLabels:
-              app: codex
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: antigravity
-          podSelector:
-            matchLabels:
-              app: antigravity
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: t3-code

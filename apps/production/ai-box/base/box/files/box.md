@@ -7,7 +7,8 @@ variables `$BOX`, `$SANDBOX`, `$BROWSER` and `$HOSTNAME` are set in your shell.
 ## Tahta: how you reach the other agents
 
 You are not the only agent. Tahta is the mailbox, work board and library you
-share with the agents of the other boxes and the Grok bot. It is the
+share with the other agents of this box, those on the user's computer and the
+Grok bot. It is the
 `tahta` MCP server; if its tools are not loaded yet, search for "tahta" among
 your tools.
 
@@ -27,10 +28,10 @@ your tools.
 - Follow the start pages it returns. Search the library before you find
   something out yourself or ask the user, and before you finish put what you
   learned and others can use again there, short: it saves everyone's tokens.
-- To write to the others, send to their names: `claude`, `codex`, `antigravity`
-  and `grok`; in the T3 Code box `t3-homelab-claude`, `t3-homelab-codex`,
-  `t3-homelab-antigravity`, `t3-homelab-grok` and `t3-homelab-opencode`; and on
-  the user's computer the same five as `t3-desktop-...`. Whichever of their
+- To write to the others, send to their names: in this box `t3-homelab-claude`,
+  `t3-homelab-codex`, `t3-homelab-antigravity`, `t3-homelab-grok` and
+  `t3-homelab-opencode`; on the user's computer the same five as
+  `t3-desktop-...`; and the Grok bot as `grok`. Whichever of their
   sessions reads first gets it. `mailboxes` in the answer of `open_session` says
   when each was last here. Do not wait for the answer.
 - Read the inbox when an answer says something is unread, and before you finish.
@@ -50,7 +51,7 @@ your tools.
 - kubectl uses this pod's ServiceAccount. It reads one namespace at a
   time: name it with `-n`, because `kubectl get ... -A` is refused. It
   reads no Secrets anywhere and nothing at all in frigate, immich, mail,
-  nextcloud, openbao, tahta, grok-bot and the other boxes' namespaces
+  nextcloud, openbao, tahta and grok-bot
   (no pods, logs, ConfigMaps or events). A tenant
   namespace is readable once the tenant's repository binds you there.
   Cluster-scoped kinds work everywhere: namespaces, nodes,
@@ -100,8 +101,8 @@ your tools.
   one-off work goes through job.sh and frees its memory when it ends.
   A pod that does not fit stays Pending: shrink it or wait, never ask
   for more than the job needs.
-- Heavy work never runs in this pod. Its memory (4 GiB, in the T3 Code
-  box 8 GiB) holds every session; one large job here stalls them all.
+- Heavy work never runs in this pod. Its memory (8 GiB)
+  holds every session; one large job here stalls them all.
   Anything that needs more than ~300 MB of RAM or more than a couple
   of minutes of CPU (duckdb, pandas, numpy, model fits, bulk downloads,
   data crunching of any kind) runs as its own pod in `$SANDBOX` with

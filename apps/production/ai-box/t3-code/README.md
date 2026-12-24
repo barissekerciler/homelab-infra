@@ -1,11 +1,11 @@
 # T3 Code box
 
-One box for five agents: Claude Code, Codex, Antigravity, Grok Build and
+The homelab's AI box, for five agents: Claude Code, Codex, Antigravity, Grok Build and
 OpenCode, all steered through [T3 Code](https://t3.codes). Its server runs here
 24/7 and starts the agents itself. The T3 Code apps, a browser and app.t3.codes
 reach it at https://t3-code.home.bariss.dev, on the LAN and over Tailscale, or
-through T3 Connect, a tunnel the pod opens outward. What the box shares with the
-others is in [ai-box](../README.md).
+through T3 Connect, a tunnel the pod opens outward. Its pod, rights, network and
+browser are in [ai-box](../README.md).
 
 - T3 Code also starts OpenCode's server, so OpenCode needs no pod of its own and
   its "Server URL" in the settings stays empty. With a URL there OpenCode would
@@ -39,8 +39,6 @@ others is in [ai-box](../README.md).
 `start.sh` writes the instructions at every start from `agent.md` and `box.md`,
 with the agent's name filled in. Grok Build reads its own only in the project
 `~/homelab-t3-code-agent` and only with full access.
-
-The browser's screen: https://t3-code-browser.home.bariss.dev/vnc.html
 
 ## Sign in (once)
 
@@ -76,8 +74,7 @@ providers are signed in on the box:
 kubectl -n t3-code exec -it deploy/t3-code -- opencode auth login
 ```
 
-GitHub: [ai-box](../README.md#github-once), with `-n t3-code` and
-`deploy/t3-code`.
+GitHub: [ai-box](../README.md#github-once).
 
 ## Tahta
 
@@ -99,5 +96,5 @@ All five names are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`
 `wake.sh` writes into the thread that was asked for or opens a new one in
 `~/homelab-t3-code-agent`, with the model of the agent's newest thread there. An
 agent therefore needs one thread in that project before a wake can open another.
-T3 Code runs the thread, so the limits on the length and number of wakes in the
-other boxes do not apply here.
+T3 Code runs the thread, so nothing in the box limits how long a woken agent works;
+Tahta limits how often it wakes one.

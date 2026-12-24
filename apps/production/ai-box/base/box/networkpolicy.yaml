@@ -1,4 +1,4 @@
-# An allow list out, only Tahta's webhook in. Each box adds its client label.
+# An allow list out, only Tahta's webhook in. The box adds its client label.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

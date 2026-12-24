@@ -62,13 +62,11 @@ Tenants build on platform services the same way the public apps do:
   Traefik and every namespace labelled `home.bariss.dev/vpn-proxy-client:
   "true"`, so a tenant namespace that browses through it sets that label in
   the tenant's repository.
-- The AI boxes (`apps/production/ai-box`): a box reads a tenant namespace when
-  two RoleBindings there give its ServiceAccount (`claude-code` in
-  `claude-code`, and likewise `codex`, `antigravity` and `t3-code`) the ClusterRoles `view`
-  and `<box>-read-namespaced`, and it connects to pods in a namespace with its
-  client label (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client`,
-  `antigravity-box-client`, `t3-code-box-client`). Both are set in the tenant's repository; this
-  repository binds the boxes only in the tenant's own namespace,
+- The AI box (`apps/production/ai-box`): it reads a tenant namespace when
+  two RoleBindings there give its ServiceAccount (`t3-code` in `t3-code`) the
+  ClusterRoles `view` and `t3-code-read-namespaced`, and it connects to pods in a
+  namespace with its client label (`home.bariss.dev/t3-code-box-client: "true"`). Both are set in the tenant's repository; this
+  repository binds the box only in the tenant's own namespace,
   `homelab-private`.
 - Image automation: ImageRepositories, ImagePolicies and an
   ImageUpdateAutomation in the tenant's namespace that push to the tenant's
@@ -88,7 +86,7 @@ objects live in the shared `postgresql` namespace; rules narrow enough to mean
 something would have to list those namespaces here, in public. The split is
 about what the public repository shows, not about isolating a hostile tenant.
 Whoever can push to the tenant repository can therefore change anything in the
-cluster. The AI boxes' GitHub accounts cannot; they open pull requests
+cluster. The AI box's GitHub account cannot; it opens pull requests
 ([ai-box](../apps/production/ai-box/README.md#what-the-guards-depend-on)).
 
 The Flux controllers run without the multi-tenancy lockdown flags

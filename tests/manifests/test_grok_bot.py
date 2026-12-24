@@ -1,23 +1,32 @@
-"""The Grok bot is admin in one namespace, with the boxes' sandbox guards, and has no rights elsewhere."""
+"""The Grok bot is admin in one namespace, with the guards of the AI box's sandbox, and has no rights elsewhere."""
 
-import test_claude_code as claude
-from test_ai_boxes import by_name, renamed
+import test_ai_box as ai_box
 
 
 APP = "apps/production/grok-bot"
 BOT = {"kind": "ServiceAccount", "name": "grok-bot", "namespace": "grok-bot"}
-NAMES = [("claude-agents", "grok-bot")]
+
+
+def renamed(value):
+    """The sandbox's objects under the bot's name."""
+    if isinstance(value, str):
+        return value.replace("t3-code-agents", "grok-bot")
+    if isinstance(value, list):
+        return [renamed(item) for item in value]
+    if isinstance(value, dict):
+        return {renamed(key): renamed(item) for key, item in value.items()}
+    return value
 
 
 def test_the_bot_has_rights_only_in_its_namespace():
-    assert claude.box_bindings("ClusterRoleBinding", BOT) == []
-    [binding] = claude.box_bindings("RoleBinding", BOT)
+    assert ai_box.box_bindings("ClusterRoleBinding", BOT) == []
+    [binding] = ai_box.box_bindings("RoleBinding", BOT)
     assert binding["metadata"]["namespace"] == "grok-bot"
     assert binding["roleRef"]["name"] == "admin" and binding["subjects"] == [BOT]
 
 
-def test_the_guards_are_those_of_claude_agents():
-    theirs, ours = by_name(renamed(claude.agents(), NAMES)), by_name(claude.build(APP))
+def test_the_guards_are_those_of_the_sandbox():
+    theirs, ours = ai_box.by_name(renamed(ai_box.agents())), ai_box.by_name(ai_box.build(APP))
     guards = {key for key in theirs if key[0].startswith("ValidatingAdmission")}
     assert guards and guards == {key for key in ours if key[0].startswith("ValidatingAdmission")}
     for key in guards | {("LimitRange", "grok-bot")}:
@@ -31,9 +40,9 @@ def test_the_guards_are_those_of_claude_agents():
 
 
 def test_its_pods_reach_no_other_namespace_but_traefik_and_the_mailbox():
-    [policy] = [row for row in claude.build(APP) if row["kind"] == "NetworkPolicy"]
+    [policy] = [row for row in ai_box.build(APP) if row["kind"] == "NetworkPolicy"]
     assert policy["spec"]["podSelector"] == {} and policy["spec"]["policyTypes"] == ["Egress"]
-    theirs = [row for row in claude.agents() if row["kind"] == "NetworkPolicy"][0]
+    theirs = [row for row in ai_box.agents() if row["kind"] == "NetworkPolicy"][0]
     assert policy["spec"]["egress"] == theirs["spec"]["egress"][:3] + [
         {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]},
         {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "tahta"}}}],

@@ -9,6 +9,6 @@ resources:
   - ingress.yaml
 
 components:
-  # The AI boxes read this namespace.
+  # The AI box reads this namespace.
   - ../ai-box/read-access
   - ../../../infrastructure/cilium/app-ingress

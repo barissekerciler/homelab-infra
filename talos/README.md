@@ -102,7 +102,7 @@ What the policies in this repository depend on:
 - Services, hostPorts and NodePorts are translated at the pod's interface
   (`socketLB.hostNamespaceOnly`, which gVisor pods need), before any policy
   sees the packet, so a rule sees the pod behind a Service. The
-  egress policies of the AI boxes and their sandboxes
+  egress policies of the AI box and its sandbox
   (`apps/production/ai-box`) rely on that: their ipBlock
   excludes every private range, the pod and Service ranges included, and
   they allow pods by namespace label.
@@ -110,7 +110,7 @@ What the policies in this repository depend on:
   `policyCIDRMatchMode: [nodes]`, the nodes' own addresses: the API server and
   host-network pods such as AdGuard. Pods match only pod and namespace
   selectors. A `0.0.0.0/0` block does not select the pod's own node, so the
-  boxes' egress rules list every node address, with
+  box's egress rules list every node address, with
   the ports of the API server (6443), AdGuard (53) and Traefik (443).
 - hostPorts and NodePorts answer on the addresses of Cilium's `devices`: the
   LAN NIC (`en+`) and `tailscale0`, so Traefik answers on the nodes' LAN and
@@ -126,9 +126,8 @@ What the policies in this repository depend on:
   pods. `kubectl -n kube-system get ds cilium` must show 4/4 ready.
 
 Check it with `./scripts/check-network-policies.sh`. It checks that the agents
-run, then, from a throwaway pod in claude-agents on each node in turn
-(`./scripts/check-network-policies.sh codex-agents`, `antigravity-agents` or
-`t3-code-agents` runs it from that box's sandbox, `grok-bot` from the Grok bot's
+run, then, from a throwaway pod in `t3-code-agents` on each node in turn
+(`./scripts/check-network-policies.sh grok-bot` runs it from the Grok bot's
 namespace, where PostgreSQL is blocked; it
 names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
@@ -136,14 +135,14 @@ reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
 namespace without the client label), Talos apid and the kubelet on a node,
 the Raspberry Pi (a LAN host; its address comes from `PI_IP` or `.env`, and
 without it the script says so once and skips that check), OpenBao, Immich, Nextcloud, Mailu, Frigate, the NAS
-(SeaweedFS's S3 included), the camera DNAT and the browsers' MCP ports
+(SeaweedFS's S3 included), the camera DNAT and the MCP port of the box's browser
 (every line `ok`). Hubble runs inside each agent (no
 relay, no UI) and shows the flows and verdicts of its own node; pick the agent
 on the pod's node:
 
 ```sh
 kubectl -n kube-system get pods -l k8s-app=cilium -o wide
-kubectl -n kube-system exec <cilium pod> -c cilium-agent -- hubble observe --namespace claude-agents --verdict DROPPED
+kubectl -n kube-system exec <cilium pod> -c cilium-agent -- hubble observe --namespace t3-code-agents --verdict DROPPED
 kubectl -n kube-system exec <cilium pod> -c cilium-agent -- cilium-dbg status --verbose
 ```
 

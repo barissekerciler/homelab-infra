@@ -43,7 +43,7 @@ of them.
 - `tests/`: pytest checks for the manifests
 - `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
   (`scripts/validate.sh`, the tests and a flate render of every Kustomization
-  and HelmRelease) and, on `main`, the build of the AI boxes' browser
+  and HelmRelease) and, on `main`, the build of the AI box's browser
   image (`apps/production/ai-box/base/browser/image/Dockerfile`)
 - `docs/`: [gitops.md](docs/gitops.md) (overview diagram and hosts,
   Kustomization order, bootstrap, network, secrets, Helm, monitoring, image
@@ -79,7 +79,7 @@ of them.
 - `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): GitHub
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
 - `jenkins`: CI, including this repository's checks and the AI
-  boxes' browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
+  box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
   WatchParty's image (`watchparty`) and Tahta's (`tahta`); after pushing an
   image a build asks Flux to scan for it (`flux-image-scan.yaml`)
 - `cilium`: CNI (VXLAN, WireGuard between the nodes), kube-proxy replacement
@@ -89,9 +89,8 @@ of them.
 - `gluetun` (`apps/production/gluetun`): VPN proxy for the clients its
   NetworkPolicy admits
 - `democratic-csi`: TrueNAS iSCSI and NFS storage; `freenas-iscsi-csi-delete`,
-  the one class whose disks go with their claims, serves only the sandboxes
-  (`claude-agents`, `codex-agents`, `antigravity-agents`, `t3-code-agents`,
-  `grok-bot`)
+  the one class whose disks go with their claims, serves only
+  `t3-code-agents` and `grok-bot`
 - `external-secrets` + `openbao` (`apps/production/openbao`): every Secret except
   the bootstrap ones
 - `postgresql`: CloudNativePG with two clusters, `postgres` (backed up) and
@@ -104,31 +103,26 @@ of them.
   (`infrastructure/goldilocks/namespace-defaults`); the recommender uses the
   same rule as the requests in Git (memory median, CPU p90 over 14 days, plus
   10 %), and its admission controller stays off until its targets match them
-- `ai-box` (`apps/production/ai-box`): the boxes `claude-code` (Claude Code),
-  `codex` (OpenAI's Codex CLI) and `antigravity` (Google's Antigravity CLI),
-  coding agents around the clock through their vendors' Remote Control, and
-  `t3-code`, where T3 Code runs Claude Code, Codex, Antigravity, Grok Build and
-  OpenCode side by side, reached on `t3-code.home.bariss.dev` (LAN and
-  Tailscale) or through T3 Connect. Each box has its own home,
-  browser and sandbox (`claude-agents`, `codex-agents`, `antigravity-agents`,
-  `t3-code-agents`). Pod, rights, guards and egress rules come from
-  `ai-box/base`, and a box patches what differs: `antigravity` is a `Sandbox`
-  under gVisor, whose pod takes a change from Git only when it is created again.
-  A box has no root and no sudo. It reads the namespaces
-  that bind it, is admin only in its sandbox, leaves through an allow-list
-  egress policy and reads or reaches no other box; its GitHub account has no
+- `ai-box` (`apps/production/ai-box`): the box `t3-code`, where T3 Code runs
+  Claude Code, Codex, Antigravity, Grok Build and OpenCode side by side around
+  the clock, reached on `t3-code.home.bariss.dev` (LAN and Tailscale) or through
+  T3 Connect, with a home, a browser and the sandbox `t3-code-agents`. Pod,
+  rights, guards and egress rules come from `ai-box/base`, and the box patches
+  what is its own. It has no root and no sudo. It reads the namespaces
+  that bind it, is admin only in its sandbox and leaves through an allow-list
+  egress policy; its GitHub account has no
   write access to this repository or the tenant's and opens pull requests
 - `grok-bot` (`apps/production/grok-bot`): the namespace of the Grok bot, which
   runs outside the cluster and uses `kubectl` over Tailscale; admin there with
-  the sandboxes' guards (`ai-box/base/guards`), no rights elsewhere
+  the sandbox's guards (`ai-box/base/guards`), no rights elsewhere
 - `agent-sandbox` (`infrastructure/agent-sandbox`): the Kubernetes SIGs
   controller for `Sandbox`, `SandboxTemplate`, `SandboxClaim` and
   `SandboxWarmPool`, from upstream's Git tag; only cluster admins may create
   them. `runtimeClassName: gvisor` isolates a pod from the node's kernel (a
   Talos extension on every node)
 - `priority-classes` (`infrastructure/priority-classes`): `homelab-critical`
-  (data, sign-in, public access; `postgres`, `frigate-camera`, `claude-code`,
-  `codex`, `antigravity` and `t3-code` share its value) evicts others when there is no room,
+  (data, sign-in, public access; `postgres`, `frigate-camera` and
+  `t3-code` share its value) evicts others when there is no room,
   `homelab-batch` (development) waits and goes first
 - `descheduler` (`infrastructure/descheduler`): an hourly CronJob that moves
   pods back to a node that returns nearly empty after a drain or reboot; it
@@ -137,7 +131,7 @@ of them.
   Pages); dashboard behind the GitHub sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
 - `tahta` (`apps/production/tahta`): the mailbox, work board and
-  library the AI boxes and the Grok bot share over MCP, each with an API key;
+  library the AI box's agents and the Grok bot share over MCP, each with an API key;
   people read it and give out its API keys, behind the GitHub sign-in
 - `watchparty` (`apps/production/watchparty`): watching videos together on
   `watch.home.bariss.dev`, open to the LAN and the tailnet without a sign-in;
@@ -237,17 +231,16 @@ commit plaintext secret values.
   HelmRelease of that chart; hand-written manifests only when there is none.
 - **Kustomize structure**: one namespace per app; a file that holds only
   ExternalSecrets or Secrets is named `<name>-secret.yaml`.
-- **AI boxes**: what the boxes share, their security policies first, lives once
-  in `apps/production/ai-box/base`; a box patches it and never copies it. A
+- **AI box**: pod, rights, guards and network, the security policies first, live
+  in `apps/production/ai-box/base`; the box patches it and never copies it. A
   kustomization that creates a Namespace lists the component
-  `apps/production/ai-box/read-access` (two RoleBindings per box that let it
+  `apps/production/ai-box/read-access` (two RoleBindings that let the box
   read that namespace, no Secrets). `frigate`, `immich`, `mail`, `nextcloud`,
-  `openbao`, `tahta`, `grok-bot` and the boxes' own namespaces never list it,
-  and nothing binds a box cluster-wide to a namespaced kind. A box and its
+  `openbao`, `tahta`, `grok-bot` and the box's own namespaces never list it,
+  and nothing binds the box cluster-wide to a namespaced kind. The box and its
   sandbox connect only to namespaces labelled
-  `home.bariss.dev/claude-box-client: "true"` (`codex-box-client`,
-  `antigravity-box-client`, `t3-code-box-client`); add a label only where that box has to open a
-  connection (`tests/manifests/test_claude_code.py`, `test_ai_boxes.py`).
+  `home.bariss.dev/t3-code-box-client: "true"`; add the label only where the box
+  has to open a connection (`tests/manifests/test_ai_box.py`).
 
 ## Prerequisites
 

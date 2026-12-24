@@ -1,5 +1,5 @@
-# Same value as homelab-critical: Remote Control reconnects a box's sessions only
-# when it is back within about four hours.
+# Same value as homelab-critical: Pending after a drain, the box would stop every
+# agent in it.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:

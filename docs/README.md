@@ -22,12 +22,9 @@ Runbooks sit next to what they describe:
 | [Umami](../apps/production/umami/README.md) | Web analytics: the dashboard, the tracker on the blog, first sign-in, secrets |
 | [WatchParty](../apps/production/watchparty/README.md) | Watching videos together: the image built from upstream, what is left out |
 | [Frigate](../apps/production/frigate/README.md) | The camera, offsite recordings, restore after losing the house |
-| [AI box](../apps/production/ai-box/README.md) | The 24/7 agent boxes: what they share, network, rights, browser, GitHub |
-| [Claude Code box](../apps/production/ai-box/claude-code/README.md) | Claude Code: Remote Control and sign-in |
-| [Codex box](../apps/production/ai-box/codex/README.md) | Codex: settings, sign-in and pairing |
-| [Antigravity box](../apps/production/ai-box/antigravity/README.md) | Antigravity: Remote Control, permissions and sign-in |
+| [AI box](../apps/production/ai-box/README.md) | The 24/7 agent box: layout, network, rights, browser, GitHub |
 | [T3 Code box](../apps/production/ai-box/t3-code/README.md) | T3 Code with five agents: pairing, T3 Connect, sign-in, Tahta keys |
-| [Guards](../apps/production/ai-box/base/guards/README.md) | The limits of the sandbox namespaces and the Grok bot's |
+| [Guards](../apps/production/ai-box/base/guards/README.md) | The limits of the box's sandbox and the Grok bot's namespace |
 | [Agent Sandbox](../infrastructure/agent-sandbox/README.md) | The controller for one-pod agent sandboxes: how it updates, gVisor, removal |
 | [Tahta](../apps/production/tahta/README.md) | The mailbox, work board and library the agents share: access, API keys, the web pages, data |
 | [grok-bot](../apps/production/grok-bot/README.md) | The Grok bot's namespace, its guards and its kubeconfig |

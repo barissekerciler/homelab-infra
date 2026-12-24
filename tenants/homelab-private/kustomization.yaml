@@ -9,5 +9,5 @@ resources:
 
 components:
   - ../../infrastructure/goldilocks/namespace-defaults
-  # The AI boxes read this namespace.
+  # The AI box reads this namespace.
   - ../../apps/production/ai-box/read-access

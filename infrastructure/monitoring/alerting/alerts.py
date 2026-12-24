@@ -27,7 +27,7 @@ GRAFANA = "https://grafana.home.bariss.dev"
 
 # Prometheus' own rules that reach Telegram: every critical one, and warnings
 # outside the namespaces where failing pods are routine.
-QUIET_NAMESPACES = "antigravity-agents|claude-agents|codex-agents|grok-bot|t3-code-agents|.+-dev"
+QUIET_NAMESPACES = "grok-bot|t3-code-agents|.+-dev"
 QUIET_ALERTS = "NodeSystemSaturation|NodeDiskIOSaturation|NodeMemoryMajorPagesFaults"
 # Labels worth reading in a forwarded alert, in this order; the namespace is
 # in its summary.
@@ -136,13 +136,6 @@ rules = [
          ("gt", 0),
          "{{ .Labels.kind }} {{ .Labels.exported_namespace }}/{{ .Labels.name }} is not ready",
          "Not ready for 15 minutes; flux get all -A shows why.",
-         severity="warning", pending="15m"),
-    # A Sandbox has no Deployment whose missing replicas Prometheus would report.
-    rule("antigravity-box-down", "Antigravity box down",
-         'absent(kube_pod_status_ready{namespace="antigravity",pod="antigravity",condition="true"} == 1)',
-         ("gt", 0),
-         "The Antigravity box is not running",
-         "No ready pod for 15 minutes; kubectl -n antigravity describe sandbox antigravity shows why.",
          severity="warning", pending="15m"),
     # cert-manager renews 30 days before expiry, so 14 days left means renewal fails.
     rule("certificate-expiring", "Certificate expiring",

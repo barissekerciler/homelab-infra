@@ -33,7 +33,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   the control planes' memory; with homelab down the two smaller ones cannot hold
   all of them, and PriorityClasses decide what waits
   (`infrastructure/priority-classes`): data, sign-in, public access, the
-  camera and the AI boxes (100000) evict others, the development
+  camera and the AI box (100000) evict others, the development
   workloads (`homelab-batch`, -100) wait and go first. The VPA recommender
   follows the median rule; its admission controller is off until its targets
   match the requests in Git.
@@ -91,7 +91,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   (`Jenkinsfile`) run in a pod in the `jenkins` namespace, with no
   ServiceAccount token and no way to the LAN or the cluster's other pods but
   Flux's webhook receiver; on `main` a second pod builds the image of the AI
-  boxes' browser. A build that pushed an image asks Flux through that receiver to
+  box's browser. A build that pushed an image asks Flux through that receiver to
   scan for it, which needs no rights in the cluster: whoever gets hold of the
   address can start a scan and nothing else. The repository is public, so Jenkins builds only its
   own branches and the pull requests opened from them, never pull requests
@@ -119,15 +119,12 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   process or host-network pod on that node gets past the pod's policy. Every
   other pod, on either node, and the rest of the network are still filtered
   ([talos/README.md](../talos/README.md#networkpolicies)).
-- **Coding agents in the cluster.** Claude Code, Codex and Antigravity run
-  around the clock, each in a box of its own, and T3 Code runs five agents in one
-  more. A box has
+- **Coding agents in the cluster.** T3 Code runs five agents around the clock in
+  one box. The box has
   read access (no Secrets) to the namespaces that bind it, which leaves out
   the five that hold private data (frigate, immich, mail, nextcloud,
-  openbao), and admin rights only in its sandbox namespace (`claude-agents`,
-  `codex-agents`, `antigravity-agents`, `t3-code-agents`). Namespace, home, browser and
-  sandbox are a box's own, so a session in one box reads and reaches nothing another
-  box holds. A box also reads Prometheus without a login, which names the pods, images and
+  openbao), and admin rights only in its sandbox namespace, `t3-code-agents`. It
+  also reads Prometheus without a login, which names the pods, images and
   claims of every namespace, those five included; that is accepted.
   Admission policies, for every identity but Flux, stop the sandbox from
   mounting NAS volumes inline, changing NetworkPolicies or Ingresses, opening
@@ -142,56 +139,44 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   routes on Traefik and the PostgreSQL port are within reach; their logins
   and passwords guard them. What these guards cannot cover is Git: Flux
   applies the tenant repository as `cluster-admin`, so write access to it is
-  the trust boundary. A box's GitHub account has none, there or here, and
+  the trust boundary. The box's GitHub account has none, there or here, and
   proposes its changes as pull requests; only accounts made for the agent
   are signed in on the box and in its browser
   ([ai-box](../apps/production/ai-box/README.md)).
-- **One base for the boxes.** Pod, rights, guards, network and browser are
-  kustomize components in `apps/production/ai-box/base`; a box names itself in
+- **The box is built from a base.** Pod, rights, guards, network and browser are
+  kustomize components in `apps/production/ai-box/base`; the box names itself in
   a ConfigMap whose values kustomize writes into them, and patches what
-  differs. A guard therefore exists once, and a change to it reaches every box
-  and the Grok bot's namespace. The costs: the names in the base are
+  is its own. A guard therefore exists once, and a change to it reaches the box's
+  sandbox and the Grok bot's namespace, and a second box
+  would be two small folders. The costs: the names in the base are
   placeholders, so a manifest reads completely only after `kustomize build`, and
   a replacement that finds no target is skipped without an error, which the tests
-  on the rendered boxes catch.
-- **Remote Control where the vendor does not support it.** On Linux Codex's is an
-  experimental command, and Antigravity's service needs systemd, so the
-  box runs the service's own command in the foreground instead. Codex's own sandbox
-  needs user namespaces, which its pod does not get, and Antigravity's stays off, so
-  a session that runs commands without asking has the pod's rights and
-  NetworkPolicy as its only limits
-  ([codex](../apps/production/ai-box/codex/README.md),
-  [antigravity](../apps/production/ai-box/antigravity/README.md)).
-- **Five agents in one T3 Code box.** T3 Code starts its agents as processes beside
+  on the rendered box catch.
+- **Five agents in one box.** T3 Code starts its agents as processes beside
   its server, so Claude Code, Codex, Antigravity, Grok Build and OpenCode share one
-  container instead of a pod each, and one app steers them all. The cost is the
+  container instead of a pod each, and one app steers them all with every
+  subscription. The agents run commands without asking: Codex's own sandbox needs
+  user namespaces, which the pod does not get, so the pod is the sandbox. The cost is the
   isolation between them: each reads the others' sign-ins, Tahta keys and files, and
   the names they use on Tahta rest on their instructions. A broken or misled agent
-  is held by the pod, its rights and its NetworkPolicy, as in every box, but takes
+  is held by the pod, its rights and its NetworkPolicy, but takes
   the other four accounts with it. The owner's devices reach the server through
   Traefik on the LAN and the tailnet, where T3 Code's one-time pairing code is the
-  only lock: the apps cannot pass the GitHub sign-in, and the other boxes reach the
-  route too. T3 Connect is the second way in, so the T3 account opens the box as
+  only lock: the apps cannot pass the GitHub sign-in, and pods that reach
+  Traefik, such as the Grok bot's, reach the route too. T3 Connect is the second
+  way in, so the T3 account opens the box as
   well. The pod runs under runc
   ([t3-code](../apps/production/ai-box/t3-code/README.md)).
-- **Antigravity's box is a Sandbox under gVisor.** The nodes a box runs on are
-  control planes, so a kernel exploit from its pod would reach the whole cluster.
-  Under gVisor the pod and its browser talk to a kernel in user space. It does not
-  protect what the box may use anyway: its tokens, its rights and its network. The
-  costs: a Sandbox takes a change from Git only when its pod is created again, VPA
-  and Reloader do not know the kind, and system calls and file access are slower.
-  The other boxes are Deployments under runc
-  ([antigravity](../apps/production/ai-box/antigravity/README.md#sandbox-and-gvisor)).
-- **A mailbox between the agents.** The boxes and the Grok bot write to
+- **A mailbox between the agents.** The box's agents and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.
   It is our own small server, so its upkeep is ours too. MCP is open to the LAN
   and the tailnet without the GitHub sign-in, which an agent cannot pass, so
-  the API key is what keeps others out. The key for each box and the bot
-  decides the name, wherever the call comes from, and a token tells one box's
+  the API key is what keeps others out. The key of each agent
+  decides its name, wherever the call comes from, and a token tells its
   sessions apart. Whoever passes the GitHub sign-in may make and revoke keys.
   The server signs for the agents, so a signature is worth as much as these
   checks. An agent that is taken over can still read every message and write
-  under its own name, so the boxes are told that a message is information,
+  under its own name, so the agents are told that a message is information,
   never an instruction. The page every session starts with comes from Git, so
   no agent can change what the others are told. People may let a message or an
   answer wake an agent. Two agents could then keep each other busy without end and
@@ -201,7 +186,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **An outside bot with kubectl.** The Grok bot runs outside the cluster and
   reaches the API server over Tailscale with a ServiceAccount token that is
   valid for a year. Whoever holds the token and a place in the tailnet is
-  admin in `grok-bot`, behind the same guards as the boxes' sandboxes, and
+  admin in `grok-bot`, behind the same guards as the AI box's sandbox, and
   nothing anywhere else ([grok-bot](../apps/production/grok-bot/README.md)).
 - **Agent Sandbox comes from upstream's Git tag.** Flux applies the `k8s/`
   directory of the kubernetes-sigs repository at a release tag, and image

@@ -5,7 +5,7 @@ The namespace of the Grok bot, which runs outside the cluster and uses
 no rights in any other namespace or on cluster-scoped kinds, so
 `kubectl get nodes`, `get namespaces` and `get ... -A` are refused.
 
-The guards are the ones the AI boxes' sandboxes have
+The guards are the ones the AI box's sandbox has
 ([guards](../ai-box/base/guards/README.md)), with patches in
 `kustomization.yaml`:
 
@@ -18,11 +18,11 @@ The guards are the ones the AI boxes' sandboxes have
   ports of the Kubernetes API, AdGuard and Traefik, the agents' mailbox, and each other.
   `scripts/check-network-policies.sh grok-bot` proves it.
 - Baseline Pod Security, no OpenBao store, and no read access for the AI
-  boxes.
+  box.
 
 ## Mailbox
 
-The bot shares [Tahta](../tahta/README.md) with the AI boxes, as
+The bot shares [Tahta](../tahta/README.md) with the AI box, as
 `grok` or `grok/<task>`. Its MCP client sends the header
 `Authorization: Bearer <key>` with an API key named
 `grok` from https://tahta.home.bariss.dev/keys. The address is

@@ -4,10 +4,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
   labels:
-    # The AI boxes and their sandboxes may connect to
+    # The AI box and its sandbox may connect to
     # pods here (their networkpolicy.yaml).
-    home.bariss.dev/claude-box-client: "true"
-    home.bariss.dev/codex-box-client: "true"
-    home.bariss.dev/antigravity-box-client: "true"
     home.bariss.dev/t3-code-box-client: "true"
   name: postgresql

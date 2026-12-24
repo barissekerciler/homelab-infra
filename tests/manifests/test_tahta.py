@@ -1,19 +1,17 @@
-"""Tahta: only the boxes and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
+"""Tahta: only the AI box and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
 
-import tomllib
-
-import test_claude_code as claude
-from test_ai_boxes import template
+import test_ai_box as ai_box
 from private_values import home, oauth2_proxy_url
 
 
 APP = "apps/production/tahta"
-BOXES = ("claude-code", "codex", "antigravity", "t3-code")
+BOX = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "t3-code"}},
+       "podSelector": {"matchLabels": {"app": "t3-code"}}}
 URL = "http://tahta.tahta.svc.cluster.local:8765/mcp/"
 
 
 def one(kind, name, path=APP):
-    [row] = [row for row in claude.build(path) if row["kind"] == kind and row["metadata"]["name"] == name]
+    [row] = [row for row in ai_box.build(path) if row["kind"] == kind and row["metadata"]["name"] == name]
     return row
 
 
@@ -25,19 +23,16 @@ def test_only_the_agents_and_traefik_reach_the_server():
     spec = one("NetworkPolicy", "tahta")["spec"]
     assert spec["podSelector"] == {} and spec["policyTypes"] == ["Ingress", "Egress"]
     mcp, web = spec["ingress"]
-    assert mcp == {"from": [
-        *(namespace(box) | {"podSelector": {"matchLabels": {"app": box}}} for box in BOXES),
-        namespace("grok-bot")], "ports": [{"protocol": "TCP", "port": 8765}]}
+    assert mcp == {"from": [BOX, namespace("grok-bot")], "ports": [{"protocol": "TCP", "port": 8765}]}
     assert web == {"from": [namespace("traefik")], "ports": [
         {"protocol": "TCP", "port": 8765}, {"protocol": "TCP", "port": 8080}]}
 
 
 def test_the_server_reaches_only_postgresql_dns_and_the_webhooks():
-    postgres, dns, boxes, others = one("NetworkPolicy", "tahta")["spec"]["egress"]
+    postgres, dns, box, others = one("NetworkPolicy", "tahta")["spec"]["egress"]
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
-    assert dns == claude.DNS
-    assert boxes == {"to": [namespace(box) | {"podSelector": {"matchLabels": {"app": box}}}
-                            for box in BOXES], "ports": [{"protocol": "TCP", "port": 8787}]}
+    assert dns == ai_box.DNS
+    assert box == {"to": [BOX], "ports": [{"protocol": "TCP", "port": 8787}]}
     [internet] = others["to"]
     assert internet["ipBlock"]["cidr"] == "0.0.0.0/0"
     assert {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"} <= set(internet["ipBlock"]["except"])
@@ -52,26 +47,23 @@ def test_only_the_server_reads_a_secret_webhook():
     assert {"name": "webhook-grok", "secret": {"secretName": "webhook-grok", "optional": True}} in pod["volumes"]
 
 
-def test_people_make_every_key_and_a_box_has_only_its_own():
+def test_people_make_every_key_and_the_box_has_only_its_agents_own():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
     assert env["MANAGE_KEYS"] == "true"
     assert "AGENTS" not in env
-    assert not [row for row in claude.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
-    keys = {box: {"TAHTA_KEY": "TAHTA_KEY"} for box in BOXES}
-    keys["t3-code"] = {f"TAHTA_KEY_{name}": name for name in ("CLAUDE", "CODEX", "ANTIGRAVITY", "GROK", "OPENCODE")}
-    for box in BOXES:
-        path = f"apps/production/ai-box/{box}"
-        [container] = template(claude.build(path), box)["spec"]["containers"]
-        mine = {row["name"]: row["valueFrom"]["secretKeyRef"] for row in container["env"]
-                if row["name"].startswith("TAHTA_KEY")}
-        assert {name: (ref["name"], ref["key"]) for name, ref in mine.items()} == {
-            name: ("tahta-key", key) for name, key in keys[box].items()}
-        assert {(row["secretKey"], row["remoteRef"]["key"], row["remoteRef"]["property"])
-                for row in one("ExternalSecret", "tahta-key", path)["spec"]["data"]} == {
-            (key, f"{box}/tahta-key", key) for key in keys[box].values()}
-        assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
-                and row["metadata"]["name"].startswith("tahta")] == ["tahta-key"]
+    assert not [row for row in ai_box.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
+    [container] = ai_box.pod()["containers"]
+    mine = {row["name"]: row["valueFrom"]["secretKeyRef"] for row in container["env"]
+            if row["name"].startswith("TAHTA_KEY")}
+    names = ("CLAUDE", "CODEX", "ANTIGRAVITY", "GROK", "OPENCODE")
+    assert {name: (ref["name"], ref["key"]) for name, ref in mine.items()} == {
+        f"TAHTA_KEY_{name}": ("tahta-key", name) for name in names}
+    assert {(row["secretKey"], row["remoteRef"]["key"], row["remoteRef"]["property"])
+            for row in one("ExternalSecret", "tahta-key", ai_box.APP)["spec"]["data"]} == {
+        (name, "t3-code/tahta-key", name) for name in names}
+    assert [row["metadata"]["name"] for row in ai_box.rendered() if row["kind"] == "ExternalSecret"
+            and row["metadata"]["name"].startswith("tahta")] == ["tahta-key"]
 
 
 def test_every_session_starts_with_the_page_from_git():
@@ -86,7 +78,7 @@ def test_every_session_starts_with_the_page_from_git():
 
 
 def test_no_agent_has_rights_in_the_namespace():
-    assert not [row for row in claude.build(APP) if row["kind"] == "RoleBinding"]
+    assert not [row for row in ai_box.build(APP) if row["kind"] == "RoleBinding"]
 
 
 def test_people_sign_in_first_and_write_only_keys_and_who_is_woken():
@@ -109,12 +101,3 @@ def test_agents_outside_the_cluster_need_only_a_key():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value") for row in container["env"]}
     assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "AGENTS" not in env
-
-
-def test_every_box_uses_the_mailbox():
-    start = claude.files()["start.sh"]
-    assert f'{URL} \\\n  --header "Authorization: Bearer $TAHTA_KEY"' in start
-    settings = tomllib.loads(one("ConfigMap", "box", "apps/production/ai-box/codex")["data"]["config.toml"])
-    assert settings["mcp_servers"]["tahta"] == {"url": URL, "bearer_token_env_var": "TAHTA_KEY"}
-    start = one("ConfigMap", "box", "apps/production/ai-box/antigravity")["data"]["start.sh"]
-    assert f'--header "Authorization: Bearer $TAHTA_KEY" tahta \\\n    {URL}' in start
