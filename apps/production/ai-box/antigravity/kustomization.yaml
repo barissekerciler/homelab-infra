@@ -60,9 +60,6 @@ patches:
       - op: add
         path: /spec/service
         value: false
-      - op: add
-        path: /spec/operatingMode
-        value: Suspended
       - op: remove
         path: /spec/replicas
       - op: remove
