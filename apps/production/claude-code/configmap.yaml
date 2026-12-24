@@ -98,9 +98,12 @@ data:
       session signed in as the user would own the cluster. git-login.sh
       refuses and signs out again an account that can push to either
       repository. Do not sign in to sites as the user.
-    - Commits and pull requests are the user's alone: never add yourself as a
-      co-author. No Co-Authored-By trailer, no "Generated with Claude Code"
-      line, no session link (also off in ~/.claude/settings.json).
+    - Commits stay authored as the user; you may add yourself as a
+      co-author with the trailer
+      `Co-Authored-By: Claude <noreply@anthropic.com>`, without a model
+      name (start.sh sets it in ~/.claude/settings.json). No "Generated
+      with Claude Code" line and no session link, in commits or in pull
+      requests.
     - claude-agents is your sandbox: create, exec into and delete anything
       there (test pods, Jobs, Deployments, Secrets). Pods there may not run
       privileged or mount hostPath, nfs: or iscsi: volumes written inline in
@@ -395,13 +398,14 @@ data:
     [ -f "$HOME/.ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C claude-code@homelab -f "$HOME/.ssh/id_ed25519"
     mkdir -p "$HOME/.claude"
     [ -f "$HOME/.claude/CLAUDE.md" ] || echo "@/opt/box/box.md" > "$HOME/.claude/CLAUDE.md"
-    # Commits and PRs carry no Claude attribution (the user's rule).
+    # Commits carry Claude as a co-author and nothing else: no "Generated
+    # with" line and no session link, in commits or in PRs (the user's rule).
     settings="$HOME/.claude/settings.json"
     [ -s "$settings" ] || echo '{}' > "$settings"
-    if jq '.attribution = {"commit": "", "pr": "", "sessionUrl": false}' "$settings" > "$settings.new"; then
+    if jq '.attribution = {"commit": "Co-Authored-By: Claude <noreply@anthropic.com>", "pr": "", "sessionUrl": false}' "$settings" > "$settings.new"; then
       mv "$settings.new" "$settings"
     else
-      echo "could not turn off attribution" >&2
+      echo "could not set attribution" >&2
     fi
     # The browser runs in its own pod (browser-deployment.yaml); every
     # session reaches it as the playwright MCP server.

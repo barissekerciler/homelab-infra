@@ -570,7 +570,16 @@ def test_the_box_refuses_an_account_that_can_push():
     assert login.index("permissions.push") < login.index("git config --global")
 
 
-NOT_PERSONAL = {"fluxcdbot@users.noreply.github.com"}
+NOT_PERSONAL = {"fluxcdbot@users.noreply.github.com", "noreply@anthropic.com"}
+
+
+def test_commits_carry_claude_as_co_author_and_nothing_else():
+    box = one("ConfigMap", "claude-code-box")["data"]
+    trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+    # start.sh sets it at every start: the trailer, no PR line, no session link.
+    assert (f"""jq '.attribution = {{"commit": "{trailer}", "pr": "", "sessionUrl": false}}'"""
+            in box["start.sh"])
+    assert f"`{trailer}`" in box["box.md"]
 
 
 def test_no_email_address_in_the_repository():
