@@ -64,10 +64,10 @@ Tenants build on platform services the same way the public apps do:
   the tenant's repository.
 - The AI boxes (`apps/production/ai-box`): a box reads a tenant namespace when
   two RoleBindings there give its ServiceAccount (`claude-code` in
-  `claude-code`, and likewise `codex` and `antigravity`) the ClusterRoles `view`
+  `claude-code`, and likewise `codex`, `antigravity` and `t3-code`) the ClusterRoles `view`
   and `<box>-read-namespaced`, and it connects to pods in a namespace with its
   client label (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client`,
-  `antigravity-box-client`). Both are set in the tenant's repository; this
+  `antigravity-box-client`, `t3-code-box-client`). Both are set in the tenant's repository; this
   repository binds the boxes only in the tenant's own namespace,
   `homelab-private`.
 - Image automation: ImageRepositories, ImagePolicies and an

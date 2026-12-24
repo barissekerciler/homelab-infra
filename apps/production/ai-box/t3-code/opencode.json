@@ -1,0 +1,17 @@
+{
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "remote",
+        "url": "http://t3-code-browser.t3-code.svc.cluster.local:8931/mcp",
+        "oauth": false
+      },
+      "tahta": {
+        "type": "remote",
+        "url": "http://tahta.tahta.svc.cluster.local:8765/mcp/",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:TAHTA_KEY_OPENCODE}" }
+      }
+    }
+  }
+}

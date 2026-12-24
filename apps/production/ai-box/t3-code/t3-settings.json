@@ -1,0 +1,8 @@
+{
+  "autoUpdateProviders": true,
+  "providerInstances": {
+    "antigravity": { "driver": "antigravity", "enabled": true },
+    "cursor": { "driver": "cursor", "enabled": true },
+    "opencode": { "driver": "opencode", "enabled": true }
+  }
+}

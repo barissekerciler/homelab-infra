@@ -10,7 +10,9 @@ from adguard_rules import CLUSTER, resolve
 from private_values import home
 
 
-BOXES = {"codex": "codex", "antigravity": "antigravity"}
+T3 = ("t3-box-claude", "t3-box-codex", "t3-box-antigravity", "t3-box-grok", "t3-box-opencode")
+# Each box and its agents' names on Tahta.
+BOXES = {"codex": ("codex",), "antigravity": ("antigravity",), "t3-code": T3}
 
 
 def app(box):
@@ -61,6 +63,14 @@ def test_the_box_is_the_claude_code_box_under_another_name(box):
                               if row["kind"] == "PersistentVolumeClaim"])
     pods = [template(rows, box) for rows in (theirs, ours)]
     theirs, ours = by_name(theirs), by_name(ours)
+    if box == "t3-code":  # five agents: a larger home, more memory and a key each
+        for rows in (theirs, ours):
+            disk = rows["PersistentVolumeClaim", f"{box}-home"]["spec"]
+            rows["PersistentVolume", disk["volumeName"]]["spec"].pop("capacity")
+            disk.pop("resources")
+            rows["ExternalSecret", "tahta-key"]["spec"].pop("data")
+        for pod in pods:
+            pod["spec"]["containers"][0].pop("resources")
     if ours.pop(("Sandbox", box), None):
         del theirs["Deployment", box]
     assert set(theirs) == set(ours)
@@ -82,8 +92,8 @@ def test_the_box_is_the_claude_code_box_under_another_name(box):
         assert theirs[key] == ours[key], key
 
 
-@pytest.mark.parametrize("box, agent", BOXES.items())
-def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_the_other_boxes(box, agent):
+@pytest.mark.parametrize("box", BOXES)
+def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_the_other_boxes(box):
     account = {"kind": "ServiceAccount", "name": box, "namespace": box}
     assert {row["metadata"]["name"]: row["roleRef"]["name"]
             for row in claude.box_bindings("ClusterRoleBinding", account)} == {f"{box}-read": f"{box}-read"}
@@ -110,11 +120,12 @@ def test_no_script_of_a_box_needs_root(box):
         assert name.endswith(".md") or not re.search(r"\b(sudo|apt|apt-get)\b", text), name
 
 
-@pytest.mark.parametrize("box, agent", {"claude-code": "claude", **BOXES}.items())
-def test_tahta_wakes_the_box_under_its_own_name(box, agent):
+@pytest.mark.parametrize("box, agents", {"claude-code": ("claude",), **BOXES}.items())
+def test_tahta_wakes_the_box_under_its_own_names(box, agents):
     [container] = template(claude.build(app(box)), box)["spec"]["containers"]
-    assert claude.env(container)["WAKE_AGENT"] == agent
-    assert f"`{agent}`" in claude.files(claude.build(app(box)))["box.md"]
+    assert claude.env(container)["WAKE_AGENT"] == ",".join(agents)
+    for agent in agents:
+        assert f"`{agent}`" in claude.files(claude.build(app(box)))["box.md"], agent
 
 
 @pytest.mark.parametrize("box", BOXES)

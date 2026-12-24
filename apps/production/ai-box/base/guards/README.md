@@ -1,7 +1,7 @@
 # Guards
 
 The limits of a namespace where an agent is admin: the boxes' sandboxes
-(`claude-agents`, `codex-agents`, `antigravity-agents`) and
+(`claude-agents`, `codex-agents`, `antigravity-agents`, `t3-code-agents`) and
 [grok-bot](../../../grok-bot/README.md). The objects take their names from the
 Namespace. `limits.yaml`:
 

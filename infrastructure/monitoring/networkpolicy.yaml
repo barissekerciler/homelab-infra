@@ -19,4 +19,4 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [traefik, claude-code, claude-agents, codex, codex-agents, antigravity, antigravity-agents]
+                values: [traefik, claude-code, claude-agents, codex, codex-agents, antigravity, antigravity-agents, t3-code, t3-code-agents]

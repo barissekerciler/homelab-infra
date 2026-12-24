@@ -89,7 +89,8 @@ of them.
   NetworkPolicy admits
 - `democratic-csi`: TrueNAS iSCSI and NFS storage; `freenas-iscsi-csi-delete`,
   the one class whose disks go with their claims, serves only the sandboxes
-  (`claude-agents`, `codex-agents`, `antigravity-agents`, `grok-bot`)
+  (`claude-agents`, `codex-agents`, `antigravity-agents`, `t3-code-agents`,
+  `grok-bot`)
 - `external-secrets` + `openbao` (`apps/production/openbao`): every Secret except
   the bootstrap ones
 - `postgresql`: CloudNativePG with two clusters, `postgres` (backed up) and
@@ -104,9 +105,11 @@ of them.
   10 %), and its admission controller stays off until its targets match them
 - `ai-box` (`apps/production/ai-box`): the boxes `claude-code` (Claude Code),
   `codex` (OpenAI's Codex CLI) and `antigravity` (Google's Antigravity CLI),
-  coding agents around the clock through their vendors' Remote Control, each
-  with its own home, browser and sandbox (`claude-agents`, `codex-agents`,
-  `antigravity-agents`). Pod, rights, guards and egress rules come from
+  coding agents around the clock through their vendors' Remote Control, and
+  `t3-code`, where T3 Code runs Claude Code, Codex, Antigravity, Grok Build and
+  OpenCode side by side, reached through T3 Connect. Each box has its own home,
+  browser and sandbox (`claude-agents`, `codex-agents`, `antigravity-agents`,
+  `t3-code-agents`). Pod, rights, guards and egress rules come from
   `ai-box/base`, and a box patches what differs: `antigravity` is a `Sandbox`
   under gVisor, whose pod takes a change from Git only when it is created again.
   A box has no root and no sudo. It reads the namespaces
@@ -123,7 +126,7 @@ of them.
   Talos extension on every node)
 - `priority-classes` (`infrastructure/priority-classes`): `homelab-critical`
   (data, sign-in, public access; `postgres`, `frigate-camera`, `claude-code`,
-  `codex` and `antigravity` share its value) evicts others when there is no room,
+  `codex`, `antigravity` and `t3-code` share its value) evicts others when there is no room,
   `homelab-batch` (development) waits and goes first
 - `descheduler` (`infrastructure/descheduler`): an hourly CronJob that moves
   pods back to a node that returns nearly empty after a drain or reboot; it
@@ -240,7 +243,7 @@ commit plaintext secret values.
   and nothing binds a box cluster-wide to a namespaced kind. A box and its
   sandbox connect only to namespaces labelled
   `home.bariss.dev/claude-box-client: "true"` (`codex-box-client`,
-  `antigravity-box-client`); add a label only where that box has to open a
+  `antigravity-box-client`, `t3-code-box-client`); add a label only where that box has to open a
   connection (`tests/manifests/test_claude_code.py`, `test_ai_boxes.py`).
 
 ## Prerequisites

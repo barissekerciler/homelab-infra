@@ -72,6 +72,8 @@ spec:
                     - grok-bot
                     - postgresql
                     - openbao
+                    - t3-code
+                    - t3-code-agents
           plugins:
             balance:
               enabled:

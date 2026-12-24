@@ -1,0 +1,76 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: t3-code
+resources:
+  - namespace.yaml
+  - pv.yaml
+  - pvc.yaml
+  - browser-pv.yaml
+  - browser-pvc.yaml
+
+components:
+  - ../base/box
+  - ../base/browser
+
+configMapGenerator:
+  # The names ../base fills in; not part of the output.
+  - name: box-values
+    literals:
+      - box=t3-code
+      - agent=t3-code
+      - sandbox=t3-code-agents
+      - browser=t3-code-browser
+      - screen=t3-code-browser.home.bariss.dev
+    options:
+      annotations:
+        config.kubernetes.io/local-config: "true"
+  - name: box
+    files:
+      - agent.md
+      - codex.toml
+      - grok-mcp.json
+      - opencode.json
+      - start.sh
+      - t3-settings.json
+      - wake.sh
+    options:
+      disableNameSuffixHash: true
+
+patches:
+  - path: deployment.yaml
+  # A key per agent. The Secret comes only when all five are in OpenBao.
+  - target:
+      kind: ExternalSecret
+      name: tahta-key
+    patch: |
+      - op: replace
+        path: /spec/data
+        value:
+          - secretKey: CLAUDE
+            remoteRef: {key: t3-code/tahta-key, property: CLAUDE}
+          - secretKey: CODEX
+            remoteRef: {key: t3-code/tahta-key, property: CODEX}
+          - secretKey: ANTIGRAVITY
+            remoteRef: {key: t3-code/tahta-key, property: ANTIGRAVITY}
+          - secretKey: GROK
+            remoteRef: {key: t3-code/tahta-key, property: GROK}
+          - secretKey: OPENCODE
+            remoteRef: {key: t3-code/tahta-key, property: OPENCODE}
+  - target:
+      kind: NetworkPolicy
+      name: t3-code
+    patch: |
+      - op: add
+        path: /spec/egress/3
+        value:
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  home.bariss.dev/t3-code-box-client: "true"
+  - target:
+      kind: Ingress
+      name: t3-code-browser
+    patch: |
+      - op: replace
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares
+        value: t3-code-t3-code-browser-auth@kubernetescrd,t3-code-t3-code-browser-strip-cookie@kubernetescrd

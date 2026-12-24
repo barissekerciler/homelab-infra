@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "url": "http://t3-code-browser.t3-code.svc.cluster.local:8931/mcp"
+    },
+    "tahta": {
+      "url": "http://tahta.tahta.svc.cluster.local:8765/mcp/",
+      "headers": { "Authorization": "Bearer ${env:TAHTA_KEY_GROK}" }
+    }
+  }
+}

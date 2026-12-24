@@ -31,6 +31,12 @@ spec:
               app: antigravity
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: t3-code
+          podSelector:
+            matchLabels:
+              app: t3-code
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: grok-bot
       ports:
         - protocol: TCP
@@ -83,6 +89,12 @@ spec:
           podSelector:
             matchLabels:
               app: antigravity
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: t3-code
+          podSelector:
+            matchLabels:
+              app: t3-code
       ports:
         - protocol: TCP
           port: 8787

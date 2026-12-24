@@ -18,7 +18,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [antigravity, antigravity-agents, claude-agents, claude-code, codex, codex-agents, immich, mail, media, nextcloud, tahta, umami, vikunja]
+                values: [antigravity, antigravity-agents, claude-agents, claude-code, codex, codex-agents, immich, mail, media, nextcloud, t3-code, t3-code-agents, tahta, umami, vikunja]
         - namespaceSelector:
             matchLabels:
               home.bariss.dev/postgres-client: "true"

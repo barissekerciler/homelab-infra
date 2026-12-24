@@ -24,7 +24,7 @@ BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-cod
 # of their pods.
 PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
 # The other boxes' namespaces.
-OTHER_BOXES = {"antigravity", "antigravity-agents", "codex", "codex-agents"}
+OTHER_BOXES = {"antigravity", "antigravity-agents", "codex", "codex-agents", "t3-code", "t3-code-agents"}
 # The Grok bot's namespace; no box reads it.
 GROK = {"grok-bot"}
 # The agents' mailbox: they reach its Service and read nothing in its namespace.
@@ -367,7 +367,7 @@ def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
     [condition] = store["spec"]["conditions"]
     [expression] = condition["namespaceSelector"]["matchExpressions"]
     assert expression["operator"] == "NotIn"
-    assert expression["values"] == ["antigravity-agents", "claude-agents", "codex-agents", "grok-bot"]
+    assert expression["values"] == ["antigravity-agents", "claude-agents", "codex-agents", "grok-bot", "t3-code-agents"]
 
 
 def test_claude_agents_pods_cannot_evict_other_workloads():
@@ -571,7 +571,7 @@ def test_jobs_never_carry_git_or_agent_settings_either_way():
     [upload] = [line for line in job.splitlines() if line.strip().startswith('pack "$dir"')]
     assert " $skip " in upload
     [skip] = re.findall(r'^skip="(.*)"$', job, re.M)
-    assert {f"--exclude=./{name}" for name in (".git", ".claude", ".codex", ".gemini", ".agents")} <= set(skip.split())
+    assert {f"--exclude=./{name}" for name in (".git", ".claude", ".codex", ".gemini", ".agents", ".cursor", ".opencode")} <= set(skip.split())
     # The pod states its node disk, which the sandbox's quota counts.
     assert "ephemeral-storage: $disk" in job
 

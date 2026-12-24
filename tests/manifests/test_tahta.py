@@ -8,7 +8,7 @@ from private_values import home, oauth2_proxy_url
 
 
 APP = "apps/production/tahta"
-BOXES = ("claude-code", "codex", "antigravity")
+BOXES = ("claude-code", "codex", "antigravity", "t3-code")
 URL = "http://tahta.tahta.svc.cluster.local:8765/mcp/"
 
 
@@ -58,12 +58,18 @@ def test_people_make_every_key_and_a_box_has_only_its_own():
     assert env["MANAGE_KEYS"] == "true"
     assert "AGENTS" not in env
     assert not [row for row in claude.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
-    key = {"secretKeyRef": {"name": "tahta-key", "key": "TAHTA_KEY"}}
+    keys = {box: {"TAHTA_KEY": "TAHTA_KEY"} for box in BOXES}
+    keys["t3-code"] = {f"TAHTA_KEY_{name}": name for name in ("CLAUDE", "CODEX", "ANTIGRAVITY", "GROK", "OPENCODE")}
     for box in BOXES:
         path = f"apps/production/ai-box/{box}"
         [container] = template(claude.build(path), box)["spec"]["containers"]
-        [mine] = [row["valueFrom"]["secretKeyRef"] for row in container["env"] if row["name"] == "TAHTA_KEY"]
-        assert mine | {"optional": True} == key["secretKeyRef"] | {"optional": True}
+        mine = {row["name"]: row["valueFrom"]["secretKeyRef"] for row in container["env"]
+                if row["name"].startswith("TAHTA_KEY")}
+        assert {name: (ref["name"], ref["key"]) for name, ref in mine.items()} == {
+            name: ("tahta-key", key) for name, key in keys[box].items()}
+        assert {(row["secretKey"], row["remoteRef"]["key"], row["remoteRef"]["property"])
+                for row in one("ExternalSecret", "tahta-key", path)["spec"]["data"]} == {
+            (key, f"{box}/tahta-key", key) for key in keys[box].values()}
         assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
                 and row["metadata"]["name"].startswith("tahta")] == ["tahta-key"]
 

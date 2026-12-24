@@ -8,3 +8,5 @@ resources:
   - codex-agents
   - antigravity
   - antigravity-agents
+  - t3-code
+  - t3-code-agents

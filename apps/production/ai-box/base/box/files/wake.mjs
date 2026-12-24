@@ -3,7 +3,8 @@ import { spawn } from "node:child_process";
 import { createPublicKey, verify } from "node:crypto";
 import { createServer } from "node:http";
 
-const agent = process.env.WAKE_AGENT;
+// One name, or several with commas.
+const agents = process.env.WAKE_AGENT.split(",");
 const key = createPublicKey({
   format: "jwk",
   key: { kty: "OKP", crv: "Ed25519", x: process.env.TAHTA_PUBLIC_KEY },
@@ -18,19 +19,20 @@ function check(headers, body) {
   const signed = Buffer.from(`${id}.${at}.${body}`);
   if (!verify(null, signed, key, Buffer.from(signature.slice(4), "base64"))) return null;
   const { type, data } = JSON.parse(body);
-  if (type !== "agent.wake" || data.agent.split("/")[0] !== agent) return null;
+  const name = data.agent.split("/")[0];
+  if (type !== "agent.wake" || !agents.includes(name)) return null;
   if (!/^([A-Za-z0-9_][A-Za-z0-9_-]*)?$/.test(data.resume)) return null;
-  return { id, ...data };
+  return { id, ...data, name };
 }
 
 // 202 once the session runs; 503 if it cannot now, and Tahta tries again.
-function wake({ id, resume, text }, answer) {
+function wake({ id, name, resume, text }, answer) {
   for (const [old, at] of seen) if (Date.now() - at > 600_000) seen.delete(old);
   if (seen.has(id)) return answer(202);
   if (running >= 2) return answer(503);
   running += 1;
   seen.set(id, Date.now());
-  const child = spawn("/opt/box/wake.sh", [resume, text], { stdio: ["ignore", "inherit", "inherit"] });
+  const child = spawn("/opt/box/wake.sh", [resume, text, name], { stdio: ["ignore", "inherit", "inherit"] });
   const started = setTimeout(() => answer(202), 5000);
   child.on("error", () => child.emit("exit", 1));
   child.once("exit", (code) => {
@@ -59,4 +61,4 @@ createServer((request, response) => {
     console.log(`${asked.id} for ${asked.agent}, resume "${asked.resume}"`);
     wake(asked, answer);
   });
-}).listen(8787, () => console.log(`waiting for wakes of ${agent}`));
+}).listen(8787, () => console.log(`waiting for wakes of ${agents}`));

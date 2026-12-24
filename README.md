@@ -31,7 +31,7 @@ Cloudflare tunnel, and the rest is reachable on the LAN and over Tailscale only.
 | Agents | [Agent Sandbox](https://agent-sandbox.sigs.k8s.io/) controller for one-pod sandboxes, gVisor for the untrusted ones |
 | Observability | kube-prometheus-stack, Grafana (dashboards and alerts to Telegram in Git), VPA + Goldilocks |
 | Auth | oauth2-proxy with GitHub sign-in in front of admin UIs |
-| Apps | Immich, Nextcloud, Jellyfin, Seerr, Frigate, Mailu + Roundcube, Vikunja, Redlib, Umami (web analytics), WatchParty, Jenkins, AI boxes (Claude Code, Codex, Antigravity) and the agents' shared mailbox (Tahta) |
+| Apps | Immich, Nextcloud, Jellyfin, Seerr, Frigate, Mailu + Roundcube, Vikunja, Redlib, Umami (web analytics), WatchParty, Jenkins, AI boxes (Claude Code, Codex, Antigravity, T3 Code) and the agents' shared mailbox (Tahta) |
 
 ## Repository layout
 

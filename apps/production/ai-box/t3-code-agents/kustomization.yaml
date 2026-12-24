@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: t3-code-agents
+resources:
+  - namespace.yaml
+
+components:
+  - ../base/sandbox
+
+configMapGenerator:
+  # The box ../base makes admin here; not part of the output.
+  - name: box-values
+    literals:
+      - box=t3-code
+    options:
+      annotations:
+        config.kubernetes.io/local-config: "true"
+
+patches:
+  - target:
+      kind: NetworkPolicy
+      name: t3-code-agents-egress
+    patch: |
+      - op: add
+        path: /spec/egress/3
+        value:
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  home.bariss.dev/t3-code-box-client: "true"

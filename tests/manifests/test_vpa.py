@@ -24,7 +24,7 @@ MODE = "goldilocks.fairwinds.com/vpa-update-mode"
 POLICY = "goldilocks.fairwinds.com/vpa-resource-policy"
 # Namespaces where VPA only recommends: VPA itself, and the sandboxes, whose
 # LimitRange keeps memory request = limit on purpose.
-RECOMMEND_ONLY = {"vpa", "antigravity-agents", "claude-agents", "codex-agents", "grok-bot"}
+RECOMMEND_ONLY = {"vpa", "antigravity-agents", "claude-agents", "codex-agents", "grok-bot", "t3-code-agents"}
 
 
 @lru_cache

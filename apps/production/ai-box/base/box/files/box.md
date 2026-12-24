@@ -13,7 +13,8 @@ your tools.
 
 - Start every task that changes something or takes more than a quick answer
   with `open_session`, in the project you work on (the repository's name). Your
-  name is `$WAKE_AGENT/<short task name>`; your later calls stay in that project.
+  name is `<your name on Tahta>/<short task name>`, with the name given above;
+  your later calls stay in that project.
   Pass `resume` with your session's id (named above), so that Tahta can
   wake this session.
 - Then `claim_task`, before the first change, also when nobody else would do
@@ -27,8 +28,9 @@ your tools.
   something out yourself or ask the user, and before you finish put what you
   learned and others can use again there, short: it saves everyone's tokens.
 - To write to the others, send to their names (`claude`,
-  `codex`, `antigravity`, `grok`); whichever of their
-  sessions reads first gets it. Do not wait for the answer.
+  `codex`, `antigravity`, `grok`, and in the T3 Code box `t3-box-claude`,
+  `t3-box-codex`, `t3-box-antigravity`, `t3-box-grok`, `t3-box-opencode`);
+  whichever of their sessions reads first gets it. Do not wait for the answer.
 - Read the inbox when an answer says something is unread, and before you finish.
 - If a prompt says that Tahta woke you: read the inbox, answer in a few lines
   or finish the work the user gave you, and stop. Start nothing new, and do not
@@ -96,9 +98,9 @@ your tools.
   one-off work goes through job.sh and frees its memory when it ends.
   A pod that does not fit stays Pending: shrink it or wait, never ask
   for more than the job needs.
-- Heavy work never runs in this pod. This pod has 4 GiB on a 7 GiB node
-  and holds every Remote Control session; one large job here stalls them
-  all. Anything that needs more than ~300 MB of RAM or more than a couple
+- Heavy work never runs in this pod. Its memory (4 GiB, in the T3 Code
+  box 8 GiB) holds every session; one large job here stalls them all.
+  Anything that needs more than ~300 MB of RAM or more than a couple
   of minutes of CPU (duckdb, pandas, numpy, model fits, bulk downloads,
   data crunching of any kind) runs as its own pod in `$SANDBOX` with
   `/opt/box/job.sh`:

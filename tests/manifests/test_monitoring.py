@@ -161,7 +161,7 @@ def test_every_critical_prometheus_alert_is_forwarded():
     expr = forward["data"][0]["model"]["expr"]
     assert 'ALERTS{alertstate="firing",severity="critical"} or' in expr
     # Jenkins is watched: a stuck pod there means CI is stuck.
-    assert 'severity="warning",namespace!~"antigravity-agents|claude-agents|codex-agents|grok-bot|.+-dev"' in expr
+    assert 'severity="warning",namespace!~"antigravity-agents|claude-agents|codex-agents|grok-bot|t3-code-agents|.+-dev"' in expr
     assert forward["noDataState"] == "OK"
 
 

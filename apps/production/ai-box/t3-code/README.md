@@ -1,0 +1,83 @@
+# T3 Code box
+
+One box for five agents: Claude Code, Codex, Antigravity, Grok Build and
+OpenCode, all steered through [T3 Code](https://t3.codes). Its server runs here
+24/7 and starts the agents itself; the T3 Code apps and app.t3.codes reach it
+through T3 Connect, a tunnel the pod opens outward. What the box shares with the
+others is in [ai-box](../README.md).
+
+- T3 Code also starts OpenCode's server, so OpenCode needs no pod of its own and
+  its "Server URL" in the settings stays empty. With a URL there OpenCode would
+  lose T3 Code's own tools and the environment of this box.
+- `T3CODE_HOST=127.0.0.1`: the server answers inside the pod only. Nothing but
+  T3 Connect leads to it, and `start.sh` starts it only once T3 Connect is signed
+  in.
+- The agents share the home, its folders, one GitHub account, one browser and the
+  sandbox. Nothing keeps them apart: each can read the others' sign-ins and Tahta
+  keys. The box is one trust boundary, like a computer with five programs on it
+  ([design decisions](../../../../docs/design-decisions.md)).
+- Threads run with full access, T3 Code's default: the pod, its rights and its
+  NetworkPolicy are the limits.
+- `start.sh` installs T3 Code and the CLIs from their vendors when they are
+  missing and updates T3 Code at every start. T3 Code updates the CLIs while no
+  agent works (`autoUpdateProviders`). Grok Build is part of T3 Code.
+- `t3-settings.json` is copied to `~/.t3/userdata/settings.json` on the first
+  start only. It turns on the agents that are off by default.
+
+| Agent | T3 Code's id | Name on Tahta | Instructions | MCP servers |
+| --- | --- | --- | --- | --- |
+| Claude Code | `claudeAgent` | `t3-box-claude` | `~/.claude/box.md`, imported by `CLAUDE.md` | `claude mcp add` |
+| Codex | `codex` | `t3-box-codex` | `~/.codex/AGENTS.md` | `codex.toml`, mounted as `/etc/codex/config.toml` |
+| Antigravity | `antigravity` | `t3-box-antigravity` | `~/.gemini/GEMINI.md` | `agy mcp add` |
+| Grok Build | `cursor` | `t3-box-grok` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
+| OpenCode | `opencode` | `t3-box-opencode` | `~/.config/opencode/AGENTS.md` | `opencode.json`, merged into `~/.config/opencode/opencode.json` |
+
+`start.sh` writes the instructions at every start from `agent.md` and `box.md`,
+with the agent's name filled in. Grok Build reads its own only in the project
+`~/homelab-t3-code-agent` and only with full access.
+
+The browser's screen: https://t3-code-browser.home.bariss.dev/vnc.html
+
+## Sign in (once)
+
+T3 Connect first:
+
+```bash
+kubectl -n t3-code exec -it deploy/t3-code -- t3 connect link --headless
+```
+
+Open the printed URL, sign in and enter the code. Within half a minute the box
+starts the server (`kubectl -n t3-code logs deploy/t3-code`), and it appears in T3
+Code on every device signed in to the same account. The log also holds a pairing
+link of each start; only cluster admins read it.
+
+Then sign in to the agents in T3 Code, in this box's Settings → Providers. Codex
+needs device code login to be on in ChatGPT's security settings. OpenCode's
+providers are signed in on the box:
+
+```bash
+kubectl -n t3-code exec -it deploy/t3-code -- opencode auth login
+```
+
+GitHub: [ai-box](../README.md#github-once), with `-n t3-code` and
+`deploy/t3-code`.
+
+## Tahta
+
+Make a key for each of the five names on https://tahta.home.bariss.dev/keys and
+write all five to OpenBao at once; the Secret comes only when none is missing:
+
+```bash
+bao kv put secret/t3-code/tahta-key CLAUDE=... CODEX=... ANTIGRAVITY=... GROK=... OPENCODE=...
+```
+
+Reloader restarts the box when a key changes, but not when the Secret first
+appears: delete the pod once (`kubectl -n t3-code delete pod -l app=t3-code`).
+Without the keys the box runs without Tahta.
+
+All five names are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`.
+`wake.sh` writes into the thread that was asked for or opens a new one in
+`~/homelab-t3-code-agent`, with the model of the agent's newest thread there. An
+agent therefore needs one thread in that project before a wake can open another.
+T3 Code runs the thread, so the limits on the length and number of wakes in the
+other boxes do not apply here.

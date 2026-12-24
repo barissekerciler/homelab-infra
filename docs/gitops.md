@@ -257,7 +257,7 @@ Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The AI boxes'
 namespaces have egress policies that are allow lists: the internet,
 the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
 (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client`,
-`antigravity-box-client`), nothing else on the LAN or in the cluster, the other
+`antigravity-box-client`, `t3-code-box-client`), nothing else on the LAN or in the cluster, the other
 boxes' namespaces included. Into a box comes only Tahta's webhook, which wakes its agent. The agents
 write to each other only through
 [Tahta](../apps/production/tahta/README.md). Through Traefik a box still reaches every home host's route,
@@ -316,7 +316,7 @@ key `<namespace>/<secret name>`. Git holds an ExternalSecret per Secret that nam
 its keys; the External Secrets Operator (`infrastructure/external-secrets`) reads
 them through the ClusterSecretStore `openbao` and refreshes every 10 minutes.
 The store serves every namespace except `claude-agents`, `codex-agents`,
-`antigravity-agents` and `grok-bot`, where the AI boxes and the Grok bot are admin, so
+`antigravity-agents`, `t3-code-agents` and `grok-bot`, where the AI boxes and the Grok bot are admin, so
 none of them can read OpenBao through an ExternalSecret of its own.
 
 ```mermaid
@@ -420,7 +420,8 @@ last writes.
   are:
   - `Prometheus alert` forwards Prometheus' own alerts (kube-prometheus-stack's
     rules) from its `ALERTS` series: every critical one, and the warnings
-    except those in `claude-agents`, `codex-agents`, `antigravity-agents`, `grok-bot` and the `-dev` namespaces and the node
+    except those in `claude-agents`, `codex-agents`, `antigravity-agents`, `t3-code-agents`, `grok-bot`
+    and the `-dev` namespaces and the node
     saturation warnings, which fire under normal load. A pod stuck for 15
     minutes (`ContainerCreating`, an image pull, an init container or
     unschedulable: `KubePodNotReady`) or crash-looping

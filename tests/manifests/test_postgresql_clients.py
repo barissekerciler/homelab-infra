@@ -68,7 +68,8 @@ def test_only_the_clients_reach_postgresql():
     readers = {row["metadata"]["namespace"] for row in rows
                if row["kind"] == "ExternalSecret" and row["metadata"]["name"] in roles}
     assert set(names["values"]) == readers - {"postgresql"} | {
-        "antigravity", "antigravity-agents", "claude-agents", "claude-code", "codex", "codex-agents", "media"}
+        "antigravity", "antigravity-agents", "claude-agents", "claude-code", "codex", "codex-agents", "media",
+        "t3-code", "t3-code-agents"}
 
 
 def test_database_urls_point_at_the_primary():

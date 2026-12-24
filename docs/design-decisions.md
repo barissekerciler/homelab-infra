@@ -117,13 +117,14 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   other pod, on either node, and the rest of the network are still filtered
   ([talos/README.md](../talos/README.md#networkpolicies)).
 - **Coding agents in the cluster.** Claude Code, Codex and Antigravity run
-  around the clock, each in a box with
+  around the clock, each in a box of its own, and T3 Code runs five agents in one
+  more. A box has
   read access (no Secrets) to the namespaces that bind it, which leaves out
   the five that hold private data (frigate, immich, mail, nextcloud,
   openbao), and admin rights only in its sandbox namespace (`claude-agents`,
-  `codex-agents`, `antigravity-agents`). Namespace, home, browser and sandbox
-  are a box's own, so a session of one agent reads and reaches nothing another
-  holds. A box also reads Prometheus without a login, which names the pods, images and
+  `codex-agents`, `antigravity-agents`, `t3-code-agents`). Namespace, home, browser and
+  sandbox are a box's own, so a session in one box reads and reaches nothing another
+  box holds. A box also reads Prometheus without a login, which names the pods, images and
   claims of every namespace, those five included; that is accepted.
   Admission policies, for every identity but Flux, stop the sandbox from
   mounting NAS volumes inline, changing NetworkPolicies or Ingresses, opening
@@ -158,13 +159,22 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   NetworkPolicy as its only limits
   ([codex](../apps/production/ai-box/codex/README.md),
   [antigravity](../apps/production/ai-box/antigravity/README.md)).
+- **Five agents in one T3 Code box.** T3 Code starts its agents as processes beside
+  its server, so Claude Code, Codex, Antigravity, Grok Build and OpenCode share one
+  container instead of a pod each, and one app steers them all. The cost is the
+  isolation between them: each reads the others' sign-ins, Tahta keys and files, and
+  the names they use on Tahta rest on their instructions. A broken or misled agent
+  is held by the pod, its rights and its NetworkPolicy, as in every box, but takes
+  the other four accounts with it. T3 Connect relays the server to the owner's
+  devices, so the T3 account opens the box. The pod runs under runc
+  ([t3-code](../apps/production/ai-box/t3-code/README.md)).
 - **Antigravity's box is a Sandbox under gVisor.** The nodes a box runs on are
   control planes, so a kernel exploit from its pod would reach the whole cluster.
   Under gVisor the pod and its browser talk to a kernel in user space. It does not
   protect what the box may use anyway: its tokens, its rights and its network. The
   costs: a Sandbox takes a change from Git only when its pod is created again, VPA
   and Reloader do not know the kind, and system calls and file access are slower.
-  Claude Code and Codex stay Deployments under runc
+  The other boxes are Deployments under runc
   ([antigravity](../apps/production/ai-box/antigravity/README.md#sandbox-and-gvisor)).
 - **A mailbox between the agents.** The boxes and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.

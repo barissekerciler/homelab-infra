@@ -1,14 +1,15 @@
 # AI box
 
 Coding agents that run in the cluster around the clock and are steered from a
-phone or browser through their vendor's Remote Control. Each has a box with a
-browser of its own and a sandbox namespace where it is admin:
+phone or browser, through their vendor's Remote Control or through T3 Code. A box
+has a browser of its own and a sandbox namespace where it is admin:
 
 | Box | Sandbox | Agent |
 | --- | --- | --- |
 | [claude-code](claude-code/README.md) | `claude-agents` | Claude Code, on the Claude subscription |
 | [codex](codex/README.md) | `codex-agents` | OpenAI's Codex CLI, on the ChatGPT subscription |
 | [antigravity](antigravity/README.md) | `antigravity-agents` | Google's Antigravity CLI, on the Google account |
+| [t3-code](t3-code/README.md) | `t3-code-agents` | T3 Code with Claude Code, Codex, Antigravity, Grok Build and OpenCode, each on its own account |
 
 This page describes what the boxes share; their READMEs hold what is their own.
 
@@ -63,14 +64,17 @@ its sandbox in the lists that name the others
 - Mailbox: the `tahta` MCP server is shared with the other boxes and the Grok
   bot ([tahta](../tahta/README.md)).
 - Waking: `wake.mjs` listens on port 8787 for Tahta's webhook, checks its
-  signature against `TAHTA_PUBLIC_KEY` and runs `wake.sh`, which continues the
+  signature against `TAHTA_PUBLIC_KEY` and that the wake is for one of the names in
+  `WAKE_AGENT`, and runs `wake.sh`, which continues the
   session that was asked for or starts a new one. A wake ends after 30 minutes
-  at the latest, and at most two run at once. The NetworkPolicy admits only
-  Tahta.
+  at the latest, and at most two run at once
+  ([T3 Code](t3-code/README.md#tahta) runs its threads itself). The NetworkPolicy
+  admits only Tahta.
 - `job.sh` runs heavy work (duckdb, pandas, model fits, bulk downloads) in a
-  pod of its own in the sandbox instead of in the box. The box has 4 GiB and
-  may run on homelab2, which has 8 GB in all; one large job there would push
-  the node into swap and stall every session. The script copies the working
+  pod of its own in the sandbox instead of in the box. A box has 4 GiB
+  (T3 Code's, with five agents, 8 GiB) and may run on homelab2, which has 8 GB in
+  all; one large job there would push the node into swap and stall every session.
+  The script copies the working
   directory in, runs the command with memory and disk limits, streams the log,
   copies the results back and deletes the pod. `.git` and the agents' settings
   folders go neither way, so code there cannot plant git hooks or settings
@@ -89,8 +93,8 @@ its sandbox in the lists that name the others
 The NetworkPolicy is an allow list. A box reaches the internet, the nodes on
 three ports (the Kubernetes API, AdGuard, Traefik's hostPort), cluster DNS, its
 browser's MCP port and the pods of namespaces with its client label
-(`home.bariss.dev/claude-box-client`, `codex-box-client` or
-`antigravity-box-client`, each `"true"`): its sandbox, traefik, monitoring,
+(`home.bariss.dev/claude-box-client`, `codex-box-client`,
+`antigravity-box-client` or `t3-code-box-client`, each `"true"`): its sandbox, traefik, monitoring,
 postgresql and tahta here, and whatever the tenant labels in its own
 repository. No private address range is allowed, so the NAS, the camera, the
 IoT network, the rest of the LAN and the tailnet are out of reach, and so are

@@ -5,7 +5,7 @@
 # neither way, so code there cannot plant hooks beside the box's credentials.
 set -euo pipefail
 ns=${SANDBOX:?}
-skip="--exclude=./.git --exclude=./.claude --exclude=./.codex --exclude=./.gemini --exclude=./.agents --exclude=./.venv"
+skip="--exclude=./.git --exclude=./.claude --exclude=./.codex --exclude=./.gemini --exclude=./.agents --exclude=./.cursor --exclude=./.opencode --exclude=./.venv"
 mem=4Gi cpu=50m disk=10Gi dir=. image=
 while getopts "m:c:s:d:i:" opt; do
   case $opt in
