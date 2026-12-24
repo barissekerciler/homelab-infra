@@ -1,3 +1,14 @@
+# Traefik says "wss" for a WebSocket. T3 Code knows only "https": with anything else
+# it takes its own address for http:// and refuses the signature of a paired app.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: t3-code-https
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+---
 # T3 Code itself, for the LAN and the tailnet. T3 Code's own pairing guards it:
 # its apps cannot pass the GitHub sign-in.
 apiVersion: networking.k8s.io/v1
@@ -9,6 +20,7 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: t3-code-t3-code-https@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

@@ -43,6 +43,7 @@ replacements:
           - spec.podSelector.matchLabels.app
       - select:
           kind: Middleware
+          name: browser-.*
         fieldPaths:
           - metadata.name
         options:

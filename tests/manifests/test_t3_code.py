@@ -52,7 +52,11 @@ def test_the_route_serves_the_lan_and_the_tailnet_over_https():
     assert path["backend"] == {"service": {"name": "t3-code", "port": {"name": "http"}}}
     assert ingress["metadata"]["annotations"] == {
         "traefik.ingress.kubernetes.io/router.entrypoints": "websecure",
+        "traefik.ingress.kubernetes.io/router.middlewares": "t3-code-t3-code-https@kubernetescrd",
         "traefik.ingress.kubernetes.io/router.tls": "true"}
+    # Traefik's own "wss" for a WebSocket makes T3 Code refuse the paired apps.
+    middleware = by_name(claude.build(app("t3-code")))["Middleware", "t3-code-https"]
+    assert middleware["spec"] == {"headers": {"customRequestHeaders": {"X-Forwarded-Proto": "https"}}}
     for client in ("local", "tailscale"):
         assert resolve(rule["host"], client) == CLUSTER[client], client
 
