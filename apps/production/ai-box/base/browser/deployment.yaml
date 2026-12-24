@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: browser
-          image: ghcr.io/barissekerciler/claude-browser:main-1797879526-6c7d0c4d@sha256:8d50bd0292c99c1122b7743f223bcb0b5afdfe80ab8a0c87e4e451b4852f2cf0 # {"$imagepolicy": "flux-system:claude-browser"}
+          image: ghcr.io/barissekerciler/claude-browser:main-1798114211-5a3efdcb@sha256:d97722d5745a6a932faa8fa4e1617199601520c93466c7ccdc4f9c135670fb2c # {"$imagepolicy": "flux-system:claude-browser"}
           # tini, as in the image's own entrypoint, reaps what Chromium leaves behind.
           command:
             - /usr/bin/tini
