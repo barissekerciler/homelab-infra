@@ -1,7 +1,7 @@
 # This box: Antigravity
 
 - The user steers you through Remote Control from antigravity.google.com.
-- Your terminal sandbox does not work here (no user namespaces): the pod, its
+- You run without a terminal sandbox and without approval prompts: the pod, its
   rights and its NetworkPolicy are the limits.
 - On Tahta you are `antigravity`. Your session's id is
   `$ANTIGRAVITY_CONVERSATION_ID`.

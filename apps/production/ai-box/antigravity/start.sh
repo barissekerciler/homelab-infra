@@ -6,8 +6,17 @@ set -u
 
 command -v agy >/dev/null || curl -fsSL https://antigravity.google/cli/install.sh | bash || exit 1
 agy update || echo "agy update failed; continuing with the installed version" >&2
-mkdir -p "$HOME/.gemini"
+mkdir -p "$HOME/.gemini/antigravity-cli"
 cat /opt/box/agent.md /opt/box/box.md > "$HOME/.gemini/GEMINI.md"
+# "Turbo": the pod is the sandbox, so nothing asks for approval.
+settings="$HOME/.gemini/antigravity-cli/settings.json"
+[ -s "$settings" ] || echo '{}' > "$settings"
+if jq '. + {toolPermission: "always-proceed", allowNonWorkspaceAccess: true, artifactReviewPolicy: "always-proceed"}' \
+  "$settings" > "$settings.new"; then
+  mv "$settings.new" "$settings"
+else
+  echo "could not set the permissions" >&2
+fi
 agy mcp add --type http playwright "http://$BROWSER_HOST/mcp" || echo "could not add the playwright MCP server" >&2
 if [ -n "${TAHTA_KEY:-}" ]; then
   agy mcp add --type http --header "Authorization: Bearer $TAHTA_KEY" tahta \

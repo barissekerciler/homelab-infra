@@ -9,11 +9,11 @@ with the other boxes is in [ai-box](../README.md).
 - `start.sh` keeps `agy remote-control serve` running once the box is signed in.
   It is the command of the systemd service that `agy remote-control start`
   installs, and a pod has no systemd.
-- Permissions are chosen on the web page (Settings > Permissions) and stay on
-  the home volume. "Turbo" runs every command without asking; the mode that
-  relies on Antigravity's terminal sandbox does not work, because that needs
-  user namespaces, which the pod does not get. The limits are the pod's rights,
-  its NetworkPolicy and what its accounts may do.
+- `start.sh` sets the permissions in `~/.gemini/antigravity-cli/settings.json` to
+  what Antigravity calls "Turbo", again at every start: a session runs every
+  command without asking. The "Auto" preset needs Antigravity's terminal sandbox
+  and with it user namespaces, which the pod does not get. The limits are the
+  pod's rights, its NetworkPolicy and what its accounts may do.
 - `agent.md` and `box.md` are written to `~/.gemini/GEMINI.md` at every start,
   the MCP servers to `~/.gemini/config/mcp_config.json`.
 - `wake.sh` continues a conversation with `agy --conversation` or starts one.

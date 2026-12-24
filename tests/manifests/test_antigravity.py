@@ -20,6 +20,14 @@ def test_the_box_starts_remote_control_once_it_is_signed_in():
     assert start.index("agy login --status") < start.index("agy remote-control serve")
 
 
+def test_the_pod_is_the_sandbox_and_nothing_asks():
+    start = box()["start.sh"]
+    for setting in ('toolPermission: "always-proceed"', "allowNonWorkspaceAccess: true",
+                    'artifactReviewPolicy: "always-proceed"'):
+        assert setting in start
+    assert start.index("toolPermission") < start.index("agy remote-control serve")
+
+
 def test_the_rules_fit_in_one_file():
     # Antigravity cuts a rules file after 24,000 bytes.
     assert 'cat /opt/box/agent.md /opt/box/box.md > "$HOME/.gemini/GEMINI.md"' in box()["start.sh"]
