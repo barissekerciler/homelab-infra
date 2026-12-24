@@ -70,15 +70,10 @@ t3 project add "$dir" >/dev/null 2>&1
 
 trap 'kill $(jobs -p) 2>/dev/null; wait; exit 0' TERM INT
 while true; do
-  if [ "$(t3 connect status --json 2>/dev/null | jq -r '.desired and .authenticated')" = true ]; then
-    /opt/box/wait-for-browser.sh
-    t3 serve &
-    wait $!
-    echo "t3 exited; starting again in 10 s"
-    sleep 10 &
-  else
-    echo "Not signed in: kubectl -n t3-code exec -it deploy/t3-code -- t3 connect link --headless"
-    sleep 30 &
-  fi
+  /opt/box/wait-for-browser.sh
+  t3 serve &
+  wait $!
+  echo "t3 exited; starting again in 10 s"
+  sleep 10 &
   wait $!
 done

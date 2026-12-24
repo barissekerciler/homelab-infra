@@ -1,0 +1,24 @@
+# T3 Code itself, for the LAN and the tailnet. T3 Code's own pairing guards it:
+# its apps cannot pass the GitHub sign-in.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: t3-code
+  labels:
+    app: t3-code
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: t3-code.home.bariss.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: t3-code
+                port:
+                  name: http

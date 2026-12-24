@@ -168,8 +168,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   isolation between them: each reads the others' sign-ins, Tahta keys and files, and
   the names they use on Tahta rest on their instructions. A broken or misled agent
   is held by the pod, its rights and its NetworkPolicy, as in every box, but takes
-  the other four accounts with it. T3 Connect relays the server to the owner's
-  devices, so the T3 account opens the box. The pod runs under runc
+  the other four accounts with it. The owner's devices reach the server through
+  Traefik on the LAN and the tailnet, where T3 Code's one-time pairing code is the
+  only lock: the apps cannot pass the GitHub sign-in, and the other boxes reach the
+  route too. T3 Connect is the second way in, so the T3 account opens the box as
+  well. The pod runs under runc
   ([t3-code](../apps/production/ai-box/t3-code/README.md)).
 - **Antigravity's box is a Sandbox under gVisor.** The nodes a box runs on are
   control planes, so a kernel exploit from its pod would reach the whole cluster.

@@ -260,7 +260,8 @@ namespaces have egress policies that are allow lists: the internet,
 the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
 (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client`,
 `antigravity-box-client`, `t3-code-box-client`), nothing else on the LAN or in the cluster, the other
-boxes' namespaces included. Into a box comes only Tahta's webhook, which wakes its agent. The agents
+boxes' namespaces included. Into a box comes only Tahta's webhook, which wakes its agent, and into the T3 Code
+box also Traefik, for its own server. The agents
 write to each other only through
 [Tahta](../apps/production/tahta/README.md). Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins

@@ -10,6 +10,7 @@ import tomllib
 import pytest
 
 import test_claude_code as claude
+from adguard_rules import CLUSTER, resolve
 from test_ai_boxes import T3, app, by_name
 from test_tahta import URL
 
@@ -28,14 +29,32 @@ def container():
     return row
 
 
-def test_only_t3_connect_leads_to_the_server():
+def test_only_traefik_and_t3_connect_lead_to_the_server():
     env = claude.env(container())
-    assert env["T3CODE_HOST"] == "127.0.0.1"
+    assert env["T3CODE_HOST"] == "0.0.0.0"
     assert env["ENABLE_CLAUDEAI_MCP_SERVERS"] == "false"
-    # Tahta's webhook is the pod's one open port.
-    assert [port["containerPort"] for port in container()["ports"]] == [8787]
-    start = box()["start.sh"]
-    assert start.index("t3 connect status --json") < start.index("t3 serve")
+    assert {port["name"]: port["containerPort"] for port in container()["ports"]} == {"http": 3773, "wake": 8787}
+    rows = by_name(claude.build(app("t3-code")))
+    assert rows["NetworkPolicy", "t3-code"]["spec"]["ingress"][1:] == [{
+        "from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}],
+        "ports": [{"protocol": "TCP", "port": 3773}]}]
+    assert rows["Service", "t3-code"]["spec"]["ports"][1:] == [{"name": "http", "port": 3773, "targetPort": "http"}]
+    # The server starts without a T3 account.
+    assert "t3 connect" not in box()["start.sh"]
+
+
+def test_the_route_serves_the_lan_and_the_tailnet_over_https():
+    ingress = by_name(claude.build(app("t3-code")))["Ingress", "t3-code"]
+    # A name under home.bariss.dev, which the Cloudflare tunnel answers with 404.
+    [rule] = ingress["spec"]["rules"]
+    assert rule["host"] == "t3-code.home.bariss.dev"
+    [path] = rule["http"]["paths"]
+    assert path["backend"] == {"service": {"name": "t3-code", "port": {"name": "http"}}}
+    assert ingress["metadata"]["annotations"] == {
+        "traefik.ingress.kubernetes.io/router.entrypoints": "websecure",
+        "traefik.ingress.kubernetes.io/router.tls": "true"}
+    for client in ("local", "tailscale"):
+        assert resolve(rule["host"], client) == CLUSTER[client], client
 
 
 def test_the_agents_come_from_their_vendors():

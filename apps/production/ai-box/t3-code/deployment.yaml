@@ -8,9 +8,9 @@ spec:
       containers:
         - name: t3-code
           env:
-            # Reached through T3 Connect only.
+            # Traefik reaches the server; the NetworkPolicy admits nobody else.
             - name: T3CODE_HOST
-              value: 127.0.0.1
+              value: 0.0.0.0
             # claude.ai connectors off by default; a default, not a guard.
             - name: ENABLE_CLAUDEAI_MCP_SERVERS
               value: "false"
@@ -50,6 +50,9 @@ spec:
                   name: tahta-key
                   key: OPENCODE
                   optional: true
+          ports:
+            - name: http
+              containerPort: 3773
           # Five agents and T3's server.
           resources:
             requests:

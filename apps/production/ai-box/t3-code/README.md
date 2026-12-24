@@ -2,16 +2,20 @@
 
 One box for five agents: Claude Code, Codex, Antigravity, Grok Build and
 OpenCode, all steered through [T3 Code](https://t3.codes). Its server runs here
-24/7 and starts the agents itself; the T3 Code apps and app.t3.codes reach it
+24/7 and starts the agents itself. The T3 Code apps, a browser and app.t3.codes
+reach it at https://t3-code.home.bariss.dev, on the LAN and over Tailscale, or
 through T3 Connect, a tunnel the pod opens outward. What the box shares with the
 others is in [ai-box](../README.md).
 
 - T3 Code also starts OpenCode's server, so OpenCode needs no pod of its own and
   its "Server URL" in the settings stays empty. With a URL there OpenCode would
   lose T3 Code's own tools and the environment of this box.
-- `T3CODE_HOST=127.0.0.1`: the server answers inside the pod only. Nothing but
-  T3 Connect leads to it, and `start.sh` starts it only once T3 Connect is signed
-  in.
+- `T3CODE_HOST=0.0.0.0`: the server answers on the pod's address, where the
+  NetworkPolicy admits only Traefik. T3 Code's pairing alone guards the route,
+  because the apps cannot pass the GitHub sign-in: a device needs a one-time code
+  that only this box hands out.
+- The server needs no T3 account. T3 Connect is a second way in, for a device
+  without Tailscale.
 - The agents share the home, its folders, one GitHub account, one browser and the
   sandbox. Nothing keeps them apart: each can read the others' sign-ins and Tahta
   keys. The box is one trust boundary, like a computer with five programs on it
@@ -40,16 +44,29 @@ The browser's screen: https://t3-code-browser.home.bariss.dev/vnc.html
 
 ## Sign in (once)
 
-T3 Connect first:
+Pair each device, on the LAN or with Tailscale on:
+
+```bash
+kubectl -n t3-code exec deploy/t3-code -- t3 pair
+```
+
+It prints a token that works once and for five minutes. In a browser, open
+`https://t3-code.home.bariss.dev/pair#token=<token>`. In the T3 Code app, add an
+environment with that same link. The link the command prints itself holds the pod's
+address, which nothing outside the cluster reaches. A device unused for 30 days
+has to pair again. The box's log holds a pairing link of each start too; only
+cluster admins read it.
+
+T3 Connect, if a device should reach the box without Tailscale:
 
 ```bash
 kubectl -n t3-code exec -it deploy/t3-code -- t3 connect link --headless
+kubectl -n t3-code delete pod -l app=t3-code
 ```
 
-Open the printed URL, sign in and enter the code. Within half a minute the box
-starts the server (`kubectl -n t3-code logs deploy/t3-code`), and it appears in T3
-Code on every device signed in to the same account. The log also holds a pairing
-link of each start; only cluster admins read it.
+Open the printed URL, sign in and enter the code; the second command restarts the
+server, which then opens the tunnel. The box appears in T3 Code on every device
+signed in to the same account. `t3 connect unlink` turns it off.
 
 Then sign in to the agents in T3 Code, in this box's Settings → Providers. Codex
 needs device code login to be on in ChatGPT's security settings. OpenCode's

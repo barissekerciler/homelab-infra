@@ -108,7 +108,8 @@ of them.
   `codex` (OpenAI's Codex CLI) and `antigravity` (Google's Antigravity CLI),
   coding agents around the clock through their vendors' Remote Control, and
   `t3-code`, where T3 Code runs Claude Code, Codex, Antigravity, Grok Build and
-  OpenCode side by side, reached through T3 Connect. Each box has its own home,
+  OpenCode side by side, reached on `t3-code.home.bariss.dev` (LAN and
+  Tailscale) or through T3 Connect. Each box has its own home,
   browser and sandbox (`claude-agents`, `codex-agents`, `antigravity-agents`,
   `t3-code-agents`). Pod, rights, guards and egress rules come from
   `ai-box/base`, and a box patches what differs: `antigravity` is a `Sandbox`

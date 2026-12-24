@@ -7,6 +7,7 @@ resources:
   - pvc.yaml
   - browser-pv.yaml
   - browser-pvc.yaml
+  - ingress.yaml
 
 components:
   - ../base/box
@@ -67,6 +68,27 @@ patches:
             - namespaceSelector:
                 matchLabels:
                   home.bariss.dev/t3-code-box-client: "true"
+      # T3 Code's server, from its route only.
+      - op: add
+        path: /spec/ingress/-
+        value:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: traefik
+          ports:
+            - protocol: TCP
+              port: 3773
+  - target:
+      kind: Service
+      name: t3-code
+    patch: |
+      - op: add
+        path: /spec/ports/-
+        value:
+          name: http
+          port: 3773
+          targetPort: http
   - target:
       kind: Ingress
       name: t3-code-browser

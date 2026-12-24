@@ -71,6 +71,12 @@ def test_the_box_is_the_claude_code_box_under_another_name(box):
             rows["ExternalSecret", "tahta-key"]["spec"].pop("data")
         for pod in pods:
             pod["spec"]["containers"][0].pop("resources")
+        # Its server has a route of its own (test_t3_code.py).
+        del ours["Ingress", box]
+        ours["Service", box]["spec"]["ports"].pop()
+        ours["NetworkPolicy", box]["spec"]["ingress"].pop()
+        pods[1]["spec"]["containers"][0]["ports"] = [
+            row for row in pods[1]["spec"]["containers"][0]["ports"] if row["name"] != "http"]
     if ours.pop(("Sandbox", box), None):
         del theirs["Deployment", box]
     assert set(theirs) == set(ours)
