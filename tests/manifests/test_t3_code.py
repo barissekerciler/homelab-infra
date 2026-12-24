@@ -89,6 +89,15 @@ def test_every_agent_has_the_browser_and_its_own_mailbox():
     assert '--header "Authorization: Bearer $TAHTA_KEY_ANTIGRAVITY" tahta "$tahta"' in start
 
 
+def test_a_restart_keeps_tahta_servers_added_by_hand():
+    start = box()["start.sh"]
+    # Without a key from OpenBao nothing removes or overwrites them.
+    assert start.index('if [ -n "${TAHTA_KEY_CLAUDE:-}" ]; then') < start.index("claude mcp remove -s user tahta")
+    assert 'keyed "${TAHTA_KEY_GROK:-}" /opt/box/grok-mcp.json .mcpServers.tahta' in start
+    assert 'keyed "${TAHTA_KEY_OPENCODE:-}" /opt/box/opencode.json .mcp.servers.tahta' in start
+    assert "merge /opt/box/" not in start
+
+
 def test_every_agent_reads_its_own_name():
     files = box()
     assert re.findall(r"^\{? ?.*\binstructions (t3-box-\w+)", files["start.sh"], re.M) == list(T3)

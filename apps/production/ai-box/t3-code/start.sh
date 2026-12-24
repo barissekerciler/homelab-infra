@@ -23,6 +23,9 @@ merge() {
   [ -s "$2" ] || echo '{}' > "$2"
   if jq -s '.[0] * .[1]' "$2" "$1" > "$2.new"; then mv "$2.new" "$2"; else echo "could not write $2" >&2; fi
 }
+# The box's settings $2 without its Tahta server $3 if there is no key $1: then the
+# agent keeps the one it was given by hand.
+keyed() { if [ -n "$1" ]; then cat "$2"; else jq "del($3)" "$2"; fi; }
 mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.cursor" "$HOME/.config/opencode" \
   "$HOME/.t3/userdata" "$dir/.cursor/rules"
 tahta=http://tahta.tahta.svc.cluster.local:8765/mcp/
@@ -35,8 +38,8 @@ merge <(echo '{"attribution": {"pr": "", "sessionUrl": false}}') "$HOME/.claude/
 claude mcp remove -s user playwright >/dev/null 2>&1
 claude mcp add -s user --transport http playwright "http://$BROWSER_HOST/mcp" >/dev/null \
   || echo "could not add the playwright MCP server to Claude Code" >&2
-claude mcp remove -s user tahta >/dev/null 2>&1
 if [ -n "${TAHTA_KEY_CLAUDE:-}" ]; then
+  claude mcp remove -s user tahta >/dev/null 2>&1
   claude mcp add -s user --transport http tahta "$tahta" \
     --header "Authorization: Bearer $TAHTA_KEY_CLAUDE" >/dev/null \
     || echo "could not add the tahta MCP server to Claude Code" >&2
@@ -57,11 +60,11 @@ fi
 # Grok Build has no instructions file for the whole home. An AGENTS.md in the
 # project would reach the other agents too.
 { printf -- '---\nalwaysApply: true\n---\n'; instructions t3-box-grok; } > "$dir/.cursor/rules/box.mdc"
-merge /opt/box/grok-mcp.json "$HOME/.cursor/mcp.json"
+merge <(keyed "${TAHTA_KEY_GROK:-}" /opt/box/grok-mcp.json .mcpServers.tahta) "$HOME/.cursor/mcp.json"
 
 # OpenCode
 instructions t3-box-opencode > "$HOME/.config/opencode/AGENTS.md"
-merge /opt/box/opencode.json "$HOME/.config/opencode/opencode.json"
+merge <(keyed "${TAHTA_KEY_OPENCODE:-}" /opt/box/opencode.json .mcp.servers.tahta) "$HOME/.config/opencode/opencode.json"
 
 # First start only: later the settings belong to the user.
 [ -e "$HOME/.t3/userdata/settings.json" ] || cp --no-preserve=mode /opt/box/t3-settings.json "$HOME/.t3/userdata/settings.json"

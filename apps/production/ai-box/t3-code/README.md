@@ -90,7 +90,10 @@ bao kv put secret/t3-code/tahta-key CLAUDE=... CODEX=... ANTIGRAVITY=... GROK=..
 
 Reloader restarts the box when a key changes, but not when the Secret first
 appears: delete the pod once (`kubectl -n t3-code delete pod -l app=t3-code`).
-Without the keys the box runs without Tahta.
+Without these keys `start.sh` leaves every agent's Tahta server as it is, so a key
+can instead be entered in T3 Code, as `TAHTA_API_KEY` in the agent's environment
+(Settings → Providers), with an MCP server in the agent's own settings that reads
+it. Use one of the two ways, not both.
 
 All five names are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`.
 `wake.sh` writes into the thread that was asked for or opens a new one in
