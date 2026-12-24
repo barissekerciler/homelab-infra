@@ -17,7 +17,7 @@ spec:
             # The agents' names on Tahta, each with a key of its own. Without the
             # keys the box runs, only without Tahta.
             - name: WAKE_AGENT
-              value: t3-box-claude,t3-box-codex,t3-box-antigravity,t3-box-grok,t3-box-opencode
+              value: t3-homelab-claude,t3-homelab-codex,t3-homelab-antigravity,t3-homelab-grok,t3-homelab-opencode
             - name: TAHTA_KEY
               $patch: delete
             - name: TAHTA_KEY_CLAUDE

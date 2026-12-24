@@ -31,7 +31,7 @@ mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.cursor" "$HOME/.
 tahta=http://tahta.tahta.svc.cluster.local:8765/mcp/
 
 # Claude Code
-instructions t3-box-claude > "$HOME/.claude/box.md"
+instructions t3-homelab-claude > "$HOME/.claude/box.md"
 grep -qxF '@~/.claude/box.md' "$HOME/.claude/CLAUDE.md" 2>/dev/null || echo '@~/.claude/box.md' >> "$HOME/.claude/CLAUDE.md"
 # Commits may name Claude as co-author; PRs and session links stay off.
 merge <(echo '{"attribution": {"pr": "", "sessionUrl": false}}') "$HOME/.claude/settings.json"
@@ -46,10 +46,10 @@ if [ -n "${TAHTA_KEY_CLAUDE:-}" ]; then
 fi
 
 # Codex; its settings are /etc/codex/config.toml.
-instructions t3-box-codex > "$HOME/.codex/AGENTS.md"
+instructions t3-homelab-codex > "$HOME/.codex/AGENTS.md"
 
 # Antigravity
-instructions t3-box-antigravity > "$HOME/.gemini/GEMINI.md"
+instructions t3-homelab-antigravity > "$HOME/.gemini/GEMINI.md"
 agy mcp add --type http playwright "http://$BROWSER_HOST/mcp" >/dev/null \
   || echo "could not add the playwright MCP server to Antigravity" >&2
 if [ -n "${TAHTA_KEY_ANTIGRAVITY:-}" ]; then
@@ -59,11 +59,11 @@ fi
 
 # Grok Build has no instructions file for the whole home. An AGENTS.md in the
 # project would reach the other agents too.
-{ printf -- '---\nalwaysApply: true\n---\n'; instructions t3-box-grok; } > "$dir/.cursor/rules/box.mdc"
+{ printf -- '---\nalwaysApply: true\n---\n'; instructions t3-homelab-grok; } > "$dir/.cursor/rules/box.mdc"
 merge <(keyed "${TAHTA_KEY_GROK:-}" /opt/box/grok-mcp.json .mcpServers.tahta) "$HOME/.cursor/mcp.json"
 
 # OpenCode
-instructions t3-box-opencode > "$HOME/.config/opencode/AGENTS.md"
+instructions t3-homelab-opencode > "$HOME/.config/opencode/AGENTS.md"
 merge <(keyed "${TAHTA_KEY_OPENCODE:-}" /opt/box/opencode.json .mcp.servers.tahta) "$HOME/.config/opencode/opencode.json"
 
 # First start only: later the settings belong to the user.

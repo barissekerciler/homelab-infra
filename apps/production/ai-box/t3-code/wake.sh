@@ -7,11 +7,11 @@ if [ -n "$1" ]; then
   exit
 fi
 case "$3" in
-  t3-box-claude) provider=claudeAgent ;;
-  t3-box-codex) provider=codex ;;
-  t3-box-antigravity) provider=antigravity ;;
-  t3-box-grok) provider=cursor ;;
-  t3-box-opencode) provider=opencode ;;
+  t3-homelab-claude) provider=claudeAgent ;;
+  t3-homelab-codex) provider=codex ;;
+  t3-homelab-antigravity) provider=antigravity ;;
+  t3-homelab-grok) provider=cursor ;;
+  t3-homelab-opencode) provider=opencode ;;
   *) echo "no agent $3 here" >&2; exit 1 ;;
 esac
 # T3 Code wants a model with the agent: the one of its newest thread here.

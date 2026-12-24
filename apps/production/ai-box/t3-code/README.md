@@ -30,11 +30,11 @@ others is in [ai-box](../README.md).
 
 | Agent | T3 Code's id | Name on Tahta | Instructions | MCP servers |
 | --- | --- | --- | --- | --- |
-| Claude Code | `claudeAgent` | `t3-box-claude` | `~/.claude/box.md`, imported by `CLAUDE.md` | `claude mcp add` |
-| Codex | `codex` | `t3-box-codex` | `~/.codex/AGENTS.md` | `codex.toml`, mounted as `/etc/codex/config.toml` |
-| Antigravity | `antigravity` | `t3-box-antigravity` | `~/.gemini/GEMINI.md` | `agy mcp add` |
-| Grok Build | `cursor` | `t3-box-grok` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
-| OpenCode | `opencode` | `t3-box-opencode` | `~/.config/opencode/AGENTS.md` | `opencode.json`, merged into `~/.config/opencode/opencode.json` |
+| Claude Code | `claudeAgent` | `t3-homelab-claude` | `~/.claude/box.md`, imported by `CLAUDE.md` | `claude mcp add` |
+| Codex | `codex` | `t3-homelab-codex` | `~/.codex/AGENTS.md` | `codex.toml`, mounted as `/etc/codex/config.toml` |
+| Antigravity | `antigravity` | `t3-homelab-antigravity` | `~/.gemini/GEMINI.md` | `agy mcp add` |
+| Grok Build | `cursor` | `t3-homelab-grok` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
+| OpenCode | `opencode` | `t3-homelab-opencode` | `~/.config/opencode/AGENTS.md` | `opencode.json`, merged into `~/.config/opencode/opencode.json` |
 
 `start.sh` writes the instructions at every start from `agent.md` and `box.md`,
 with the agent's name filled in. Grok Build reads its own only in the project

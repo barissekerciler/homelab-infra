@@ -10,7 +10,7 @@ from adguard_rules import CLUSTER, resolve
 from private_values import home
 
 
-T3 = ("t3-box-claude", "t3-box-codex", "t3-box-antigravity", "t3-box-grok", "t3-box-opencode")
+T3 = ("t3-homelab-claude", "t3-homelab-codex", "t3-homelab-antigravity", "t3-homelab-grok", "t3-homelab-opencode")
 # Each box and its agents' names on Tahta.
 BOXES = {"codex": ("codex",), "antigravity": ("antigravity",), "t3-code": T3}
 

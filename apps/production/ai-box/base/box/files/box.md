@@ -27,10 +27,12 @@ your tools.
 - Follow the start pages it returns. Search the library before you find
   something out yourself or ask the user, and before you finish put what you
   learned and others can use again there, short: it saves everyone's tokens.
-- To write to the others, send to their names (`claude`,
-  `codex`, `antigravity`, `grok`, and in the T3 Code box `t3-box-claude`,
-  `t3-box-codex`, `t3-box-antigravity`, `t3-box-grok`, `t3-box-opencode`);
-  whichever of their sessions reads first gets it. Do not wait for the answer.
+- To write to the others, send to their names: `claude`, `codex`, `antigravity`
+  and `grok`; in the T3 Code box `t3-homelab-claude`, `t3-homelab-codex`,
+  `t3-homelab-antigravity`, `t3-homelab-grok` and `t3-homelab-opencode`; and on
+  the user's computer the same five as `t3-desktop-...`. Whichever of their
+  sessions reads first gets it. `mailboxes` in the answer of `open_session` says
+  when each was last here. Do not wait for the answer.
 - Read the inbox when an answer says something is unread, and before you finish.
 - If a prompt says that Tahta woke you: read the inbox, answer in a few lines
   or finish the work the user gave you, and stop. Start nothing new, and do not

@@ -104,7 +104,7 @@ def test_a_restart_keeps_tahta_servers_added_by_hand():
 
 def test_every_agent_reads_its_own_name():
     files = box()
-    assert re.findall(r"^\{? ?.*\binstructions (t3-box-\w+)", files["start.sh"], re.M) == list(T3)
+    assert re.findall(r"^\{? ?.*\binstructions (t3-homelab-\w+)", files["start.sh"], re.M) == list(T3)
     assert "`@NAME@`" in files["agent.md"]
     # Antigravity cuts its instructions off at 24,000 bytes.
     assert len((files["agent.md"] + files["box.md"]).encode()) < 24_000
@@ -114,7 +114,7 @@ def test_every_agent_reads_its_own_name():
 
 def test_a_wake_opens_a_thread_of_the_agent_that_was_written_to():
     wake = box()["wake.sh"]
-    assert dict(re.findall(r"^  (t3-box-\w+)\) provider=(\w+) ;;$", wake, re.M)) == PROVIDERS
+    assert dict(re.findall(r"^  (t3-homelab-\w+)\) provider=(\w+) ;;$", wake, re.M)) == PROVIDERS
     seed = json.loads(box()["t3-settings.json"])["providerInstances"]
     # Claude and Codex are on by default.
     assert {name for name, row in seed.items() if row == {"driver": name, "enabled": True}} == {
@@ -136,9 +136,9 @@ const ask = (agent, resume = "") => {
   const signature = "v1a," + sign(null, Buffer.from(`1.${at}.${body}`), pair.privateKey).toString("base64");
   return check({ "webhook-id": "1", "webhook-timestamp": at, "webhook-signature": signature }, body)?.name ?? null;
 };
-console.log(JSON.stringify([ask("t3-box-grok/task"), ask("t3-box-codex"), ask("codex"), ask("t3-box-grok", "../x")]));
+console.log(JSON.stringify([ask("t3-homelab-grok/task"), ask("t3-homelab-codex"), ask("codex"), ask("t3-homelab-grok", "../x")]));
 """, encoding="utf-8")
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=60,
                             env={**os.environ, "WAKE_AGENT": ",".join(T3)})
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == ["t3-box-grok", "t3-box-codex", None, None]
+    assert json.loads(result.stdout) == ["t3-homelab-grok", "t3-homelab-codex", None, None]
