@@ -187,6 +187,9 @@ spec:
         - name: registry-auth
           mountPath: /auth
           readOnly: true
+        - name: flux-scan
+          mountPath: /flux-scan
+          readOnly: true
   volumes:
     - name: buildkitd
       emptyDir: {}
@@ -197,6 +200,16 @@ spec:
         items:
           - key: .dockerconfigjson
             path: config.json
+    # The address of the image's Flux Receiver
+    # (apps/production/jenkins/flux-image-scan.yaml). Optional, so a missing
+    # one fails the scan request and not the pod.
+    - name: flux-scan
+      secret:
+        secretName: flux-image-scan
+        optional: true
+        items:
+          - key: claude-browser
+            path: curl.conf
 '''
                 }
             }
@@ -224,6 +237,17 @@ spec:
                         skopeo copy "oci-archive:${WORKSPACE}/image.tar" "docker://${IMAGE}:${tag}"
                         echo "pushed ${IMAGE}:${tag}"
                     '''
+                }
+                // Flux deploys the image without waiting for its hourly scan, which
+                // still finds it when this fails: the build is then unstable.
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE', catchInterruptions: false,
+                        message: 'Flux took no scan request; its hourly scan deploys the image') {
+                    container('push') {
+                        sh '''
+                            curl --config /flux-scan/curl.conf --request POST --fail --silent --show-error \
+                                --connect-timeout 5 --max-time 10 --retry 5 --retry-all-errors --retry-max-time 60
+                        '''
+                    }
                 }
             }
         }

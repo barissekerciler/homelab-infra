@@ -10,6 +10,8 @@ resources:
   - jenkins-admin-secret.yaml
   - jenkins-jcasc-secret.yaml
   - ghcr-push-secret.yaml
+  - flux-image-scan.yaml
+  - flux-image-scan-secret.yaml
   - jenkins-home-pvc.yaml
 configMapGenerator:
   - name: jenkins-casc-config

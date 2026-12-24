@@ -1,0 +1,56 @@
+# After it pushed a release image, a build calls the image's Receiver, and Flux
+# scans that ImageRepository at once instead of at its next hourly scan. A call
+# can do nothing else. The Receivers live here because both sides read the
+# token: Flux from here, the push containers as the address made from it.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: flux-image-scan
+spec:
+  length: 40
+  digits: 10
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Receiver
+metadata:
+  name: tahta
+spec:
+  type: generic
+  secretRef:
+    name: flux-image-scan
+  resources:
+    - apiVersion: image.toolkit.fluxcd.io/v1
+      kind: ImageRepository
+      name: tahta
+      namespace: flux-system
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Receiver
+metadata:
+  name: claude-browser
+spec:
+  type: generic
+  secretRef:
+    name: flux-image-scan
+  resources:
+    - apiVersion: image.toolkit.fluxcd.io/v1
+      kind: ImageRepository
+      name: claude-browser
+      namespace: flux-system
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Receiver
+metadata:
+  name: watchparty
+spec:
+  type: generic
+  secretRef:
+    name: flux-image-scan
+  resources:
+    - apiVersion: image.toolkit.fluxcd.io/v1
+      kind: ImageRepository
+      name: watchparty
+      namespace: flux-system

@@ -80,7 +80,8 @@ of them.
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
 - `jenkins`: CI, including this repository's checks and the AI
   boxes' browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
-  WatchParty's image (`watchparty`) and Tahta's (`tahta`)
+  WatchParty's image (`watchparty`) and Tahta's (`tahta`); after pushing an
+  image a build asks Flux to scan for it (`flux-image-scan.yaml`)
 - `cilium`: CNI (VXLAN, WireGuard between the nodes), kube-proxy replacement
   and NetworkPolicy enforcement; hostPorts answer on the LAN NIC and
   `tailscale0` (`talos/README.md`)
@@ -167,6 +168,7 @@ bao kv patch secret/<namespace>/<secret name> KEY=value # change one key
 Each Secret has an ExternalSecret in Git that reads OpenBao's KV v2 key
 `secret/<namespace>/<secret name>` and lists every key (`spec.data`), so a new key
 needs both the value in OpenBao and a line in Git. ESO refreshes every 10 minutes.
+One Secret is generated in the cluster instead: `jenkins/flux-image-scan`.
 `tests/manifests/test_external_secrets.py` keeps the layout. Never print or
 commit plaintext secret values.
 

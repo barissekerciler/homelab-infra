@@ -1,5 +1,6 @@
 # Build pods run code from outside this repository: out only to the
-# internet, cluster DNS and the controller.
+# internet, cluster DNS, the controller and Flux's webhook receiver
+# (flux-image-scan.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -41,6 +42,16 @@ spec:
           port: 8080
         - protocol: TCP
           port: 50000
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: flux-system
+          podSelector:
+            matchLabels:
+              app: notification-controller
+      ports:
+        - protocol: TCP
+          port: 9292
 ---
 # GitHub's webhooks, from the tunnel.
 apiVersion: networking.k8s.io/v1

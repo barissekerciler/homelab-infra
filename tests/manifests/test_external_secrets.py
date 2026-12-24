@@ -27,6 +27,8 @@ SHARED_KEYS = {
     # Generated beside the mailbox's role passwords.
     "tahta-signing-key": "postgresql/tahta-signing-key",
 }
+# Generated in the cluster and used only there, so not in OpenBao.
+GENERATED = {"flux-image-scan": "apps/production/jenkins/flux-image-scan-secret.yaml"}
 
 
 def tracked_yaml():
@@ -99,6 +101,10 @@ def test_external_secrets_read_their_own_openbao_key():
     assert len(files) >= 30
     for name, text, row in files:
         spec = row["spec"]
+        if name in GENERATED.values():
+            assert GENERATED[row["metadata"]["name"]] == name
+            assert "secretStoreRef" not in spec and "data" not in spec
+            continue
         assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}, name
         assert spec["target"]["name"] == row["metadata"]["name"], name
         keys = {item["remoteRef"]["key"] for item in spec["data"]}
@@ -118,7 +124,7 @@ def test_external_secrets_read_their_own_openbao_key():
 @pytest.mark.parametrize("path", ACTIVE)
 def test_openbao_key_starts_with_the_secret_namespace(path):
     for row in rendered(path):
-        if row["kind"] == "ExternalSecret":
+        if row["kind"] == "ExternalSecret" and row["metadata"]["name"] not in GENERATED:
             key = row["spec"]["data"][0]["remoteRef"]["key"]
             name = row["metadata"]["name"]
             assert key == shared_keys().get(name, f"{row['metadata']['namespace']}/{name}")
