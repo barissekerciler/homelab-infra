@@ -40,7 +40,7 @@ Upstream's default for it admits every caller without credentials.
 - The controller creates pods, Services, claims and NetworkPolicies in every
   namespace, so whoever may create sandboxes in a namespace gets these
   through it. Only cluster admins may: the ClusterRoles `admin` and `edit` do
-  not cover the kinds, and the Claude Code and Codex boxes cannot create them
+  not cover the kinds, and the AI boxes cannot create them
   in their sandbox namespaces either.
 
 ## Check

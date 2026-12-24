@@ -1,0 +1,105 @@
+"""Every box is the Claude Code box under other names: same rights, guards, network and browser."""
+
+import copy
+
+import pytest
+
+import test_claude_code as claude
+from adguard_rules import CLUSTER, resolve
+from private_values import home
+
+
+BOXES = {"codex": "codex", "antigravity": "antigravity"}
+
+
+def app(box):
+    return f"apps/production/ai-box/{box}"
+
+
+def names(box):
+    """Claude's names and this box's; the last pair puts the shared browser image back."""
+    return [("claude-box-client", f"{box}-box-client"), ("claude-browser", f"{box}-browser"),
+            ("claude-agents", f"{box}-agents"), ("claude-code", box), ("homelab-claude-agent", f"homelab-{box}-agent"),
+            ("agent-browser.", f"{box}-browser."), (f"/{box}-browser:", "/claude-browser:")]
+
+
+def renamed(value, pairs):
+    if isinstance(value, str):
+        for old, new in pairs:
+            value = value.replace(old, new)
+        return value
+    if isinstance(value, list):
+        return [renamed(item, pairs) for item in value]
+    if isinstance(value, dict):
+        return {renamed(key, pairs): renamed(item, pairs) for key, item in value.items()}
+    return value
+
+
+def by_name(rows):
+    return {(row["kind"], row["metadata"]["name"]): row for row in rows}
+
+
+@pytest.mark.parametrize("box", BOXES)
+def test_the_sandbox_is_claude_agents_under_another_name(box):
+    assert by_name(renamed(claude.build(claude.SANDBOX), names(box))) == by_name(claude.build(app(f"{box}-agents")))
+
+
+@pytest.mark.parametrize("box", BOXES)
+def test_the_box_is_the_claude_code_box_under_another_name(box):
+    theirs, ours = renamed(claude.build(claude.APP), names(box)), copy.deepcopy(claude.build(app(box)))
+    disks = {row["metadata"]["name"]: row["spec"]["volumeName"] for row in theirs
+             if row["kind"] == "PersistentVolumeClaim"}
+    theirs = renamed(theirs, [(disks[row["metadata"]["name"]], row["spec"]["volumeName"]) for row in ours
+                              if row["kind"] == "PersistentVolumeClaim"])
+    theirs, ours = by_name(theirs), by_name(ours)
+    assert set(theirs) == set(ours)
+    shared = {"BOX", "SANDBOX", "BROWSER", "BROWSER_HOST", "HOME", "PATH", "TAHTA_PUBLIC_KEY"}
+    for rows in (theirs, ours):
+        for (kind, name), row in rows.items():
+            if kind == "PersistentVolume":
+                del row["spec"]["csi"]["volumeAttributes"]["storage.kubernetes.io/csiProvisionerIdentity"]
+        del rows["ConfigMap", "box"]["data"]
+        [container] = rows["Deployment", box]["spec"]["template"]["spec"]["containers"]
+        container["env"] = {row["name"]: row["value"] for row in container["env"] if row["name"] in shared}
+        container["volumeMounts"] = [row for row in container["volumeMounts"] if "subPath" not in row]
+    assert set(ours["Deployment", box]["spec"]["template"]["spec"]["containers"][0]["env"]) == shared
+    for key in ours:
+        assert theirs[key] == ours[key], key
+
+
+@pytest.mark.parametrize("box, agent", BOXES.items())
+def test_the_box_reads_and_reaches_what_the_claude_code_box_does_and_not_the_other_boxes(box, agent):
+    account = {"kind": "ServiceAccount", "name": box, "namespace": box}
+    assert {row["metadata"]["name"]: row["roleRef"]["name"]
+            for row in claude.box_bindings("ClusterRoleBinding", account)} == {f"{box}-read": f"{box}-read"}
+    bound = {}
+    for row in claude.box_bindings("RoleBinding", account):
+        assert row["subjects"] == [account], row["metadata"]
+        bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
+    namespaces = {row["metadata"]["name"] for row in claude.everything() if row["kind"] == "Namespace"}
+    read = {"view", f"{box}-read-namespaced"}
+    boxes = claude.OTHER_BOXES | {"claude-code", "claude-agents"}
+    expected = {name: set(read) for name in
+                (namespaces | claude.BUILT_IN) - claude.PRIVATE - claude.GROK - claude.MAILBOX - boxes}
+    expected[f"{box}-agents"] = read | {"admin"}
+    expected[box] = read | {f"{box}-delete-pods"}
+    assert bound == expected
+    labelled = {row["metadata"]["name"] for row in claude.everything() if row["kind"] == "Namespace"
+                and f"home.bariss.dev/{box}-box-client" in (row["metadata"].get("labels") or {})}
+    assert labelled == {f"{box}-agents", "traefik", "monitoring", "postgresql", "tahta"}
+
+
+@pytest.mark.parametrize("box, agent", {"claude-code": "claude", **BOXES}.items())
+def test_tahta_wakes_the_box_under_its_own_name(box, agent):
+    [container] = by_name(claude.build(app(box)))["Deployment", box]["spec"]["template"]["spec"]["containers"]
+    assert claude.env(container)["WAKE_AGENT"] == agent
+    assert f"`{agent}`" in claude.files(claude.build(app(box)))["box.md"]
+
+
+@pytest.mark.parametrize("box", BOXES)
+def test_the_browser_screen_resolves_to_the_cluster(box):
+    host = home(f"{box}-browser")
+    ingress = by_name(claude.build(app(box)))["Ingress", f"{box}-browser"]
+    assert [rule["host"] for rule in ingress["spec"]["rules"]] == [host]
+    for client in ("local", "tailscale"):
+        assert resolve(host, client) == CLUSTER[client], client

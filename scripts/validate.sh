@@ -56,6 +56,8 @@ if [[ "${KUSTOMIZE:-}" ]]; then
   echo "=== INFO - Validating kustomize overlays ==="
   find . \( -path './.worktrees' -o -path './.claude' -o -path './.git' -o -path './tmp' \) -prune -o -type f -name "$kustomize_config" -print0 | while IFS= read -r -d $'\0' file;
     do
+      # A component builds only inside the kustomizations that list it.
+      if grep -q '^kind: Component$' "$file"; then continue; fi
       echo "INFO - Validating kustomization ${file/%$kustomize_config}"
       if ! kustomize build "${file/%$kustomize_config}" | \
         kubeconform -skip "$SKIP_KINDS" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' -summary; then

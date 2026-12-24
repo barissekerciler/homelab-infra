@@ -1,0 +1,41 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: browser-auth
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: browser-strip-cookie
+spec:
+  headers:
+    customRequestHeaders:
+      Cookie: ""
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: browser
+  labels:
+    app: browser
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    # In this order: the sign-in check reads the cookie, then it is removed.
+    traefik.ingress.kubernetes.io/router.middlewares: box-browser-auth@kubernetescrd,box-browser-strip-cookie@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: screen.home.bariss.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: browser
+                port:
+                  number: 6080

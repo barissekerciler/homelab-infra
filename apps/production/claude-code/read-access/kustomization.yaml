@@ -1,7 +1,0 @@
-# The box's read access to one namespace: `view` and
-# claude-code-read-namespaced. frigate, immich, mail, nextcloud and openbao
-# never list it.
-apiVersion: kustomize.config.k8s.io/v1alpha1
-kind: Component
-resources:
-  - rolebindings.yaml

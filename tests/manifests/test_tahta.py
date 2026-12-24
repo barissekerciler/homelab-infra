@@ -1,4 +1,4 @@
-"""Tahta: only the two boxes and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
+"""Tahta: only the boxes and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
 
 import tomllib
 
@@ -7,6 +7,7 @@ from private_values import home, oauth2_proxy_url
 
 
 APP = "apps/production/tahta"
+BOXES = ("claude-code", "codex", "antigravity")
 URL = "http://tahta.tahta.svc.cluster.local:8765/mcp/"
 
 
@@ -24,7 +25,7 @@ def test_only_the_agents_and_traefik_reach_the_server():
     assert spec["podSelector"] == {} and spec["policyTypes"] == ["Ingress", "Egress"]
     mcp, web = spec["ingress"]
     assert mcp == {"from": [
-        *(namespace(box) | {"podSelector": {"matchLabels": {"app": box}}} for box in ("claude-code", "codex")),
+        *(namespace(box) | {"podSelector": {"matchLabels": {"app": box}}} for box in BOXES),
         namespace("grok-bot")], "ports": [{"protocol": "TCP", "port": 8765}]}
     assert web == {"from": [namespace("traefik")], "ports": [
         {"protocol": "TCP", "port": 8765}, {"protocol": "TCP", "port": 8080}]}
@@ -35,7 +36,7 @@ def test_the_server_reaches_only_postgresql_dns_and_the_webhooks():
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
     assert dns == claude.DNS
     assert boxes == {"to": [namespace(box) | {"podSelector": {"matchLabels": {"app": box}}}
-                            for box in ("claude-code", "codex")], "ports": [{"protocol": "TCP", "port": 8787}]}
+                            for box in BOXES], "ports": [{"protocol": "TCP", "port": 8787}]}
     [internet] = others["to"]
     assert internet["ipBlock"]["cidr"] == "0.0.0.0/0"
     assert {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"} <= set(internet["ipBlock"]["except"])
@@ -57,10 +58,11 @@ def test_people_make_every_key_and_a_box_has_only_its_own():
     assert "AGENTS" not in env
     assert not [row for row in claude.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
     key = {"secretKeyRef": {"name": "tahta-key", "key": "TAHTA_KEY"}}
-    for box in ("claude-code", "codex"):
-        path = f"apps/production/{box}"
+    for box in BOXES:
+        path = f"apps/production/ai-box/{box}"
         [container] = one("Deployment", box, path)["spec"]["template"]["spec"]["containers"]
-        assert {"name": "TAHTA_KEY", "valueFrom": key} in container["env"]
+        [mine] = [row["valueFrom"]["secretKeyRef"] for row in container["env"] if row["name"] == "TAHTA_KEY"]
+        assert mine | {"optional": True} == key["secretKeyRef"] | {"optional": True}
         assert [row["metadata"]["name"] for row in claude.build(path) if row["kind"] == "ExternalSecret"
                 and row["metadata"]["name"].startswith("tahta")] == ["tahta-key"]
 
@@ -102,8 +104,10 @@ def test_agents_outside_the_cluster_need_only_a_key():
     assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "AGENTS" not in env
 
 
-def test_both_boxes_use_the_mailbox():
-    start = one("ConfigMap", "claude-code-box", claude.APP)["data"]["start.sh"]
+def test_every_box_uses_the_mailbox():
+    start = claude.files()["start.sh"]
     assert f'{URL} \\\n  --header "Authorization: Bearer $TAHTA_KEY"' in start
-    settings = tomllib.loads(one("ConfigMap", "codex-box", "apps/production/codex")["data"]["config.toml"])
+    settings = tomllib.loads(one("ConfigMap", "box", "apps/production/ai-box/codex")["data"]["config.toml"])
     assert settings["mcp_servers"]["tahta"] == {"url": URL, "bearer_token_env_var": "TAHTA_KEY"}
+    start = one("ConfigMap", "box", "apps/production/ai-box/antigravity")["data"]["start.sh"]
+    assert f'--header "Authorization: Bearer $TAHTA_KEY" tahta \\\n    {URL}' in start

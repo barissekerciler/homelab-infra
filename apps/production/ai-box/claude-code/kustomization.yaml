@@ -1,0 +1,55 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: claude-code
+resources:
+  - namespace.yaml
+  - pv.yaml
+  - pvc.yaml
+  - browser-pv.yaml
+  - browser-pvc.yaml
+
+components:
+  - ../base/box
+  - ../base/browser
+
+configMapGenerator:
+  # The names ../base fills in; not part of the output.
+  - name: box-values
+    literals:
+      - box=claude-code
+      - agent=claude
+      - sandbox=claude-agents
+      - browser=claude-browser
+      - screen=agent-browser.home.bariss.dev
+    options:
+      annotations:
+        config.kubernetes.io/local-config: "true"
+  - name: box
+    files:
+      - agent.md
+      - serve.sh
+      - start.sh
+      - wake.sh
+    options:
+      disableNameSuffixHash: true
+
+patches:
+  - path: deployment.yaml
+  - target:
+      kind: NetworkPolicy
+      name: claude-code
+    patch: |
+      - op: add
+        path: /spec/egress/3
+        value:
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  home.bariss.dev/claude-box-client: "true"
+  - target:
+      kind: Ingress
+      name: claude-browser
+    patch: |
+      - op: replace
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares
+        value: claude-code-claude-browser-auth@kubernetescrd,claude-code-claude-browser-strip-cookie@kubernetescrd

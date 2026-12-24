@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: box
+  labels:
+    app: box
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  # One writer for the RWO home volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: box
+  template:
+    metadata:
+      labels:
+        app: box
+    spec:
+      serviceAccountName: box
+      priorityClassName: box
+      hostname: homelab-agent-agent
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      initContainers:
+        # The home volume hides the image's /home/vscode; copy it in once.
+        - name: seed-home
+          image: mcr.microsoft.com/devcontainers/python:3.3.4-3.13-trixie@sha256:5bbf05ac5b550e812a3f7fb3c35c5e99131567f24fdb3e2d29525e5e1c6972a2 # {"$imagepolicy": "flux-system:devcontainers-python"}
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -e /seed/.box-seeded ]; then
+                cp -a /home/vscode/. /seed/ && touch /seed/.box-seeded
+              fi
+              chown 1000:1000 /seed
+          securityContext:
+            runAsUser: 0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: home
+              mountPath: /seed
+      containers:
+        - name: box
+          image: mcr.microsoft.com/devcontainers/python:3.3.4-3.13-trixie@sha256:5bbf05ac5b550e812a3f7fb3c35c5e99131567f24fdb3e2d29525e5e1c6972a2 # {"$imagepolicy": "flux-system:devcontainers-python"}
+          command:
+            - bash
+            - /opt/box/start.sh
+          # vscode, with passwordless sudo, so the agent can install what it needs.
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          workingDir: /home/vscode
+          env:
+            - name: HOME
+              value: /home/vscode
+            - name: PATH
+              value: /home/vscode/.local/bin:/home/vscode/.local/share/mise/shims:/home/vscode/.local/node/bin:/usr/local/python/current/bin:/usr/local/py-utils/bin:/usr/local/share/nvm/current/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: LANG
+              value: C.UTF-8
+            - name: TERM
+              value: xterm-256color
+            - name: BOX
+              value: box
+            - name: SANDBOX
+              value: sandbox
+            - name: BROWSER
+              value: browser
+            - name: BROWSER_HOST
+              value: browser.box.svc.cluster.local:8931
+            - name: TAHTA_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: tahta-key
+                  key: TAHTA_KEY
+            - name: WAKE_AGENT
+              value: agent
+            # The key tahta.home.bariss.dev/agents shows.
+            - name: TAHTA_PUBLIC_KEY
+              value: -9ZKxCwtI-rHBQtoRm7qH9g5B5qjqWAqS_k5QZsPL78
+          ports:
+            - name: wake
+              containerPort: 8787
+          resources:
+            requests:
+              cpu: 50m
+              memory: 896Mi
+            limits:
+              cpu: 2000m
+              memory: 4Gi
+          volumeMounts:
+            - name: home
+              mountPath: /home/vscode
+            - name: box
+              mountPath: /opt/box
+              readOnly: true
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: box-home
+        - name: box
+          projected:
+            defaultMode: 0555
+            sources:
+              - configMap:
+                  name: box-common
+              - configMap:
+                  name: box

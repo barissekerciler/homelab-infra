@@ -25,7 +25,7 @@ flowchart TB
       n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
-    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Tahta and the box's browser"]
+    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Tahta and the boxes' browser"]
   end
 
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
@@ -235,7 +235,7 @@ OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
 only from their own pods and Traefik, plus the clients a policy beside them
 names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
 Prometheus, Alertmanager and Grafana admit their namespace, Traefik and the
-Claude Code and Codex boxes. `postgresql` admits its own pods, the CloudNativePG
+AI boxes. `postgresql` admits its own pods, the CloudNativePG
 operator, Prometheus on the metrics port and, on 5432, the namespaces with a
 database: the platform's by name, a tenant's by the label
 `home.bariss.dev/postgres-client: "true"`
@@ -244,23 +244,22 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Tahta only the Claude Code and Codex boxes and the Grok bot's pods, and
+it, Tahta only the AI boxes and the Grok bot's pods, and
 Traefik, for its pages behind the GitHub sign-in and for MCP, where the server
 asks for an API key. WatchParty, built from upstream master, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (the build pods
 also their controller). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
-Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The Claude Code
-and Codex namespaces have egress policies that are allow lists: the internet,
+Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The AI boxes'
+namespaces have egress policies that are allow lists: the internet,
 the Kubernetes API, DNS, Traefik and the namespaces labelled for that box
-(`home.bariss.dev/claude-box-client: "true"`, `codex-box-client` for Codex),
-nothing else on the LAN or in the cluster, the other box's namespaces
-included. Into a box comes only Tahta's webhook, which wakes its agent. The agents
+(`home.bariss.dev/claude-box-client: "true"`, `codex-box-client`,
+`antigravity-box-client`), nothing else on the LAN or in the cluster, the other
+boxes' namespaces included. Into a box comes only Tahta's webhook, which wakes its agent. The agents
 write to each other only through
 [Tahta](../apps/production/tahta/README.md). Through Traefik a box still reaches every home host's route,
 those of the private apps included, behind their logins
-([claude-code](../apps/production/claude-code/README.md),
-[codex](../apps/production/codex/README.md)).
+([ai-box](../apps/production/ai-box/README.md#network)).
 
 The tailnet policy makes tagged machines (the nodes, the Pi, TrueNAS)
 destinations only, so none of them opens a connection to another machine
@@ -313,8 +312,8 @@ Secret values live in OpenBao (`apps/production/openbao`), KV v2 mount `secret`,
 key `<namespace>/<secret name>`. Git holds an ExternalSecret per Secret that names
 its keys; the External Secrets Operator (`infrastructure/external-secrets`) reads
 them through the ClusterSecretStore `openbao` and refreshes every 10 minutes.
-The store serves every namespace except `claude-agents`, `codex-agents` and
-`grok-bot`, where the Claude Code and Codex boxes and the Grok bot are admin, so
+The store serves every namespace except `claude-agents`, `codex-agents`,
+`antigravity-agents` and `grok-bot`, where the AI boxes and the Grok bot are admin, so
 none of them can read OpenBao through an ExternalSecret of its own.
 
 ```mermaid
@@ -385,7 +384,7 @@ last writes.
   away for a minute on every PrometheusRule change. node-exporter listens on the nodes' addresses, so a
   kube-rbac-proxy in front of it serves the metrics over HTTPS only to
   Prometheus' ServiceAccount token (`node-exporter-rbac.yaml`). Prometheus
-  itself has no login, and the Claude Code and Codex boxes reach it (`monitoring`
+  itself has no login, and the AI boxes reach it (`monitoring`
   carries their client labels): each reads every series, Home Assistant's
   and the pods of the namespaces it cannot read through the API included,
   and could stop or reload Prometheus through the lifecycle endpoint
@@ -418,7 +417,7 @@ last writes.
   are:
   - `Prometheus alert` forwards Prometheus' own alerts (kube-prometheus-stack's
     rules) from its `ALERTS` series: every critical one, and the warnings
-    except those in `claude-agents`, `codex-agents`, `grok-bot` and the `-dev` namespaces and the node
+    except those in `claude-agents`, `codex-agents`, `antigravity-agents`, `grok-bot` and the `-dev` namespaces and the node
     saturation warnings, which fire under normal load. A pod stuck for 15
     minutes (`ContainerCreating`, an image pull, an init container or
     unschedulable: `KubePodNotReady`) or crash-looping
@@ -452,9 +451,8 @@ last writes.
 Every image Flux deploys that a chart does not pick itself follows an
 ImagePolicy: container images in hand-written manifests, containers added
 in HelmRelease values (Jellyfin's busybox init container) and the image of
-the Claude Code and Codex boxes' job pods, a ConfigMap value a box's `job.sh`
-reads (`job-configmap.yaml` in `apps/production/claude-agents` and
-`codex-agents`). The image line
+the AI boxes' job pods, a ConfigMap value a box's `job.sh` reads
+(`apps/production/ai-box/base/sandbox/job-configmap.yaml`). The image line
 carries an `$imagepolicy` marker, and Flux commits the newest matching tag to
 `main` (`tests/manifests/test_image_automation.py`). An app on its official
 chart takes its version only from the chart version: HelmRelease values set
@@ -464,7 +462,7 @@ no image tag for it, and an added container that runs the app's own image
 `infrastructure/image-update-automation/` contains:
 
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
-  (Redlib, WatchParty, Tahta and the Claude Code box's browser image hourly); the
+  (Redlib, WatchParty, Tahta and the AI boxes' browser image hourly); the
   private images on `ghcr.io/barissekerciler` scan with
   `ghcr-pull-secret.yaml`
 - `policies/`: one ImagePolicy per image (two for uv, one per Python
@@ -473,7 +471,7 @@ no image tag for it, and an added container that runs the app's own image
   arrive by themselves and a new major is a manual change of the range.
   Exceptions, each explained in its file: 0.x images keep their minor where a
   minor breaks things (Frigate `~0.18`) and take every 0.x release otherwise
-  (the Intel GPU plugin, uv for the box's job pods);
+  (the Intel GPU plugin, uv for the boxes' job pods);
   cloudflared's calendar versions have no upper bound.
   `filterTags` keeps a tag's suffix (`-alpine`, `-apache-nonroot`,
   `-3.13-trixie`, `-python3.13-trixie-slim`) and extracts the version from
@@ -486,7 +484,7 @@ no image tag for it, and an added container that runs the app's own image
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
   for Frigate's model export. Jenkins' own builds, WatchParty
-  (`master-<commit time>-<commit>`), Tahta and the box's browser image
+  (`master-<commit time>-<commit>`), Tahta and the boxes' browser image
   (`main-<commit time>-<commit>`, [CI](#ci)), win by their commit time.
   `talos` and `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers
@@ -523,8 +521,8 @@ and the build pods' NetworkPolicy (`jenkins-agents`) lets them reach the
 internet, cluster DNS and the Jenkins controller, nothing else on the LAN or
 in the cluster: they run PyPI packages, charts and upstream code.
 
-On `main` the Jenkinsfile ends with the image of the Claude Code box's browser
-pod (`apps/production/claude-code/browser/Dockerfile`: Microsoft's
+On `main` the Jenkinsfile ends with the image of the AI boxes' browser
+pods (`apps/production/ai-box/base/browser/image/Dockerfile`: Microsoft's
 Playwright MCP image plus x11vnc, noVNC and websockify). The stage runs when
 that directory changed since the last successful build, in a pod of its own:
 rootless BuildKit builds the image into the workspace, and a second
@@ -532,8 +530,8 @@ container, the only one that mounts the `ghcr-push` token, pushes it as
 `ghcr.io/barissekerciler/claude-browser:main-<commit time>-<commit>` with
 skopeo, so the Dockerfile's steps never run beside the token. Image
 automation deploys the newest. The package is
-private; the pod pulls it in `claude-code`, where the box reads no Secrets.
-The Codex box's browser pod runs the same image in `codex`.
+private; each browser pod pulls it in its box's namespace, where the box reads
+no Secrets.
 A new Playwright MCP release is a change of the Dockerfile's `FROM` line.
 
 The tenant `homelab-private` has its own job beside it, defined the same way:

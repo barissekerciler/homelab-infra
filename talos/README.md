@@ -102,8 +102,8 @@ What the policies in this repository depend on:
 - Services, hostPorts and NodePorts are translated at the pod's interface
   (`socketLB.hostNamespaceOnly`, which gVisor pods need), before any policy
   sees the packet, so a rule sees the pod behind a Service. The
-  egress policies of the two boxes and their sandboxes (claude-code,
-  claude-agents, codex, codex-agents) rely on that: their ipBlock
+  egress policies of the AI boxes and their sandboxes
+  (`apps/production/ai-box`) rely on that: their ipBlock
   excludes every private range, the pod and Service ranges included, and
   they allow pods by namespace label.
 - An ipBlock matches addresses outside the cluster and, with
@@ -127,8 +127,8 @@ What the policies in this repository depend on:
 
 Check it with `./scripts/check-network-policies.sh`. It checks that the agents
 run, then, from a throwaway pod in claude-agents on each node in turn
-(`./scripts/check-network-policies.sh codex-agents` runs it from the Codex
-box's sandbox, `grok-bot` from the Grok bot's namespace, where PostgreSQL is
+(`./scripts/check-network-policies.sh codex-agents` or `antigravity-agents` runs
+it from that box's sandbox, `grok-bot` from the Grok bot's namespace, where PostgreSQL is
 blocked; it
 names the node, so homelab4's taint does not keep it off), it must
 reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
@@ -136,7 +136,7 @@ reach DNS, the internet, the Kubernetes API, Traefik, AdGuard and PostgreSQL
 namespace without the client label), Talos apid and the kubelet on a node,
 the Raspberry Pi (a LAN host; its address comes from `PI_IP` or `.env`, and
 without it the script says so once and skips that check), OpenBao, Immich, Nextcloud, Mailu, Frigate, the NAS
-(SeaweedFS's S3 included), the camera DNAT and the two browsers' MCP ports
+(SeaweedFS's S3 included), the camera DNAT and the browsers' MCP ports
 (every line `ok`). Hubble runs inside each agent (no
 relay, no UI) and shows the flows and verdicts of its own node; pick the agent
 on the pod's node:

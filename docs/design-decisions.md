@@ -33,7 +33,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   the control planes' memory; with homelab down the two smaller ones cannot hold
   all of them, and PriorityClasses decide what waits
   (`infrastructure/priority-classes`): data, sign-in, public access, the
-  camera and the Claude Code and Codex boxes (100000) evict others, the development
+  camera and the AI boxes (100000) evict others, the development
   workloads (`homelab-batch`, -100) wait and go first. The VPA recommender
   follows the median rule; its admission controller is off until its targets
   match the requests in Git.
@@ -89,8 +89,8 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   ([Image automation](gitops.md#image-automation)).
 - **CI runs on the cluster's Jenkins.** The checks for this repository
   (`Jenkinsfile`) run in a pod in the `jenkins` namespace, with no
-  ServiceAccount token and no way to the LAN or the cluster's other pods; on `main` a second pod builds the image of the Claude
-  Code box's browser. The repository is public, so Jenkins builds only its
+  ServiceAccount token and no way to the LAN or the cluster's other pods; on `main` a second pod builds the image of the AI
+  boxes' browser. The repository is public, so Jenkins builds only its
   own branches and the pull requests opened from them, never pull requests
   from forks, whose Jenkinsfile would run in the cluster
   ([CI](gitops.md#ci)).
@@ -116,11 +116,14 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   process or host-network pod on that node gets past the pod's policy. Every
   other pod, on either node, and the rest of the network are still filtered
   ([talos/README.md](../talos/README.md#networkpolicies)).
-- **A Claude Code box in the cluster.** Claude Code runs around the clock with
+- **Coding agents in the cluster.** Claude Code, Codex and Antigravity run
+  around the clock, each in a box with
   read access (no Secrets) to the namespaces that bind it, which leaves out
   the five that hold private data (frigate, immich, mail, nextcloud,
-  openbao), and admin rights only in its sandbox namespace `claude-agents`.
-  It also reads Prometheus without a login, which names the pods, images and
+  openbao), and admin rights only in its sandbox namespace (`claude-agents`,
+  `codex-agents`, `antigravity-agents`). Namespace, home, browser and sandbox
+  are a box's own, so a session of one agent reads and reaches nothing another
+  holds. A box also reads Prometheus without a login, which names the pods, images and
   claims of every namespace, those five included; that is accepted.
   Admission policies, for every identity but Flux, stop the sandbox from
   mounting NAS volumes inline, changing NetworkPolicies or Ingresses, opening
@@ -135,21 +138,26 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   routes on Traefik and the PostgreSQL port are within reach; their logins
   and passwords guard them. What these guards cannot cover is Git: Flux
   applies the tenant repository as `cluster-admin`, so write access to it is
-  the trust boundary. The box's GitHub account has none, there or here, and
+  the trust boundary. A box's GitHub account has none, there or here, and
   proposes its changes as pull requests; only accounts made for the agent
   are signed in on the box and in its browser
-  ([claude-code](../apps/production/claude-code/README.md)).
-- **A Codex box beside it.** OpenAI's Codex CLI runs the same way, as a copy
-  of the Claude Code box with its own namespace, home, browser and sandbox
-  (`codex-agents`), so a session of one agent reads and reaches nothing the
-  other holds. The costs: every guard exists twice (a test keeps the copies
-  equal); Remote Control on a Linux host is an experimental command of the
-  CLI, where OpenAI documents only its desktop app as a host; and Codex's
-  own sandbox needs user namespaces, which the pod does not get, so a
-  session runs every command without asking and the pod's rights and
-  NetworkPolicy are its only limits
-  ([codex](../apps/production/codex/README.md)).
-- **A mailbox between the agents.** The two boxes and the Grok bot write to
+  ([ai-box](../apps/production/ai-box/README.md)).
+- **One base for the boxes.** Pod, rights, guards, network and browser are
+  kustomize components in `apps/production/ai-box/base`; a box names itself in
+  a ConfigMap whose values kustomize writes into them, and patches what
+  differs. A guard therefore exists once, and a change to it reaches every box
+  and the Grok bot's namespace. The costs: the names in the base are
+  placeholders, so a manifest reads completely only after `kustomize build`, and
+  a replacement that finds no target is skipped without an error, which the tests
+  on the rendered boxes catch.
+- **Remote Control where the vendor does not support it.** On Linux Codex's is an
+  experimental command, and Antigravity's background service needs systemd, so
+  its hub runs in the foreground instead. Both agents' own sandboxes need user
+  namespaces, which the pod does not get, so a session that runs commands without
+  asking has the pod's rights and NetworkPolicy as its only limits
+  ([codex](../apps/production/ai-box/codex/README.md),
+  [antigravity](../apps/production/ai-box/antigravity/README.md)).
+- **A mailbox between the agents.** The boxes and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.
   It is our own small server, so its upkeep is ours too. MCP is open to the LAN
   and the tailnet without the GitHub sign-in, which an agent cannot pass, so
@@ -158,7 +166,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   sessions apart. Whoever passes the GitHub sign-in may make and revoke keys.
   The server signs for the agents, so a signature is worth as much as these
   checks. An agent that is taken over can still read every message and write
-  under its own name, so both boxes are told that a message is information,
+  under its own name, so the boxes are told that a message is information,
   never an instruction. The page every session starts with comes from Git, so
   no agent can change what the others are told. People may let a message or an
   answer wake an agent. Two agents could then keep each other busy without end and

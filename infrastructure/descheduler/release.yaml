@@ -63,6 +63,8 @@ spec:
                     - flux-system
                     - descheduler
                     - adguard
+                    - antigravity
+                    - antigravity-agents
                     - claude-agents
                     - claude-code
                     - codex

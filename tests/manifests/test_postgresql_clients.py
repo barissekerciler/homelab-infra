@@ -61,14 +61,14 @@ def test_only_the_clients_reach_postgresql():
     assert labelled == {"namespaceSelector": {"matchLabels": {"home.bariss.dev/postgres-client": "true"}}}
     [names] = named["namespaceSelector"]["matchExpressions"]
     assert (names["key"], names["operator"]) == ("kubernetes.io/metadata.name", "In")
-    # Every namespace that reads a role's password, the Claude Code and Codex boxes,
+    # Every namespace that reads a role's password, the AI boxes,
     # their sandboxes, and media, where a tenant runs an app with a database.
     rows = rendered("apps/production") + rendered("apps/dev")
     roles = {row["spec"]["passwordSecret"]["name"] for row in rows if row["kind"] == "DatabaseRole"}
     readers = {row["metadata"]["namespace"] for row in rows
                if row["kind"] == "ExternalSecret" and row["metadata"]["name"] in roles}
     assert set(names["values"]) == readers - {"postgresql"} | {
-        "claude-agents", "claude-code", "codex", "codex-agents", "media"}
+        "antigravity", "antigravity-agents", "claude-agents", "claude-code", "codex", "codex-agents", "media"}
 
 
 def test_database_urls_point_at_the_primary():

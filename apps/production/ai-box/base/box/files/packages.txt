@@ -1,0 +1,12 @@
+tmux
+ripgrep
+fd-find
+dnsutils
+iputils-ping
+netcat-openbsd
+socat
+sqlite3
+postgresql-client
+redis-tools
+gh
+age

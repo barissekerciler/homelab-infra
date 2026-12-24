@@ -1,4 +1,4 @@
-# In: the two boxes and the Grok bot's pods (MCP), Traefik (MCP and the web page).
+# In: the boxes and the Grok bot's pods (MCP), Traefik (MCP and the web page).
 # Out: PostgreSQL, cluster DNS and the boxes' webhooks.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -23,6 +23,12 @@ spec:
           podSelector:
             matchLabels:
               app: codex
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: antigravity
+          podSelector:
+            matchLabels:
+              app: antigravity
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: grok-bot
@@ -71,6 +77,12 @@ spec:
           podSelector:
             matchLabels:
               app: codex
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: antigravity
+          podSelector:
+            matchLabels:
+              app: antigravity
       ports:
         - protocol: TCP
           port: 8787

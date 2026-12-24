@@ -1,12 +1,12 @@
 """The Grok bot is admin in one namespace, with the boxes' sandbox guards, and has no rights elsewhere."""
 
 import test_claude_code as claude
-from test_codex import by_name, renamed
+from test_ai_boxes import by_name, renamed
 
 
 APP = "apps/production/grok-bot"
 BOT = {"kind": "ServiceAccount", "name": "grok-bot", "namespace": "grok-bot"}
-NAMES = [("claude-agents", "grok-bot"), ("the box", "the bot")]
+NAMES = [("claude-agents", "grok-bot")]
 
 
 def test_the_bot_has_rights_only_in_its_namespace():

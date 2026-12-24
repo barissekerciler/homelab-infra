@@ -12,7 +12,8 @@ from private_values import home, need, oauth2_proxy_url
 
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = "apps/production/claude-code"
+APP = "apps/production/ai-box/claude-code"
+SANDBOX = "apps/production/ai-box/claude-agents"
 # Every path a Flux Kustomization in clusters/homelab applies.
 PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
                 for f in (ROOT / "clusters/homelab").glob("*.yaml")
@@ -22,9 +23,9 @@ BOX = {"kind": "ServiceAccount", "name": "claude-code", "namespace": "claude-cod
 # Namespaces with private data: the box reads no objects there and reaches none
 # of their pods.
 PRIVATE = {"frigate", "immich", "mail", "nextcloud", "openbao"}
-# The Codex box's namespaces.
-CODEX = {"codex", "codex-agents"}
-# The Grok bot's namespace; neither box reads it.
+# The other boxes' namespaces.
+OTHER_BOXES = {"antigravity", "antigravity-agents", "codex", "codex-agents"}
+# The Grok bot's namespace; no box reads it.
 GROK = {"grok-bot"}
 # The agents' mailbox: they reach its Service and read nothing in its namespace.
 MAILBOX = {"tahta"}
@@ -70,6 +71,17 @@ def one(kind, name):
     rows = [row for row in rendered() if row["kind"] == kind and row["metadata"]["name"] == name]
     assert len(rows) == 1, f"expected one {kind}/{name}"
     return rows[0]
+
+
+def files(rows=None):
+    """What the pod finds in /opt/box: the files all boxes share and its own."""
+    maps = {row["metadata"]["name"]: row["data"] for row in rows or rendered() if row["kind"] == "ConfigMap"}
+    assert not set(maps["box-common"]) & set(maps["box"])
+    return maps["box-common"] | maps["box"]
+
+
+def env(container):
+    return {row["name"]: row.get("value") for row in container["env"]}
 
 
 def pod():
@@ -162,7 +174,7 @@ def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
         bound.setdefault(row["metadata"]["namespace"], set()).add(row["roleRef"]["name"])
     # `view` holds no Secrets; the box is admin only in its sandbox.
     read = {"view", "claude-code-read-namespaced"}
-    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - CODEX - GROK - MAILBOX}
+    expected = {name: set(read) for name in (namespaces | BUILT_IN) - PRIVATE - OTHER_BOXES - GROK - MAILBOX}
     expected["claude-agents"] = read | {"admin"}
     expected["claude-code"] = read | {"claude-code-delete-pods"}
     assert bound == expected
@@ -179,7 +191,7 @@ def test_the_box_restarts_its_browser_and_does_nothing_else_in_its_namespace():
     assert role["rules"] == [{"apiGroups": [""], "resources": ["pods"], "verbs": ["delete"]}]
     binding = one("RoleBinding", "claude-code-delete-pods")
     assert binding["metadata"]["namespace"] == "claude-code" and binding["subjects"] == [BOX]
-    assert "delete pod -l app=claude-browser" in one("ConfigMap", "claude-code-box")["data"]["box.md"]
+    assert "delete pod -l app=$BROWSER" in files()["box.md"]
 
 
 def test_private_data_is_out_of_network_reach():
@@ -211,13 +223,12 @@ def test_only_these_namespaces_admit_the_box():
 def test_claude_runs_as_the_non_root_user():
     container = pod()["containers"][0]
     assert container["securityContext"]["runAsUser"] == 1000
-    env = {row["name"]: row.get("value") for row in container["env"]}
     # Remote Control refuses API keys and setup tokens.
-    assert not {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"} & set(env)
+    assert not {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"} & set(env(container))
 
 
 def agents():
-    return build("apps/production/claude-agents")
+    return build(SANDBOX)
 
 
 def agents_one(kind, name):
@@ -279,7 +290,7 @@ def test_claude_agents_claims_use_only_a_class_that_deletes_its_disk():
             assert key not in hard, name
         else:
             assert hard.get(key) == "0", name
-    assert "freenas-iscsi-csi-delete" in one("ConfigMap", "claude-code-box")["data"]["box.md"]
+    assert "freenas-iscsi-csi-delete" in files()["box.md"]
 
 
 def test_claude_agents_pods_stay_off_the_host_and_the_nas():
@@ -354,7 +365,7 @@ def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
     [condition] = store["spec"]["conditions"]
     [expression] = condition["namespaceSelector"]["matchExpressions"]
     assert expression["operator"] == "NotIn"
-    assert expression["values"] == ["claude-agents", "codex-agents", "grok-bot"]
+    assert expression["values"] == ["antigravity-agents", "claude-agents", "codex-agents", "grok-bot"]
 
 
 def test_claude_agents_pods_cannot_evict_other_workloads():
@@ -428,11 +439,11 @@ def test_the_browser_pod_installs_nothing_at_start():
     [container] = spec["containers"]
     # The repository's own image, a build of one commit, pinned by its digest.
     assert re.fullmatch(r"ghcr\.io/[^/]+/claude-browser:main-\d+-[0-9a-f]{8}@sha256:[0-9a-f]{64}", container["image"])
-    dockerfile = (ROOT / "apps/production/claude-code/browser/Dockerfile").read_text(encoding="utf-8")
+    dockerfile = (ROOT / "apps/production/ai-box/base/browser/image/Dockerfile").read_text(encoding="utf-8")
     [base] = re.findall(r"^FROM (\S+)$", dockerfile, re.M)
     assert re.fullmatch(r"mcr\.microsoft\.com/playwright/mcp:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}", base)
     assert re.findall(r"^USER (\S+)$", dockerfile, re.M)[-1] == "1000:1000"
-    start = one("ConfigMap", "claude-browser")["data"]["start.sh"]
+    start = one("ConfigMap", "browser")["data"]["start.sh"]
     for installer in ("apt-get", "npx", "npm ", "curl", "wget", "pip "):
         assert installer not in start, installer
     # The default seccomp profile refuses the user namespaces Chromium's own sandbox creates.
@@ -455,13 +466,14 @@ def test_only_the_box_and_traefik_reach_the_browser():
 def test_the_browser_listeners_check_who_calls_from_loopback():
     # Loopback is inside the pod, past the NetworkPolicy: the MCP server takes
     # only the Host the box uses, websockify only the screen host's Origin.
-    start = one("ConfigMap", "claude-browser")["data"]["start.sh"]
-    [url] = re.findall(r"http://[^\s/]+:8931/mcp", one("ConfigMap", "claude-code-box")["data"]["start.sh"])
-    host = url.removeprefix("http://").removesuffix("/mcp")
-    assert re.findall(r"--allowed-hosts (\S+)", start) == [host]
+    start = one("ConfigMap", "browser")["data"]["start.sh"]
+    [browser] = one("Deployment", "claude-browser")["spec"]["template"]["spec"]["containers"]
+    assert '--allowed-hosts "$MCP_HOST"' in start and '"http://$BROWSER_HOST/mcp"' in files()["start.sh"]
+    assert env(browser)["MCP_HOST"] == env(pod()["containers"][0])["BROWSER_HOST"] == (
+        "claude-browser.claude-code.svc.cluster.local:8931")
     assert "--auth-plugin websockify.auth_plugins.ExpectOrigin" in start
     [ingress_host] = [rule["host"] for rule in one("Ingress", "claude-browser")["spec"]["rules"]]
-    assert re.findall(r"--auth-source (\S+)", start) == [f"https://{ingress_host}"]
+    assert '--auth-source "https://$SCREEN_HOST"' in start and env(browser)["SCREEN_HOST"] == ingress_host
 
 
 def test_the_browser_reaches_only_the_internet_dns_and_traefik():
@@ -519,7 +531,7 @@ def test_the_sign_in_cookie_never_reaches_the_browser_pod():
 
 
 def test_the_tools_on_the_home_volume_are_named_releases():
-    start = one("ConfigMap", "claude-code-box")["data"]["start.sh"]
+    start = files()["start.sh"] + files()["setup.sh"]
     # Claude Code comes from its own installer and updates itself.
     assert "curl -fsSL https://claude.ai/install.sh | bash" in start
     # uv's versioned installer carries its release's checksums; mise's checks
@@ -534,34 +546,34 @@ def test_the_tools_on_the_home_volume_are_named_releases():
 def test_job_pods_start_from_a_release_that_image_automation_follows():
     image = agents_one("ConfigMap", "box-job")["data"]["image"]
     assert re.fullmatch(r"ghcr\.io/astral-sh/uv:\d+\.\d+\.\d+-python3\.13-trixie-slim@sha256:[0-9a-f]{64}", image)
-    source = (ROOT / "apps/production/claude-agents/job-configmap.yaml").read_text(encoding="utf-8")
+    source = (ROOT / "apps/production/ai-box/base/sandbox/job-configmap.yaml").read_text(encoding="utf-8")
     assert f'image: {image} # {{"$imagepolicy": "flux-system:uv-python3-13"}}' in source
     # The script reads the image from the sandbox. A value in the box's own
     # ConfigMap would restart the box with every uv release.
-    job = one("ConfigMap", "claude-code-box")["data"]["job.sh"]
+    job = files()["job.sh"]
     assert "get configmap box-job -o jsonpath='{.data.image}'" in job
     assert "ghcr.io" not in job
-    volumes = pod()["volumes"]
-    assert [volume["configMap"]["name"] for volume in volumes if "configMap" in volume] == ["claude-code-box"]
+    [box] = [volume["projected"]["sources"] for volume in pod()["volumes"] if "projected" in volume]
+    assert box == [{"configMap": {"name": "box-common"}}, {"configMap": {"name": "box"}}]
 
 
-def test_jobs_never_carry_git_or_claude_settings_either_way():
-    # Code in the job pod must not plant hooks, git config or Claude
+def test_jobs_never_carry_git_or_agent_settings_either_way():
+    # Code in the job pod must not plant hooks, git config or agent
     # settings beside the box's credentials.
-    job = one("ConfigMap", "claude-code-box")["data"]["job.sh"]
+    job = files()["job.sh"]
     [download] = [line for line in job.splitlines() if "| tar -C \"$dir\" -xf -" in line]
-    for name in (".git", ".claude", ".start", ".exit"):
-        assert f"--exclude=./{name} " in download, name
+    assert "--exclude=./.start --exclude=./.exit $skip " in download
     # Nor does the job pod get them.
     [upload] = [line for line in job.splitlines() if line.strip().startswith('pack "$dir"')]
-    for name in (".git", ".claude"):
-        assert f"--exclude=./{name} " in upload, name
+    assert " $skip " in upload
+    [skip] = re.findall(r'^skip="(.*)"$', job, re.M)
+    assert {f"--exclude=./{name}" for name in (".git", ".claude", ".codex", ".gemini", ".agents")} <= set(skip.split())
     # The pod states its node disk, which the sandbox's quota counts.
     assert "ephemeral-storage: $disk" in job
 
 
 def test_the_box_refuses_an_account_that_can_push():
-    login = one("ConfigMap", "claude-code-box")["data"]["git-login.sh"]
+    login = files()["git-login.sh"]
     repos = re.search(r'^repos="([^"]+)"', login, re.M).group(1).split()
     assert repos == ["barissekerciler/homelab-infra", "barissekerciler-org/homelab-private"]
     assert "--jq '.permissions.push'" in login
@@ -592,5 +604,4 @@ def test_no_email_address_in_the_repository():
 
 
 def test_the_box_has_no_claude_ai_connectors():
-    env = {row["name"]: row.get("value") for row in pod()["containers"][0]["env"]}
-    assert env["ENABLE_CLAUDEAI_MCP_SERVERS"] == "false"
+    assert env(pod()["containers"][0])["ENABLE_CLAUDEAI_MCP_SERVERS"] == "false"

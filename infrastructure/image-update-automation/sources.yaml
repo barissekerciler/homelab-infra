@@ -190,7 +190,7 @@ spec:
   secretRef:
     name: ghcr-pull
 ---
-# Built by Jenkins on main from apps/production/claude-code/browser
+# Built by Jenkins on main from apps/production/ai-box/base/browser/image
 # (Jenkinsfile, stage "Browser image").
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository

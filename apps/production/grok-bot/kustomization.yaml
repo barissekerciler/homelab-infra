@@ -4,6 +4,43 @@ namespace: grok-bot
 resources:
   - namespace.yaml
   - rbac.yaml
-  - networkpolicy.yaml
-  - admission.yaml
-  - limits.yaml
+
+components:
+  - ../ai-box/base/guards
+
+patches:
+  - target:
+      kind: ResourceQuota
+      name: grok-bot
+    patch: |
+      - op: replace
+        path: /spec/hard/requests.memory
+        value: 6Gi
+  - target:
+      kind: NetworkPolicy
+      name: grok-bot-egress
+    patch: |
+      # The nodes' port 443 ends in a Traefik pod.
+      - op: add
+        path: /spec/egress/-
+        value:
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: traefik
+      # The agents' shared mailbox.
+      - op: add
+        path: /spec/egress/-
+        value:
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: tahta
+          ports:
+            - protocol: TCP
+              port: 8765
+      - op: add
+        path: /spec/egress/-
+        value:
+          to:
+            - podSelector: {}

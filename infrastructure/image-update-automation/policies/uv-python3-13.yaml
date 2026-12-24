@@ -1,5 +1,5 @@
 # The image of the box's job pods
-# (apps/production/claude-agents/job-configmap.yaml): every 0.x release.
+# (apps/production/ai-box/base/sandbox/job-configmap.yaml): every 0.x release.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:

@@ -1,0 +1,187 @@
+# A box: its pod, rights and network. Names come from the ConfigMap box-values in
+# the box's kustomization, which the build leaves out of its output.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - deployment.yaml
+  - service.yaml
+  - priorityclass.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+  - ghcr-pull-secret.yaml
+  - tahta-key-secret.yaml
+
+components:
+  - ../read
+
+configMapGenerator:
+  - name: box-common
+    files:
+      - files/box.md
+      - files/git-login.sh
+      - files/job.sh
+      - files/mise-tools.txt
+      - files/packages.txt
+      - files/setup.sh
+      - files/wait-for-browser.sh
+      - files/wake.mjs
+    options:
+      disableNameSuffixHash: true
+
+replacements:
+  # Renames come last: a later target no longer finds the old name.
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.box
+    targets:
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.volumes.[name=home].persistentVolumeClaim.claimName
+        options:
+          delimiter: "-"
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^BROWSER_HOST$].value
+        options:
+          delimiter: "."
+          index: 1
+      - select:
+          kind: ClusterRole
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: ClusterRoleBinding
+        fieldPaths:
+          - metadata.name
+          - roleRef.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: ClusterRoleBinding
+        fieldPaths:
+          - subjects.0.name
+          - subjects.0.namespace
+      - select:
+          kind: Role
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: RoleBinding
+          name: box-delete-pods
+        fieldPaths:
+          - subjects.0.name
+          - subjects.0.namespace
+      - select:
+          kind: ExternalSecret
+          name: tahta-key
+        fieldPaths:
+          - spec.data.0.remoteRef.key
+        options:
+          delimiter: "/"
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.agent
+    targets:
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^WAKE_AGENT$].value
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.hostname
+        options:
+          delimiter: "-"
+          index: 1
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.sandbox
+    targets:
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^SANDBOX$].value
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.browser
+    targets:
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^BROWSER$].value
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^BROWSER_HOST$].value
+        options:
+          delimiter: "."
+      - select:
+          kind: NetworkPolicy
+          name: box
+        fieldPaths:
+          - spec.egress.3.to.0.podSelector.matchLabels.app
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.box
+    targets:
+      - select:
+          kind: Deployment
+          name: box
+        fieldPaths:
+          - metadata.name
+          - metadata.labels.app
+          - spec.selector.matchLabels.app
+          - spec.template.metadata.labels.app
+          - spec.template.spec.serviceAccountName
+          - spec.template.spec.priorityClassName
+          - spec.template.spec.containers.0.name
+          - spec.template.spec.containers.0.env.[name=^BOX$].value
+      - select:
+          kind: Service
+          name: box
+        fieldPaths:
+          - metadata.name
+          - metadata.labels.app
+          - spec.selector.app
+      - select:
+          kind: NetworkPolicy
+          name: box
+        fieldPaths:
+          - metadata.name
+          - spec.podSelector.matchLabels.app
+      - select:
+          kind: PriorityClass
+          name: box
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: ServiceAccount
+          name: box
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: RoleBinding
+          name: box-delete-pods
+        fieldPaths:
+          - metadata.name
+          - roleRef.name
+        options:
+          delimiter: "-"

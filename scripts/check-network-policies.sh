@@ -3,7 +3,7 @@
 # pod in a sandbox on each node tries allowed and blocked targets.
 # Blocked means the connect timed out. Exits 1 on any failure.
 #
-#   ./scripts/check-network-policies.sh [codex-agents|grok-bot]
+#   ./scripts/check-network-policies.sh [codex-agents|antigravity-agents|grok-bot]
 set -euo pipefail
 
 NS=${1:-claude-agents}
@@ -93,6 +93,7 @@ check blocked "TrueNAS 10.0.0.203"                  https://10.0.0.203
 check blocked "camera DNAT on the Cudy :8554"       http://10.0.0.224:8554
 check blocked "claude-browser MCP (box only)"       http://claude-browser.claude-code.svc:8931
 check blocked "codex-browser MCP (box only)"        http://codex-browser.codex.svc:8931
+check blocked "antigravity-browser MCP (box only)"  http://antigravity-browser.antigravity.svc:8931
 exit $fail
 EOF
   kubectl -n "$NS" delete pod "$pod" --wait=false >/dev/null

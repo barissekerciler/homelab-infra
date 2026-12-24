@@ -14,6 +14,5 @@ resources:
   - tracker-route.yaml
 
 components:
-  # The Claude Code and Codex boxes read this namespace.
-  - ../claude-code/read-access
-  - ../codex/read-access
+  # The AI boxes read this namespace.
+  - ../ai-box/read-access

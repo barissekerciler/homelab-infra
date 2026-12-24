@@ -1,0 +1,31 @@
+# A box's sandbox: the box is admin here, within the guards.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - rbac.yaml
+  - job-configmap.yaml
+
+components:
+  - ../guards
+  - ../read
+
+replacements:
+  # Renames come last: a later target no longer finds the old name.
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.box
+    targets:
+      - select:
+          kind: RoleBinding
+          name: box-admin
+        fieldPaths:
+          - subjects.0.name
+          - subjects.0.namespace
+      - select:
+          kind: RoleBinding
+          name: box-admin
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"

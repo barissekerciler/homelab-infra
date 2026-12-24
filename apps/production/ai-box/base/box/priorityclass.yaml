@@ -1,0 +1,10 @@
+# Same value as homelab-critical: Remote Control reconnects a box's sessions only
+# when it is back within about four hours.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: box
+value: 100000
+preemptionPolicy: PreemptLowerPriority
+globalDefault: false
+description: The box beats other homelab workloads.

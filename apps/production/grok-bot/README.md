@@ -5,23 +5,24 @@ The namespace of the Grok bot, which runs outside the cluster and uses
 no rights in any other namespace or on cluster-scoped kinds, so
 `kubectl get nodes`, `get namespaces` and `get ... -A` are refused.
 
-The guards are those of [claude-agents](../claude-agents/README.md), under
-this namespace's name (`tests/manifests/test_grok_bot.py` compares them):
+The guards are the ones the AI boxes' sandboxes have
+([guards](../ai-box/base/guards/README.md)), with patches in
+`kustomization.yaml`:
 
-- `admission.yaml`: no NFS, iSCSI or hostPath volumes, no PriorityClass above
+- Admission: no NFS, iSCSI or hostPath volumes, no PriorityClass above
   the default, ClusterIP Services only, and no changes to NetworkPolicies,
   Ingresses or Flux, External Secrets and cert-manager objects.
-- `limits.yaml`: the same LimitRange and ResourceQuota, with 6Gi of requested
+- Limits: the same LimitRange and ResourceQuota, with 6Gi of requested
   memory. Claims only on `freenas-iscsi-csi-delete`.
-- `networkpolicy.yaml`: pods reach the internet, cluster DNS, the nodes on the
+- Egress: pods reach the internet, cluster DNS, the nodes on the
   ports of the Kubernetes API, AdGuard and Traefik, the agents' mailbox, and each other.
   `scripts/check-network-policies.sh grok-bot` proves it.
-- Baseline Pod Security, no OpenBao store, and no read access for the Claude
-  Code and Codex boxes.
+- Baseline Pod Security, no OpenBao store, and no read access for the AI
+  boxes.
 
 ## Mailbox
 
-The bot shares [Tahta](../tahta/README.md) with the two boxes, as
+The bot shares [Tahta](../tahta/README.md) with the AI boxes, as
 `grok` or `grok/<task>`. Its MCP client sends the header
 `Authorization: Bearer <key>` with an API key named
 `grok` from https://tahta.home.bariss.dev/keys. The address is

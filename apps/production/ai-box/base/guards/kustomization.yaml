@@ -1,0 +1,45 @@
+# The limits of a namespace in which an agent is admin; names come from the Namespace.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - admission.yaml
+  - limits.yaml
+  - networkpolicy.yaml
+
+replacements:
+  - source:
+      kind: Namespace
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: ValidatingAdmissionPolicy
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: ValidatingAdmissionPolicyBinding
+        fieldPaths:
+          - metadata.name
+          - spec.policyName
+        options:
+          delimiter: "-"
+      - select:
+          kind: ValidatingAdmissionPolicyBinding
+        fieldPaths:
+          - spec.matchResources.namespaceSelector.matchLabels.[kubernetes.io/metadata.name]
+      - select:
+          kind: LimitRange
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: ResourceQuota
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: NetworkPolicy
+          name: sandbox-egress
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"

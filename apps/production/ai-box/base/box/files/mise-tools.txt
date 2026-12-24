@@ -1,0 +1,7 @@
+kubectl@1.33
+flux2@2.9
+helm@3
+kustomize@5
+kubeconform@0
+sops@3
+yq@4

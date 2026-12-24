@@ -62,17 +62,14 @@ Tenants build on platform services the same way the public apps do:
   Traefik and every namespace labelled `home.bariss.dev/vpn-proxy-client:
   "true"`, so a tenant namespace that browses through it sets that label in
   the tenant's repository.
-- The Claude Code box (`apps/production/claude-code`): it reads a tenant
-  namespace when two RoleBindings there give its ServiceAccount (`claude-code`
-  in `claude-code`) the ClusterRoles `view` and `claude-code-read-namespaced`,
-  and it connects to pods in a namespace labelled
-  `home.bariss.dev/claude-box-client: "true"`. Both are set in the tenant's
-  repository; this repository binds the box only in the tenant's own
-  namespace, `homelab-private`.
-- The Codex box (`apps/production/codex`): the same with its own names, the
-  ServiceAccount `codex` in `codex`, the ClusterRoles `view` and
-  `codex-read-namespaced`, and the label
-  `home.bariss.dev/codex-box-client: "true"`.
+- The AI boxes (`apps/production/ai-box`): a box reads a tenant namespace when
+  two RoleBindings there give its ServiceAccount (`claude-code` in
+  `claude-code`, and likewise `codex` and `antigravity`) the ClusterRoles `view`
+  and `<box>-read-namespaced`, and it connects to pods in a namespace with its
+  client label (`home.bariss.dev/claude-box-client: "true"`, `codex-box-client`,
+  `antigravity-box-client`). Both are set in the tenant's repository; this
+  repository binds the boxes only in the tenant's own namespace,
+  `homelab-private`.
 - Image automation: ImageRepositories, ImagePolicies and an
   ImageUpdateAutomation in the tenant's namespace that push to the tenant's
   repository; `$imagepolicy` markers name `<tenant namespace>:<policy>`.
@@ -91,8 +88,8 @@ objects live in the shared `postgresql` namespace; rules narrow enough to mean
 something would have to list those namespaces here, in public. The split is
 about what the public repository shows, not about isolating a hostile tenant.
 Whoever can push to the tenant repository can therefore change anything in the
-cluster. The GitHub account of the Claude Code and Codex boxes cannot; it opens pull requests
-([claude-code](../apps/production/claude-code/README.md#what-the-guards-depend-on)).
+cluster. The AI boxes' GitHub accounts cannot; they open pull requests
+([ai-box](../apps/production/ai-box/README.md#what-the-guards-depend-on)).
 
 The Flux controllers run without the multi-tenancy lockdown flags
 (`--no-cross-namespace-refs`, `--default-service-account`): platform

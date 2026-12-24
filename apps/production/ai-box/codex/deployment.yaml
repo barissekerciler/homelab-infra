@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codex
+spec:
+  template:
+    spec:
+      containers:
+        - name: codex
+          volumeMounts:
+            # Codex's system-wide settings.
+            - name: box
+              mountPath: /etc/codex/config.toml
+              subPath: config.toml
+              readOnly: true

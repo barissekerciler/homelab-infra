@@ -1,0 +1,122 @@
+# A box's browser in a pod of its own, without the box's tokens. Names and the
+# screen's host come from box-values; the box sets the middleware annotation.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+  - ingress.yaml
+
+configMapGenerator:
+  - name: browser
+    files:
+      - start.sh
+    options:
+      disableNameSuffixHash: true
+
+replacements:
+  # Renames come last: a later target no longer finds the old name.
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.browser
+    targets:
+      - select:
+          kind: Deployment
+          name: browser
+        fieldPaths:
+          - spec.template.spec.volumes.[name=data].persistentVolumeClaim.claimName
+        options:
+          delimiter: "-"
+      - select:
+          kind: Deployment
+          name: browser
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^MCP_HOST$].value
+        options:
+          delimiter: "."
+      - select:
+          kind: NetworkPolicy
+          name: browser-egress
+        fieldPaths:
+          - spec.podSelector.matchLabels.app
+      - select:
+          kind: Middleware
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.box
+    targets:
+      - select:
+          kind: Deployment
+          name: browser
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^MCP_HOST$].value
+        options:
+          delimiter: "."
+          index: 1
+      - select:
+          kind: NetworkPolicy
+          name: browser
+        fieldPaths:
+          - spec.ingress.0.from.0.podSelector.matchLabels.app
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.screen
+    targets:
+      - select:
+          kind: Deployment
+          name: browser
+        fieldPaths:
+          - spec.template.spec.containers.0.env.[name=^SCREEN_HOST$].value
+      - select:
+          kind: Ingress
+          name: browser
+        fieldPaths:
+          - spec.rules.0.host
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.browser
+    targets:
+      - select:
+          kind: Deployment
+          name: browser
+        fieldPaths:
+          - metadata.name
+          - metadata.labels.app
+          - spec.selector.matchLabels.app
+          - spec.template.metadata.labels.app
+      - select:
+          kind: Service
+          name: browser
+        fieldPaths:
+          - metadata.name
+          - metadata.labels.app
+          - spec.selector.app
+      - select:
+          kind: NetworkPolicy
+          name: browser
+        fieldPaths:
+          - metadata.name
+          - spec.podSelector.matchLabels.app
+      - select:
+          kind: NetworkPolicy
+          name: browser-egress
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: Ingress
+          name: browser
+        fieldPaths:
+          - metadata.name
+          - metadata.labels.app
+          - spec.rules.0.http.paths.0.backend.service.name

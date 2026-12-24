@@ -14,11 +14,7 @@ resources:
   - umami
   - watchparty
   - tahta
-  - claude-code
-  - claude-code/system-namespaces
-  - claude-agents
-  - codex
-  - codex-agents
+  - ai-box
   - grok-bot
   - openbao
 

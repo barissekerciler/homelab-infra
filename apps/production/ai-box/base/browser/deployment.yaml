@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: browser
+  labels:
+    app: browser
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  # One Chromium per profile, and the volume is RWO.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: browser
+  template:
+    metadata:
+      labels:
+        app: browser
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        # The profile volume belongs to group 1000, whoever wrote its files.
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: browser
+          image: ghcr.io/barissekerciler/claude-browser:main-1797879526-6c7d0c4d@sha256:8d50bd0292c99c1122b7743f223bcb0b5afdfe80ab8a0c87e4e451b4852f2cf0 # {"$imagepolicy": "flux-system:claude-browser"}
+          # tini, as in the image's own entrypoint, reaps what Chromium leaves behind.
+          command:
+            - /usr/bin/tini
+            - --
+            - bash
+            - /opt/browser/start.sh
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: MCP_HOST
+              value: browser.box.svc.cluster.local:8931
+            - name: SCREEN_HOST
+              value: screen.home.bariss.dev
+            - name: TZ
+              value: Europe/Berlin
+          ports:
+            - name: mcp
+              containerPort: 8931
+            - name: novnc
+              containerPort: 6080
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 1536Mi
+            limits:
+              cpu: 2000m
+              memory: 1536Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: shm
+              mountPath: /dev/shm
+            - name: script
+              mountPath: /opt/browser
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: browser-data
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+        - name: script
+          configMap:
+            name: browser
+            defaultMode: 0555

@@ -8,7 +8,6 @@ resources:
   - credentials-secret.yaml
 
 components:
-  # The Claude Code and Codex boxes read this namespace.
-  - ../../apps/production/claude-code/read-access
-  - ../../apps/production/codex/read-access
+  # The AI boxes read this namespace.
+  - ../../apps/production/ai-box/read-access
   - ../cilium/app-ingress

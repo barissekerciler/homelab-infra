@@ -1,0 +1,40 @@
+# A box reads its own two namespaces; ../../read-access covers the platform's.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - rolebindings.yaml
+
+replacements:
+  # Renames come last: a later target no longer finds the old name.
+  - source:
+      kind: ConfigMap
+      name: box-values
+      fieldPath: data.box
+    targets:
+      - select:
+          kind: RoleBinding
+          name: box-view
+        fieldPaths:
+          - subjects.0.name
+          - subjects.0.namespace
+      - select:
+          kind: RoleBinding
+          name: box-read-namespaced
+        fieldPaths:
+          - subjects.0.name
+          - subjects.0.namespace
+      - select:
+          kind: RoleBinding
+          name: box-view
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: RoleBinding
+          name: box-read-namespaced
+        fieldPaths:
+          - metadata.name
+          - roleRef.name
+        options:
+          delimiter: "-"
