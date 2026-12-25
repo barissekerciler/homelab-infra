@@ -28,11 +28,14 @@ configMapGenerator:
   - name: box
     files:
       - agent.md
+      - claude-managed.json
+      - codex-requirements.toml
       - codex.toml
       - grok-mcp.json
       - opencode.json
       - start.sh
       - t3-settings.json
+      - tahta-waiting.sh
       - wake.sh
     options:
       disableNameSuffixHash: true

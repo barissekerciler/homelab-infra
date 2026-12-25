@@ -1,0 +1,12 @@
+# Codex runs hooks from here without asking for a review: this repository is the review.
+# "hooks" is not pinned on, because T3 Code turns it off where it only needs a title.
+[hooks]
+managed_dir = "/opt/box"
+
+[[hooks.SessionStart]]
+matcher = "startup"
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "/opt/box/tahta-waiting.sh TAHTA_KEY_CODEX"
+timeout = 5

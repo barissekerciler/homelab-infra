@@ -86,6 +86,49 @@ def test_every_agent_has_the_browser_and_its_own_mailbox():
     assert '--header "Authorization: Bearer $TAHTA_KEY_ANTIGRAVITY" tahta "$tahta"' in start
 
 
+def test_a_new_thread_of_claude_and_codex_looks_at_tahta():
+    files = ai_box.files()
+    look = {"type": "command", "command": "/opt/box/tahta-waiting.sh TAHTA_KEY_CLAUDE", "timeout": 5}
+    # Only a new thread: after "resume" and "compact" the agent has heard it.
+    assert json.loads(files["claude-managed.json"]) == {
+        "hooks": {"SessionStart": [{"matcher": "startup", "hooks": [look]}]}}
+    # T3 Code turns hooks off where it needs only a title, so Codex must not pin them on.
+    assert tomllib.loads(files["codex-requirements.toml"]) == {"hooks": {
+        "managed_dir": "/opt/box",
+        "SessionStart": [{"matcher": "startup", "hooks": [
+            {**look, "command": "/opt/box/tahta-waiting.sh TAHTA_KEY_CODEX"}]}]}}
+    for path, name in (("/etc/claude-code/managed-settings.json", "claude-managed.json"),
+                       ("/etc/codex/requirements.toml", "codex-requirements.toml")):
+        assert {"name": "box", "mountPath": path, "subPath": name,
+                "readOnly": True} in container()["volumeMounts"], path
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a Linux shell")
+def test_looking_at_tahta_never_holds_a_thread_up(tmp_path):
+    """The key comes from T3 Code or from OpenBao; without one, or without Tahta, nothing is said."""
+    script = tmp_path / "look.sh"
+    script.write_text(ai_box.files()["tahta-waiting.sh"], encoding="utf-8")
+    curl = tmp_path / "curl"
+
+    def look(answer, **env):
+        curl.write_text(f'#!/bin/bash\necho "$@" > {tmp_path}/asked\ncat > {tmp_path}/sent\n{answer}\n', encoding="utf-8")
+        curl.chmod(0o755)
+        (tmp_path / "asked").unlink(missing_ok=True)
+        result = subprocess.run(["bash", str(script), "TAHTA_KEY_CLAUDE"], cwd=tmp_path, capture_output=True,
+                                text=True, timeout=20, env={"PATH": f"{tmp_path}:{os.environ['PATH']}", **env})
+        assert (result.returncode, result.stderr) == (0, "")
+        return result.stdout, (tmp_path / "asked").read_text() if (tmp_path / "asked").exists() else ""
+
+    assert look("echo news") == ("", "")
+    assert look("exit 28", TAHTA_API_KEY="hand")[0] == ""
+    for env in ({"TAHTA_API_KEY": "hand"}, {"TAHTA_KEY_CLAUDE": "hand"}):
+        said, asked = look("echo news", **env)
+        assert said == "news\n"
+        assert f"folder={tmp_path}" in asked and asked.strip().endswith(URL.replace("/mcp/", "/waiting"))
+        # Other programs on the box can read a command line.
+        assert "hand" not in asked and (tmp_path / "sent").read_text() == "Authorization: Bearer hand\n"
+
+
 def test_a_restart_keeps_tahta_servers_added_by_hand():
     start = ai_box.files()["start.sh"]
     # Without a key from OpenBao nothing removes or overwrites them.

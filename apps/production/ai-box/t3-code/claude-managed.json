@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {"type": "command", "command": "/opt/box/tahta-waiting.sh TAHTA_KEY_CLAUDE", "timeout": 5}
+        ]
+      }
+    ]
+  }
+}

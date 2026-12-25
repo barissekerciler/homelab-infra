@@ -92,6 +92,16 @@ can instead be entered in T3 Code, as `TAHTA_API_KEY` in the agent's environment
 (Settings → Providers), with an MCP server in the agent's own settings that reads
 it. Use one of the two ways, not both.
 
+When a new thread of Claude Code or Codex starts, a hook (`tahta-waiting.sh`) asks Tahta
+once what waits and which library pages there are. No model runs for it. What waits the
+agent tells the user in one line, and it starts nothing by itself; of the pages it hears
+only the titles, at most about 900 tokens once per thread, and opens what fits the work.
+The hook is in `claude-managed.json` and `codex-requirements.toml`, mounted as the two
+programs' managed settings: there Codex runs it without a review, and the user's own
+settings stay theirs. Claude runs a managed hook also when T3 Code turns hooks off, so its
+check of the provider runs it, and so do titles and commit messages if Claude writes them.
+The other three agents have no such hook.
+
 All five names are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`.
 `wake.sh` writes into the thread that was asked for or opens a new one in
 `~/homelab-t3-code-agent`, with the model of the agent's newest thread there. An

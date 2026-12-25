@@ -65,3 +65,12 @@ spec:
               mountPath: /etc/codex/config.toml
               subPath: codex.toml
               readOnly: true
+            # The hook that looks at Tahta when a thread starts.
+            - name: box
+              mountPath: /etc/codex/requirements.toml
+              subPath: codex-requirements.toml
+              readOnly: true
+            - name: box
+              mountPath: /etc/claude-code/managed-settings.json
+              subPath: claude-managed.json
+              readOnly: true

@@ -94,7 +94,7 @@ def test_people_sign_in_first_and_write_only_keys_and_who_is_woken():
 
 def test_agents_outside_the_cluster_need_only_a_key():
     [rule, _] = one("IngressRoute", "tahta")["spec"]["routes"]
-    assert rule["match"] == f"Host(`{home('tahta')}`) && (Path(`/mcp`) || Path(`/mcp/`))"
+    assert rule["match"] == f"Host(`{home('tahta')}`) && (Path(`/mcp`) || Path(`/mcp/`) || Path(`/waiting`))"
     assert rule["priority"] == 1000
     assert rule["middlewares"] == [{"name": "tahta-strip-cookie"}]
     assert rule["services"] == [{"name": "tahta", "port": 8765}]
