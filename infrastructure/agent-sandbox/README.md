@@ -12,7 +12,8 @@ extensions on:
 | `SandboxClaim` | `extensions.agents.x-k8s.io/v1beta1` | A sandbox from a template |
 | `SandboxWarmPool` | `extensions.agents.x-k8s.io/v1beta1` | Sandboxes started ahead of the claims |
 
-Nothing in Git is a `Sandbox` or runs under gVisor at the moment.
+Nothing in Git is a `Sandbox` at the moment. Under gVisor, which needs no
+`Sandbox`, runs [codeview](../../apps/production/codeview/README.md).
 
 ## How it is installed
 

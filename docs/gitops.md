@@ -246,11 +246,13 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, Tahta only the AI box and the Grok bot's pods, and
+it, codeview only Traefik, for its pages behind the GitHub sign-in, and Tahta
+only the AI box and the Grok bot's pods, and
 Traefik, for its pages behind the GitHub sign-in and for MCP, where the server
-asks for an API key. WatchParty, built from upstream master, and Jenkins' build pods have
-egress policies that leave them the internet and cluster DNS (the build pods
-also their controller and Flux's webhook receiver). node-exporter runs on
+asks for an API key. WatchParty, built from upstream master, codeview, which reads
+the code of strangers, and Jenkins' build pods have
+egress policies that leave them the internet and cluster DNS (codeview only
+port 443, the build pods also their controller and Flux's webhook receiver). node-exporter runs on
 the host network, so a kube-rbac-proxy in front of it answers only
 Prometheus' ServiceAccount token ([Monitoring](#monitoring)). The AI box's
 two namespaces have egress policies that are allow lists: the internet,
@@ -490,7 +492,7 @@ no image tag for it, and an added container that runs the app's own image
   and whose build counter restarts, `latest` of Redlib's fork, whose
   `sha-<commit>` tags do not sort by age, and uv's `python3.11-bookworm-slim`
   for Frigate's model export. Jenkins' own builds, WatchParty
-  (`master-<commit time>-<commit>`), Tahta and the AI box's browser image
+  (`master-<commit time>-<commit>`), Tahta, codeview and the AI box's browser image
   (`main-<commit time>-<commit>`, [CI](#ci)), win by their commit time.
   `talos` and `kubelet` pick the newest patch release
 - `image-update-automation.yaml` (`flux-system-apps`): writes the markers
