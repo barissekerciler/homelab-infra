@@ -1,14 +1,15 @@
 # codeview
 
 Shows what went to a GitHub repository as a change of its design: one page for
-the last 20 pushes, or for one pull request. Our own program
+up to 20 pushes, the newest, or for one pull request. Our own program
 ([repository](https://github.com/barissekerciler/codeview)), at
 https://codeview.bariss.dev, from everywhere, after a GitHub sign-in.
 
 - Addresses: the box on the first page takes a public repository or the link of
   a pull request, and leads to `/gh/<owner>/<repository>` or
-  `/gh/<owner>/<repository>/pull/<number>`. An address stays the same; its page
-  is made anew when GitHub has a newer commit.
+  `/gh/<owner>/<repository>/pull/<number>`. An address stays the same. A page
+  that is there opens at once; when GitHub has a newer commit, the page says so,
+  and a link leads to the new one when it is made.
 - Making a page: a process of its own clones the repository from GitHub without
   a working tree and without signing in, reads the code and writes one HTML
   file. It runs nothing of the repository, and limits on its time, memory and
@@ -34,7 +35,8 @@ https://codeview.bariss.dev, from everywhere, after a GitHub sign-in.
   internet, nothing on the LAN or in the cluster. A finished page is sandboxed in
   the browser, away from the site.
 - Data: none to keep. A clone is deleted when its page is done, and the pages
-  are in an `emptyDir`: after a restart they are made again when someone asks.
+  are in an `emptyDir`. They outlive a restart of the container; in a new pod the
+  examples of the first page are made at the start, the others when someone asks.
 - GitHub answers 60 questions an hour without a sign-in. Only the title and the
   text of a pull request need one; without an answer the page has the commits'
   words alone.
