@@ -9,9 +9,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-# Tahta's Jenkinsfile is in its own repository.
+# Tahta's and codeview's Jenkinsfiles are in their own repositories.
 JENKINSFILES = {"claude-browser": "Jenkinsfile", "watchparty": "apps/production/watchparty/Jenkinsfile"}
-IMAGES = {"tahta", *JENKINSFILES}
+IMAGES = {"tahta", "codeview", *JENKINSFILES}
 
 
 @lru_cache

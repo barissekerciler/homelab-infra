@@ -28,7 +28,8 @@ def test_each_job_builds_its_own_repository_and_never_a_fork():
     # Each repository's owner has its own GitHub App.
     sources = {"homelab-infra": ("homelab-infra", "github-app"),
                "homelab-private": ("homelab-private", "github-app-org"),
-               "tahta": ("tahta", "github-app")}
+               "tahta": ("tahta", "github-app"),
+               "codeview": ("codeview", "github-app")}
     # WatchParty's Jenkinsfile lives in this repository, on main only.
     assert set(scripts) == {*sources, "watchparty"}
     assert "includes('main')" in scripts["watchparty"]

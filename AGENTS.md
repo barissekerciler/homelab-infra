@@ -80,8 +80,9 @@ of them.
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
 - `jenkins`: CI, including this repository's checks and the AI
   box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
-  WatchParty's image (`watchparty`) and Tahta's (`tahta`); after pushing an
-  image a build asks Flux to scan for it (`flux-image-scan.yaml`)
+  WatchParty's image (`watchparty`), Tahta's (`tahta`) and codeview's
+  (`codeview`); after pushing an image a build asks Flux to scan for it
+  (`flux-image-scan.yaml`)
 - `cilium`: CNI (VXLAN, WireGuard between the nodes), kube-proxy replacement
   and NetworkPolicy enforcement; hostPorts answer on the LAN NIC and
   `tailscale0` (`talos/README.md`)
