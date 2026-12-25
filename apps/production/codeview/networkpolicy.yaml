@@ -1,0 +1,43 @@
+# In: only Traefik. Out: only cluster DNS and the internet on 443, for GitHub.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: codeview
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: TCP
+          port: 53
+        - protocol: UDP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8 # LAN, IoT network, pods and Services
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10 # tailnet
+              - 169.254.0.0/16 # link-local
+      ports:
+        - protocol: TCP
+          port: 443

@@ -27,4 +27,5 @@ Runbooks sit next to what they describe:
 | [Guards](../apps/production/ai-box/base/guards/README.md) | The limits of the box's sandbox and the Grok bot's namespace |
 | [Agent Sandbox](../infrastructure/agent-sandbox/README.md) | The controller for one-pod agent sandboxes: how it updates, gVisor, removal |
 | [Tahta](../apps/production/tahta/README.md) | The mailbox, work board and library the agents share: access, API keys, the web pages, data |
+| [codeview](../apps/production/codeview/README.md) | Pushes and pull requests as a change of the design: addresses, how a page is made, isolation |
 | [grok-bot](../apps/production/grok-bot/README.md) | The Grok bot's namespace, its guards and its kubeconfig |

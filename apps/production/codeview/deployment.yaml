@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codeview
+  labels:
+    app: codeview
+spec:
+  replicas: 1
+  # It keeps nothing but pages it can make again, so the old pod serves until
+  # the new one is ready.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: codeview
+  template:
+    metadata:
+      labels:
+        app: codeview
+    spec:
+      # It clones and parses the code of strangers.
+      runtimeClassName: gvisor
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: codeview
+          image: ghcr.io/barissekerciler/codeview:main-1798210563-e9135838 # {"$imagepolicy": "flux-system:codeview"}
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          # New connections stop arriving before the server does.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            # Two pages at a time, each made by a process with a memory limit
+            # of its own.
+            limits:
+              cpu: "2"
+              memory: 4Gi
+      volumes:
+        # The clones and the pages.
+        - name: data
+          emptyDir:
+            sizeLimit: 4Gi

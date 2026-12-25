@@ -8,6 +8,7 @@ resources:
   - claude-browser.yaml
   - adguardhome.yaml
   - tahta.yaml
+  - codeview.yaml
   - agent-sandbox-controller.yaml
   - busybox.yaml
   - cloudflared.yaml
