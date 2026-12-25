@@ -4,10 +4,12 @@ namespace: codeview
 resources:
   - namespace.yaml
   - ghcr-pull-secret.yaml
+  - oauth2-proxy-secret.yaml
+  - oauth2-proxy-users-secret.yaml
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
-  - ingress-route.yaml
+  - release.yaml
 
 components:
   # The AI box reads this namespace.

@@ -135,9 +135,10 @@ of them.
   library the AI box's agents and the Grok bot share over MCP, each with an API key;
   people read it and give out its API keys, behind the GitHub sign-in
 - `codeview` (`apps/production/codeview`): shows the pushes and pull requests of
-  a public GitHub repository as a change of its design, on
-  `codeview.home.bariss.dev` behind the GitHub sign-in; it reads the code of
-  strangers, so it runs under gVisor and reaches only the internet
+  a public GitHub repository as a change of its design, on the public host
+  `codeview.bariss.dev` behind a GitHub sign-in of its own, which lets in
+  guests; it reads the code of strangers, so it runs under gVisor and reaches
+  only the internet
 - `watchparty` (`apps/production/watchparty`): watching videos together on
   `watch.home.bariss.dev`, open to the LAN and the tailnet without a sign-in;
   Jenkins builds its image from upstream master at night
