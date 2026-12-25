@@ -20,6 +20,8 @@ SOPS_FILES = {
 # One credential that many namespaces read keeps one OpenBao value.
 SHARED_KEYS = {
     "ghcr-pull": "shared/ghcr-pull",
+    # The GitHub App of both sign-ins, for the home hosts and for codeview.
+    "oauth2-proxy-secret": "oauth2-proxy-home-bariss-dev/oauth2-proxy-secret",
     # A SeaweedFS bucket key: the bucket's one consumer here, and SeaweedFS's
     # identities file on the NAS (truenas/apps/seaweedfs/config.py).
     "openbao-snapshots-s3": "shared/openbao-snapshots-s3",

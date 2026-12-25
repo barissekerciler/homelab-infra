@@ -110,10 +110,14 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   sign-in. Visitors only ever see the blog's host, so a blocker that stops
   the tracker stops the blog ([Umami](../apps/production/umami/README.md)).
 - **One sign-in host for the admin UIs.** Every `*.home.bariss.dev` route
-  signs in through `auth.home.bariss.dev`, the GitHub App's only callback URL,
+  signs in through `auth.home.bariss.dev`, their only callback URL at GitHub,
   so a new UI needs only the forwardAuth middleware. GitHub's wildcard
   matching for callback URLs would do the same, but GitHub warns against it
   and it stays off ([Sign-in](gitops.md#sign-in)).
+- **Guests sign in at codeview alone.** One session opens every home host, so
+  somebody who may only read codeview must not get one. Its public host has an
+  oauth2-proxy with a cookie, a cookie secret and a list of accounts of its own
+  ([codeview](../apps/production/codeview/README.md)).
 - **NetworkPolicies do not fence a pod's own node.** Cilium always admits
   traffic from the node a pod runs on (the kubelet's probes need it), so any
   process or host-network pod on that node gets past the pod's policy. Every

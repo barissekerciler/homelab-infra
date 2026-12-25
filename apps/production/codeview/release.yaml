@@ -1,0 +1,62 @@
+# The GitHub sign-in in front of the site, and the only way to it. It shares no
+# session with the home hosts, so guests can be let in here alone, and GitHub
+# returns to this host: auth.home.bariss.dev exists on the LAN and Tailscale only.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: oauth2-proxy
+spec:
+  releaseName: oauth2-proxy
+  chart:
+    spec:
+      chart: oauth2-proxy
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+        namespace: flux-system
+      version: "10.x"
+  interval: 1h0m0s
+  values:
+    proxyVarsAsSecrets: true
+    config:
+      existingSecret: oauth2-proxy-secret
+      # "__Host-": browsers send the cookie to this host alone. The site does
+      # not learn who reads.
+      configFile: |-
+        provider = "github"
+        github_users = [ "barissekerciler" ]
+        email_domains = [ "*" ]
+        upstreams = [ "http://codeview:8080" ]
+        pass_basic_auth = false
+        pass_user_headers = false
+        skip_provider_button = true
+        redirect_url = "https://codeview.bariss.dev/oauth2/callback"
+        cookie_expire = "24h0m0s"
+        cookie_name = "__Host-codeview"
+        banner = "-"
+        footer = "-"
+    # The accounts that may read, in place of github_users above. That one
+    # counts when the value is empty: without any list everybody could sign in.
+    extraEnv:
+      - name: OAUTH2_PROXY_GITHUB_USERS
+        valueFrom:
+          secretKeyRef:
+            name: oauth2-proxy-users
+            key: github-users
+    # The Cloudflare tunnel hands the public hosts to Traefik over HTTP.
+    ingress:
+      enabled: true
+      className: traefik
+      path: /
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: web
+      hosts:
+        - codeview.bariss.dev
+    serviceAccount:
+      automountServiceAccountToken: false
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        cpu: 200m
