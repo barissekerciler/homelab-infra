@@ -6,13 +6,13 @@ metadata:
     app: codeview
 spec:
   replicas: 1
-  # It keeps nothing but pages it can make again, so the old pod serves until
-  # the new one is ready.
+  # The old pod leaves first: with the memory it asks for, two at once would
+  # often find no room. It keeps nothing but pages it can make again.
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: codeview
@@ -68,14 +68,16 @@ spec:
               drop:
                 - ALL
           resources:
+            # Idle it needs 50 MB. It asks for what a page of a very large
+            # repository takes, so that it runs on a node with that much room.
             requests:
               cpu: 10m
-              memory: 128Mi
+              memory: 3Gi
             # Two pages at a time, each made by a process with a memory limit
             # of its own.
             limits:
               cpu: "2"
-              memory: 4Gi
+              memory: 6Gi
       volumes:
         # The clones and the pages.
         - name: data

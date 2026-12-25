@@ -77,6 +77,14 @@ def test_a_clone_cannot_fill_the_node():
     assert mount == {"name": volume["name"], "mountPath": "/data"}
 
 
+def test_a_large_repository_does_not_starve_the_node():
+    # A pod that asks for little lands on the smallest node, and one page of a large repository fills that.
+    resources = pod()["containers"][0]["resources"]
+    assert resources["requests"]["memory"] == "3Gi" and resources["limits"]["memory"] == "6Gi"
+    # An update does not wait for a node that has as much room again.
+    assert one("Deployment")["spec"]["strategy"]["rollingUpdate"] == {"maxSurge": 0, "maxUnavailable": 1}
+
+
 def test_a_session_here_opens_no_home_host():
     config = settings()
     # Browsers send a "__Host-" cookie to the host that set it, and nowhere else.
