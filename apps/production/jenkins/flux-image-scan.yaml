@@ -30,6 +30,20 @@ spec:
 apiVersion: notification.toolkit.fluxcd.io/v1
 kind: Receiver
 metadata:
+  name: codeview
+spec:
+  type: generic
+  secretRef:
+    name: flux-image-scan
+  resources:
+    - apiVersion: image.toolkit.fluxcd.io/v1
+      kind: ImageRepository
+      name: codeview
+      namespace: flux-system
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Receiver
+metadata:
   name: claude-browser
 spec:
   type: generic

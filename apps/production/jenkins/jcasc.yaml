@@ -2,7 +2,8 @@ credentials:
   system:
     domainCredentials:
       - credentials:
-          # One GitHub App per repository owner. This one serves homelab-infra and tahta.
+          # One GitHub App per repository owner. This one serves homelab-infra, tahta
+          # and codeview.
           - gitHubApp:
               appID: "3452704"
               id: "github-app"
@@ -131,6 +132,49 @@ jobs:
                 repoOwner('barissekerciler')
                 repository('tahta')
                 repositoryUrl('https://github.com/barissekerciler/tahta.git')
+                configuredByUrl(false)
+                traits {
+                  gitHubBranchDiscovery {
+                    strategyId(1)
+                  }
+                  gitHubPullRequestDiscovery {
+                    strategyId(1)
+                  }
+                }
+              }
+            }
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(20)
+          }
+        }
+        triggers {
+          periodicFolderTrigger {
+            interval('1d')
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }
+  # codeview's own repository, the same way.
+  - script: |
+      multibranchPipelineJob('codeview') {
+        description('Tests codeview and builds the image of its website (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
+        branchSources {
+          branchSource {
+            source {
+              github {
+                id('codeview')
+                apiUri('https://api.github.com')
+                credentialsId('github-app')
+                repoOwner('barissekerciler')
+                repository('codeview')
+                repositoryUrl('https://github.com/barissekerciler/codeview.git')
                 configuredByUrl(false)
                 traits {
                   gitHubBranchDiscovery {

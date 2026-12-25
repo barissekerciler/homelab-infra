@@ -214,3 +214,15 @@ spec:
   interval: 1h
   secretRef:
     name: ghcr-pull
+---
+# Built by Jenkins from https://github.com/barissekerciler/codeview.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: codeview
+  namespace: flux-system
+spec:
+  image: ghcr.io/barissekerciler/codeview
+  interval: 1h
+  secretRef:
+    name: ghcr-pull

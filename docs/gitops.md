@@ -25,7 +25,7 @@ flowchart TB
       n4["homelab4<br/>worker, reserved by the tenant"]
     end
     secrets["OpenBao and External Secrets"]
-    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Tahta and the AI box's browser"]
+    jenkins["Jenkins<br/>checks branches and pull requests,<br/>builds the images of WatchParty,<br/>Tahta, codeview and the<br/>AI box's browser"]
   end
 
   nas[("TrueNAS<br/>iSCSI and NFS volumes,<br/>SeaweedFS S3 for backups")]
@@ -467,8 +467,8 @@ no image tag for it, and an added container that runs the app's own image
 `infrastructure/image-update-automation/` contains:
 
 - `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
-  (Redlib, WatchParty, Tahta and the AI box's browser image hourly). Jenkins
-  also asks for a scan when it has pushed one of the last three ([CI](#ci)). The
+  (Redlib, WatchParty, Tahta, codeview and the AI box's browser image hourly). Jenkins
+  also asks for a scan when it has pushed one of the last four ([CI](#ci)). The
   private images on `ghcr.io/barissekerciler` scan with
   `ghcr-pull-secret.yaml`
 - `policies/`: one ImagePolicy per image (two for uv, one per Python
@@ -546,7 +546,7 @@ image builds on `main`.
 
 Jenkins reaches each repository as a GitHub App of the repository's owner,
 since a private App installs only on the account that owns it: the personal
-account's App (`github-app`) serves this repository and `tahta`, the
+account's App (`github-app`) serves this repository, `tahta` and `codeview`, the
 App of the organization `barissekerciler-org` (`github-app-org`) the tenant's.
 Both deliver their webhooks to the same URL and share one webhook secret. The
 private keys and that secret come from OpenBao
@@ -580,7 +580,13 @@ compiled dependencies are cached in the same package under `deps-<hash>`, the
 hash of the Dockerfile and the Cargo files; the push container fetches and
 stores them, so BuildKit still holds no credentials.
 
-After the push of a release image, these three builds ask Flux to scan for it at
+The `codeview` job does the same for
+[codeview](https://github.com/barissekerciler/codeview), which shows pushes and
+pull requests as a change of the design: its tests need no database and run
+inside BuildKit, for every branch and pull request, and on `main` it pushes the
+image of its website, `ghcr.io/barissekerciler/codeview:main-<commit time>-<commit>`.
+
+After the push of a release image, these four builds ask Flux to scan for it at
 once, so a new image is deployed in minutes and not at the next hourly scan. Each
 image has a Flux Receiver in the `jenkins` namespace
 (`apps/production/jenkins/flux-image-scan.yaml`) that can only request a scan of
@@ -588,7 +594,7 @@ its one ImageRepository. The push container calls it with curl, at an address
 that holds a hash of a generated token (`flux-image-scan-secret.yaml`), so no
 build needs rights in the Kubernetes API. The call is retried for about a minute;
 if it still fails, the build is unstable and the hourly scan finds the image. A
-push of Tahta's dependency cache asks for no scan.
+push of a dependency cache asks for no scan.
 
 ## Backups and disaster recovery
 
