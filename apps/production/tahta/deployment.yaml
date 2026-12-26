@@ -64,6 +64,9 @@ spec:
               value: /library
             - name: WEBHOOK_DIR
               value: /webhooks
+            # Public ones, read without a token. Library pages that name what is gone from them say so.
+            - name: REPOSITORIES
+              value: barissekerciler/homelab-infra
           volumeMounts:
             - name: library
               mountPath: /library

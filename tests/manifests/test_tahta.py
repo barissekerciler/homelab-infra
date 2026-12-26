@@ -47,6 +47,13 @@ def test_only_the_server_reads_a_secret_webhook():
     assert {"name": "webhook-grok", "secret": {"secretName": "webhook-grok", "optional": True}} in pod["volumes"]
 
 
+def test_the_server_follows_only_this_public_repository():
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
+    env = {row["name"]: row.get("value") for row in container["env"]}
+    assert env["REPOSITORIES"] == "barissekerciler/homelab-infra"
+    assert "GITHUB_TOKEN_FILE" not in env
+
+
 def test_people_make_every_key_and_the_box_has_only_its_agents_own():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
