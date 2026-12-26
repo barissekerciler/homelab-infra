@@ -1,7 +1,9 @@
 """Tahta: only the AI box and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
 
+import re
+
 import test_ai_box as ai_box
-from private_values import home, oauth2_proxy_url
+from private_values import home, need, oauth2_proxy_url
 
 
 APP = "apps/production/tahta"
@@ -94,10 +96,31 @@ def test_people_sign_in_first_and_write_only_through_the_pages_forms():
     [_, rule] = route["routes"]
     assert rule["match"] == (
         f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && ("
-        "PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`))))")
+        "PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`) || "
+        "PathPrefix(`/people`))))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
     assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()
+
+
+def test_only_the_sign_in_says_who_came():
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
+    env = {row["name"]: row.get("value") for row in container["env"]}
+    # Traefik drops a browser's header of this name only if the middleware lists it.
+    assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["authResponseHeaders"] == [env["USER_HEADER"]]
+    assert env["OWNER_LOGIN"] == need("GITHUB_USER")
+
+
+def test_an_agent_has_one_name_in_all_its_places():
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
+    env = {row["name"]: row.get("value") for row in container["env"]}
+    same = [re.fullmatch(r"([a-z0-9-]+)=([a-z0-9-]+):([a-z0-9-]+)", part.strip()) for part in env["SAME_AGENTS"].split(",")]
+    assert all(same)
+    old, new, places = zip(*(row.groups() for row in same))
+    assert len(set(old)) == len(old) and not set(old) & set(new)
+    assert len(set(zip(new, places))) == len(same)
+    # The Grok bot is no agent of T3 Code: its name stays its own.
+    assert "grok" not in old + new and re.fullmatch(r"[a-z0-9-]+", env["OWNER"])
 
 
 def test_agents_outside_the_cluster_need_only_a_key():

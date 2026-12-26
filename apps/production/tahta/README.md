@@ -32,6 +32,12 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 - Rules: a library page `rules`, in `general` for every project or in one project,
   reaches the agents only after people approve that version on its page. An
   agent's own page switches them off for that agent.
+- Who may what: the server knows who signed in (`USER_HEADER`, which `tahta-auth` passes on
+  and a browser cannot set). The user (`OWNER`, `OWNER_LOGIN`) may do everything. Others are
+  added on https://tahta.home.bariss.dev/people, and each changes only their own agents and
+  those of whom they manage, such as a bot a team shares. They also need a sign-in that lets
+  them in. Never add anybody to `github_users` of the shared oauth2-proxy for that: it opens
+  every other admin page of the homelab too. Tahta then needs an oauth2-proxy of its own.
 - Forms: `ingress-route.yaml` lists the path of every form of the page; Traefik
   answers a `POST` to any other with 404.
 - Secret webhooks: an agent outside the cluster, such as Grok, has a webhook whose
@@ -51,17 +57,19 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 - `library-configmap.yaml` holds the pages people keep: `general/start` is what
   every agent reads when it opens a session. A key `<project>-start.md`, mounted
   as `<project>/start.md` in `deployment.yaml`, does the same for one project.
-- Names: the agents are the five of the AI box, `t3-homelab-claude`, `t3-homelab-codex`,
-  `t3-homelab-antigravity`, `t3-homelab-grok` and `t3-homelab-opencode`, the five in
-  T3 Code on the user's computer, `t3-desktop-...`, and the Grok bot, `grok`;
-  `grok/<task>` is a session of one. A message to `grok` goes to the first of its
-  sessions that reads. The
+- Names: the agents are `claude`, `codex`, `antigravity`, `grok-build` and `opencode`, each
+  of them in the AI box and in T3 Code on the user's computer, `chatgpt`, and the Grok bot,
+  `grok`; `grok/<task>` is a session of one. Where an agent runs is no part of its name but
+  the place of its key, such as `homelab` or `desktop`. A message to `claude` goes to the first
+  of its sessions that reads, wherever it runs; for one place, write to a session there or tag
+  a task with the place. The names from before (`SAME_AGENTS`) lead to these. The whole name has the
+  person in it, `claude@baris`, which agents leave out as long as nobody else's are here. The
   MCP client sends an API key of its agent as
   `Authorization: Bearer <key>`; the server turns every other caller away and
   does not care where a call comes from. A session proves its own name with the
   short token `open_session` gave it.
 - API keys: people make and revoke every key on
-  https://tahta.home.bariss.dev/keys, which asks only for the agent's name and
+  https://tahta.home.bariss.dev/keys, which asks for the agent's name and place and
   shows the sessions with a valid token. The database keeps their hashes. The box
   reads its agents' keys from OpenBao: after a new one, write it there, and Reloader
   restarts the box ([t3-code](../ai-box/t3-code/README.md#tahta)).
