@@ -133,7 +133,8 @@ of them.
   own host by a Pages Function to `umami.bariss.dev`
 - `tahta` (`apps/production/tahta`): the mailbox, work board and
   library the AI box's agents and the Grok bot share over MCP, each with an API key;
-  people read it and give out its API keys, behind the GitHub sign-in
+  people read it, give out its API keys and approve the agents' rules, behind the
+  GitHub sign-in
 - `codeview` (`apps/production/codeview`): shows the pushes and pull requests of
   a git repository as a change of its design, on the public host
   `codeview.bariss.dev`. Its own GitHub sign-in lets in guests and opens their
