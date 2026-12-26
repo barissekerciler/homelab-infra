@@ -581,18 +581,22 @@ newest.
 
 The `tahta` job runs the `Jenkinsfile` of the agents' mailbox
 ([tahta](https://github.com/barissekerciler/tahta)), through
-the App `github-app`: the tests on PostgreSQL and SQLite for every branch and
-pull request, and on `main` it pushes
-`ghcr.io/barissekerciler/tahta:main-<commit time>-<commit>`. The
-compiled dependencies are cached in the same package under `deps-<hash>`, the
-hash of the Dockerfile and the Cargo files; the push container fetches and
-stores them, so BuildKit still holds no credentials.
+the App `github-app`, for `main` and every pull request; a branch without one
+is not built. A pull request, merged with `main`, runs the tests on PostgreSQL
+and SQLite and pushes its image as `ghcr.io/barissekerciler/tahta:tree-<tree>`,
+the hash Git gives the files. After the merge `main` has the same tree, so its
+build gives that image the name `main-<commit time>-<commit>`, which Flux
+deploys, and builds nothing. If there is no image of its tree, because `main`
+had moved on or the pull request was merged before its build ended, `main`
+builds and tests its own. The compiled dependencies are cached in the same
+package under `deps-<hash>`, the hash of the Dockerfile and the Cargo files;
+the push container fetches and stores them, so BuildKit still holds no
+credentials.
 
 The `codeview` job does the same for
 [codeview](https://github.com/barissekerciler/codeview), which shows pushes and
 pull requests as a change of the design: its tests need no database and run
-inside BuildKit, for every branch and pull request, and on `main` it pushes the
-image of its website, `ghcr.io/barissekerciler/codeview:main-<commit time>-<commit>`.
+inside BuildKit, and the image is its website's, `ghcr.io/barissekerciler/codeview`.
 
 After the push of a release image, these four builds ask Flux to scan for it at
 once, so a new image is deployed in minutes and not at the next hourly scan. Each
@@ -602,7 +606,7 @@ its one ImageRepository. The push container calls it with curl, at an address
 that holds a hash of a generated token (`flux-image-scan-secret.yaml`), so no
 build needs rights in the Kubernetes API. The call is retried for about a minute;
 if it still fails, the build is unstable and the hourly scan finds the image. A
-push of a dependency cache asks for no scan.
+push of a dependency cache or of a pull request's image asks for no scan.
 
 ## Backups and disaster recovery
 
