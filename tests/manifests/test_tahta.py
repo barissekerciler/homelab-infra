@@ -81,12 +81,13 @@ def test_no_agent_has_rights_in_the_namespace():
     assert not [row for row in ai_box.build(APP) if row["kind"] == "RoleBinding"]
 
 
-def test_people_sign_in_first_and_write_only_keys_and_who_is_woken():
+def test_people_sign_in_first_and_write_only_through_the_pages_forms():
     route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [_, rule] = route["routes"]
     assert rule["match"] == (
-        f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`))))")
+        f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && ("
+        "PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`))))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
     assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()

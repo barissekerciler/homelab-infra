@@ -16,7 +16,8 @@ spec:
     customRequestHeaders:
       Cookie: ""
 ---
-# People: pages to read and the forms for API keys and waking, after the GitHub sign-in.
+# People: pages to read and the forms for API keys, waking and the rules, after the GitHub sign-in.
+# A new form in Tahta needs its path here, or Traefik answers 404.
 # Agents: MCP, and what waits for a new thread; the server itself asks for an API key.
 # Their shells: a shared file to fetch or send, at a sealed address the server gave the agent.
 apiVersion: traefik.io/v1alpha1
@@ -37,7 +38,7 @@ spec:
         - name: tahta
           port: 8765
     - kind: Rule
-      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`))))
+      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`))))
       middlewares:
         - name: tahta-auth
         - name: tahta-strip-cookie
