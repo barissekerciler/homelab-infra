@@ -18,6 +18,7 @@ spec:
 ---
 # People: pages to read and the forms for API keys and waking, after the GitHub sign-in.
 # Agents: MCP, and what waits for a new thread; the server itself asks for an API key.
+# Their shells: a shared file to fetch or send, at a sealed address the server gave the agent.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -27,7 +28,7 @@ spec:
     - websecure
   routes:
     - kind: Rule
-      match: Host(`tahta.home.bariss.dev`) && (Path(`/mcp`) || Path(`/mcp/`) || Path(`/waiting`))
+      match: Host(`tahta.home.bariss.dev`) && (Path(`/mcp`) || Path(`/mcp/`) || Path(`/waiting`) || (PathPrefix(`/shared/`) && (Method(`GET`) || Method(`PUT`))))
       # Before the longer rule of the pages, which also takes GET.
       priority: 1000
       middlewares:
