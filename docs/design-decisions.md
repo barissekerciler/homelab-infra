@@ -115,9 +115,12 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   matching for callback URLs would do the same, but GitHub warns against it
   and it stays off ([Sign-in](gitops.md#sign-in)).
 - **Guests sign in at codeview alone.** One session opens every home host, so
-  somebody who may only read codeview must not get one. Its public host has an
-  oauth2-proxy with a cookie, a cookie secret and a list of accounts of its own
-  ([codeview](../apps/production/codeview/README.md)).
+  somebody who may only read codeview must not get one. Its site has a sign-in
+  with a GitHub App, a cookie and a list of accounts of its own, and not a proxy in
+  front: only the site can ask GitHub which private repositories a reader may
+  see. The price is that the site guards its own door, and that its pod holds the
+  App's keys beside the code of strangers, which it therefore reads in a second
+  sandbox ([codeview](../apps/production/codeview/README.md)).
 - **NetworkPolicies do not fence a pod's own node.** Cilium always admits
   traffic from the node a pod runs on (the kubelet's probes need it), so any
   process or host-network pod on that node gets past the pod's policy. Every
