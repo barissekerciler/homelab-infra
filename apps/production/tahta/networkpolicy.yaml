@@ -1,5 +1,5 @@
 # In: the AI box and the Grok bot's pods (MCP), Traefik (MCP and the web page).
-# Out: PostgreSQL, cluster DNS and the box's webhook.
+# Out: PostgreSQL, cluster DNS, the box's webhook and the internet (GitHub, webhooks).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -62,7 +62,7 @@ spec:
       ports:
         - protocol: TCP
           port: 8787
-    # Webhooks of agents outside the cluster.
+    # GitHub and the webhooks of agents outside the cluster.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
