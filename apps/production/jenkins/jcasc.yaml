@@ -140,6 +140,12 @@ jobs:
                   gitHubPullRequestDiscovery {
                     strategyId(1)
                   }
+                  // Only main and pull requests: a branch that stays after its
+                  // merge would build again beside main.
+                  headWildcardFilter {
+                    includes('main PR-*')
+                    excludes('')
+                  }
                 }
               }
             }
@@ -182,6 +188,12 @@ jobs:
                   }
                   gitHubPullRequestDiscovery {
                     strategyId(1)
+                  }
+                  // Only main and pull requests: a branch that stays after its
+                  // merge would build again beside main.
+                  headWildcardFilter {
+                    includes('main PR-*')
+                    excludes('')
                   }
                 }
               }

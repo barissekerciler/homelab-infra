@@ -44,6 +44,12 @@ def test_each_job_builds_its_own_repository_and_never_a_fork():
         assert "gitHubForkDiscovery" not in script and "ForkPullRequestDiscovery" not in script
 
 
+def test_merged_branches_of_tahta_and_codeview_do_not_build_beside_main():
+    scripts = job_scripts()
+    for name in ("tahta", "codeview"):
+        assert "includes('main PR-*')" in scripts[name]
+
+
 def test_jenkins_has_the_job_dsl_plugin():
     release = yaml.safe_load((ROOT / "apps/production/jenkins/release.yaml").read_text(encoding="utf-8"))
     plugins = release["spec"]["values"]["controller"]["additionalPlugins"]
