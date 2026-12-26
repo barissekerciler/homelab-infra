@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tahta
-          image: ghcr.io/barissekerciler/tahta:main-1798245731-385b18c9 # {"$imagepolicy": "flux-system:tahta"}
+          image: ghcr.io/barissekerciler/tahta:main-1798249901-70b0c929 # {"$imagepolicy": "flux-system:tahta"}
           env:
             - name: DATABASE_URL
               valueFrom:
