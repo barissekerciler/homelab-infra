@@ -1,4 +1,5 @@
-# Both pods. Out: only cluster DNS and the internet on 443, for GitHub.
+# Out: only cluster DNS and the internet on 443, for GitHub and the other git
+# hosts.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -34,7 +35,7 @@ spec:
         - protocol: TCP
           port: 443
 ---
-# The site. In: only its sign-in.
+# In: only Traefik.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -47,38 +48,9 @@ spec:
     - Ingress
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: oauth2-proxy
-      ports:
-        - protocol: TCP
-          port: 8080
----
-# The sign-in. In: only Traefik. Out: the site as well.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: oauth2-proxy
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: oauth2-proxy
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
-      ports:
-        - protocol: TCP
-          port: 4180
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: codeview
       ports:
         - protocol: TCP
           port: 8080

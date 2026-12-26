@@ -26,7 +26,6 @@ HELM_RESOURCES = [
     ("infrastructure/flux-operator/release.yaml", ""),
     ("infrastructure/reloader/release.yaml", "reloader.deployment"),
     ("infrastructure/oauth2-proxy/home-bariss-dev/release.yaml", ""),
-    ("apps/production/codeview/release.yaml", ""),
     ("apps/production/immich/release.yaml", "server.controllers.main.containers.main"),
     ("apps/production/immich/release.yaml", "machine-learning.controllers.main.containers.main"),
     ("apps/production/immich/release.yaml", "valkey.controllers.main.containers.main"),

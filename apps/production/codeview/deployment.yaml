@@ -4,6 +4,9 @@ metadata:
   name: codeview
   labels:
     app: codeview
+  annotations:
+    # It reads who may read, and the keys of its GitHub App, when it starts.
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   # The old pod leaves first: with the memory it asks for, two at once would
@@ -40,6 +43,40 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          env:
+            - name: SITE
+              value: https://codeview.bariss.dev
+            - name: GITHUB_APP
+              value: codeview-bariss-dev
+            - name: GITHUB_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: github-app
+                  key: client-id
+            - name: GITHUB_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-app
+                  key: client-secret
+            # With an empty list the site does not start: without one
+            # everybody could read.
+            - name: READERS
+              valueFrom:
+                secretKeyRef:
+                  name: github-app
+                  key: readers
+            # GitHub signs with this what it tells the site of a pull request.
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-app
+                  key: webhook-secret
+            # With this the site asks for a token for each comment.
+            - name: GITHUB_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: github-app
+                  key: private-key
           volumeMounts:
             - name: data
               mountPath: /data

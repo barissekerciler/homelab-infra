@@ -248,7 +248,7 @@ admit the namespace's pods and Traefik with a policy each: policies add up,
 and a namespace-wide one would open the tenant's apps there beyond the
 stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
-it, codeview only the oauth2-proxy in front of it, and Tahta
+it, and Tahta
 only the AI box and the Grok bot's pods, and
 Traefik, for its pages behind the GitHub sign-in and for MCP, where the server
 asks for an API key. WatchParty, built from upstream master, codeview, which reads
@@ -299,7 +299,7 @@ to the host it came from (`whitelist_domains`). The sign-in uses a GitHub App
 with:
 
 - One callback URL for all of them, `https://auth.home.bariss.dev/oauth2/callback`,
-  and one for the public host below, wildcard matching off
+  wildcard matching off
 - Webhook off, account permission "Email addresses: Read-only", no install needed
 
 Its client ID and secret live in `oauth2-proxy-secret` in that directory:
@@ -312,7 +312,7 @@ To protect another `*.home.bariss.dev` host, put a forwardAuth middleware
 like `goldilocks-auth` (`infrastructure/goldilocks/web-auth/`) on its route;
 neither the release nor the GitHub App changes.
 
-`codeview.bariss.dev` has an oauth2-proxy of its own
+`codeview.bariss.dev` signs people in by itself, with a GitHub App of its own
 ([codeview](../apps/production/codeview/README.md)): it is public, lets in
 guests, and its sessions are worth nothing on the home hosts.
 
