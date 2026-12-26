@@ -30,11 +30,11 @@ browser are in [ai-box](../README.md).
 
 | Agent | T3 Code's id | Name on Tahta | Instructions | MCP servers |
 | --- | --- | --- | --- | --- |
-| Claude Code | `claudeAgent` | `t3-homelab-claude` | `~/.claude/box.md`, imported by `CLAUDE.md` | `claude mcp add` |
-| Codex | `codex` | `t3-homelab-codex` | `~/.codex/AGENTS.md` | `codex.toml`, mounted as `/etc/codex/config.toml` |
-| Antigravity | `antigravity` | `t3-homelab-antigravity` | `~/.gemini/GEMINI.md` | `agy mcp add` |
-| Grok Build | `cursor` | `t3-homelab-grok` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
-| OpenCode | `opencode` | `t3-homelab-opencode` | `~/.config/opencode/AGENTS.md` | `opencode.json`, merged into `~/.config/opencode/opencode.json` |
+| Claude Code | `claudeAgent` | `claude` | `~/.claude/box.md`, imported by `CLAUDE.md` | `claude mcp add` |
+| Codex | `codex` | `codex` | `~/.codex/AGENTS.md` | `codex.toml`, mounted as `/etc/codex/config.toml` |
+| Antigravity | `antigravity` | `antigravity` | `~/.gemini/GEMINI.md` | `agy mcp add` |
+| Grok Build | `cursor` | `grok-build` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
+| OpenCode | `opencode` | `opencode` | `~/.config/opencode/AGENTS.md` | `opencode.json`, merged into `~/.config/opencode/opencode.json` |
 
 `start.sh` writes the instructions at every start from `agent.md` and `box.md`,
 with the agent's name filled in. Grok Build reads its own only in the project
@@ -78,8 +78,9 @@ GitHub: [ai-box](../README.md#github-once).
 
 ## Tahta
 
-Make a key for each of the five names on https://tahta.home.bariss.dev/keys and
-write all five to OpenBao at once; the Secret comes only when none is missing:
+Make a key for each of the five names, with the place `homelab`, on
+https://tahta.home.bariss.dev/keys and write all five to OpenBao at once; the
+Secret comes only when none is missing:
 
 ```bash
 bao kv put secret/t3-code/tahta-key CLAUDE=... CODEX=... ANTIGRAVITY=... GROK=... OPENCODE=...
@@ -102,7 +103,8 @@ settings stay theirs. Claude runs a managed hook also when T3 Code turns hooks o
 check of the provider runs it, and so do titles and commit messages if Claude writes them.
 The other three agents have no such hook.
 
-All five names are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`.
+All five are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`, by their
+whole names such as `claude@baris`.
 `wake.sh` writes into the thread that was asked for or opens a new one in
 `~/homelab-t3-code-agent`, with the model of the agent's newest thread there. An
 agent therefore needs one thread in that project before a wake can open another.
