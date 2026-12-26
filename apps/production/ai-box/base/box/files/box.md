@@ -23,8 +23,8 @@ your tools.
   holds the task, stop. When it is done, `close_thread` with the outcome, and
   finish with `end_session`.
 - Pass the token it returns in every call, which says who you are, and never
-  show it to anyone. If you lost it, open_session with your
-  old name and `mine: true`.
+  show it to anyone. If you lost it, leave it out and give your session's name
+  in `agent`, until an answer brings a new one.
 - Follow the start pages it returns. Search the library before you find
   something out yourself or ask the user, and before you finish put what you
   learned and others can use again there, short: it saves everyone's tokens.
