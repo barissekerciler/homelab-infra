@@ -40,7 +40,7 @@ spec:
         - name: tahta
           port: 8765
     - kind: Rule
-      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`) || PathPrefix(`/people`))))
+      match: Host(`tahta.home.bariss.dev`) && (Method(`GET`) || (Method(`POST`) && (PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`) || PathPrefix(`/people`) || PathPrefix(`/work/`))))
       middlewares:
         - name: tahta-auth
         - name: tahta-strip-cookie
