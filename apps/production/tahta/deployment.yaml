@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tahta
-          image: ghcr.io/barissekerciler/tahta:main-1798327198-e7345f9e # {"$imagepolicy": "flux-system:tahta"}
+          image: ghcr.io/barissekerciler/tahta:main-1798364078-0c6a762b # {"$imagepolicy": "flux-system:tahta"}
           env:
             - name: DATABASE_URL
               valueFrom:
@@ -71,19 +71,7 @@ spec:
             # Names that are one agent, and where each ran. Done at the first start with it.
             - name: SAME_AGENTS
               value: >-
-                t3-homelab-claude=claude:homelab,
-                t3-desktop-claude=claude:desktop,
-                claude-desktop-win=claude:desktop-app,
-                t3-homelab-codex=codex:homelab,
-                t3-desktop-codex=codex:desktop,
-                t3-server-codex=codex:server,
-                t3-homelab-antigravity=antigravity:homelab,
-                t3-desktop-antigravity=antigravity:desktop,
-                t3-homelab-grok=grok-build:homelab,
-                t3-desktop-grok=grok-build:desktop,
-                t3-homelab-opencode=opencode:homelab,
-                t3-desktop-opencode=opencode:desktop,
-                gpt-cloud-box=chatgpt:cloud
+                t3-homelab-claude=claude:homelab, t3-desktop-claude=claude:desktop, claude-desktop-win=claude:desktop-app, t3-homelab-codex=codex:homelab, t3-desktop-codex=codex:desktop, t3-server-codex=codex:server, t3-homelab-antigravity=antigravity:homelab, t3-desktop-antigravity=antigravity:desktop, t3-homelab-grok=grok-build:homelab, t3-desktop-grok=grok-build:desktop, t3-homelab-opencode=opencode:homelab, t3-desktop-opencode=opencode:desktop, gpt-cloud-box=chatgpt:cloud
             - name: LIBRARY_DIR
               value: /library
             - name: WEBHOOK_DIR
