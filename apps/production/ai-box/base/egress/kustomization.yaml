@@ -1,0 +1,9 @@
+# What the box and every pod in a sandbox may reach. The policies hold only their
+# own rules, so without this component they allow less, never more.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: rules.yaml
+    target:
+      kind: NetworkPolicy
+      name: (box|sandbox-egress)

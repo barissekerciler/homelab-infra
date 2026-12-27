@@ -42,11 +42,12 @@ Guards:
 - The ClusterSecretStore `openbao` does not serve these namespaces.
 - The egress NetworkPolicy `<namespace>-egress`, an allow list: the internet
   without any private address range, the nodes on the ports of the Kubernetes
-  API, AdGuard and Traefik, and cluster DNS. Each namespace adds what else its
-  pods reach; the sandbox adds the namespaces with the box's client label. It
-  selects every pod, whatever labels the pod carries. Cilium enforces it
-  (`talos/README.md`); `scripts/check-network-policies.sh <namespace>` proves it
-  with a throwaway pod on each node.
+  API, AdGuard and Traefik, and cluster DNS. These rules are the box's too and
+  come from `../egress`. Each namespace adds what else its pods reach; the
+  sandbox adds the namespaces with the box's client label. It selects every pod,
+  whatever labels the pod carries. Cilium enforces it (`talos/README.md`);
+  `scripts/check-network-policies.sh <namespace>` proves it with a throwaway pod
+  on each node.
 
 Nothing in these namespaces holds a credential the agent must not see: it reads
 their Secrets. A pod whose image needs a pull secret, such as the box's browser,

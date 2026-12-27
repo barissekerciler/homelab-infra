@@ -89,9 +89,11 @@ def test_ipblocks_also_match_node_addresses():
     # node explicitly.
     assert "nodes" in values()["policyCIDRMatchMode"]
     nodes = {need(key) + "/32" for key in ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")}
-    for path in ("apps/production/ai-box/base/box/networkpolicy.yaml",
-                 "apps/production/ai-box/base/guards/networkpolicy.yaml"):
-        policy = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))
+    for path, name in (("apps/production/ai-box/t3-code", "t3-code"),
+                       ("apps/production/ai-box/t3-code-agents", "t3-code-agents-egress"),
+                       ("apps/production/grok-bot", "grok-bot-egress")):
+        [policy] = [row for row in rendered(path)
+                    if row["kind"] == "NetworkPolicy" and row["metadata"]["name"] == name]
         rules = [{peer["ipBlock"]["cidr"] for peer in rule["to"] if "ipBlock" in peer}
                  for rule in policy["spec"]["egress"]]
         assert any("0.0.0.0/0" in blocks for blocks in rules), path

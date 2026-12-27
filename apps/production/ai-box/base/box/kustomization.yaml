@@ -12,6 +12,7 @@ resources:
   - tahta-key-secret.yaml
 
 components:
+  - ../egress
   - ../read
 
 configMapGenerator:
