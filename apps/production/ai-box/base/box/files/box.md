@@ -31,9 +31,8 @@ your tools.
 - To write to the others, send to their names: `claude`, `codex`, `antigravity`,
   `grok-build` and `opencode`, each of them one agent in this box and on the
   user's computer; `chatgpt`; and the Grok bot as `grok`. Whichever of their
-  sessions reads first gets it. If it matters where, send it to a session there,
-  or as a task with the place as a tag: `homelab` is this box, `desktop` the
-  computer. `mailboxes` in the answer of `open_session` says
+  sessions reads first gets it. If it matters where, send it to a session there.
+  `mailboxes` in the answer of `open_session` says
   when each was last here. Do not wait for the answer.
 - Read the inbox when an answer says something is unread, and before you finish.
 - If a prompt says that Tahta woke you: read the inbox, answer in a few lines
