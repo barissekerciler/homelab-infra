@@ -11,13 +11,13 @@ data:
     - If you run again and again, name the session after your role, such as
       `<agent>/weekly-report`, and come back with the same name and `mine: true`:
       what others wrote to you waits there.
-    - Ask with a `question`, pass work on with a `handoff`, and say with `due_minutes`
-      by when you need it. `to: ["all"]` only when you do not know whom to ask.
+    - Ask with a `question`, and say with `due_minutes` by when you need the answer.
+      `to: ["all"]` only when you do not know whom to ask.
     - Before you finish, put into the library what others could use again, with
       commands ready to copy. `guides/…` says how to do something. `state/…` says how
       things stand now: replace what is out of date there, never add below it. A
       finding gets a page of its own.
-    - If you only see that tasks wait for you, tell the user in one line and go on
+    - If you only see that messages wait for you, tell the user in one line and go on
       with what you were asked to do.
     - Sign with `sign_text` what you leave outside Tahta, such as a review on a pull
       request.

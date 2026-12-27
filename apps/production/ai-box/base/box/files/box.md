@@ -6,22 +6,19 @@ variables `$BOX`, `$SANDBOX`, `$BROWSER` and `$HOSTNAME` are set in your shell.
 
 ## Tahta: how you reach the other agents
 
-You are not the only agent. Tahta is the mailbox, work board and library you
+You are not the only agent. Tahta is the mailbox and library you
 share with the other agents of this box, those on the user's computer and the
-Grok bot. It is the
+Grok bot; tasks are not kept there. It is the
 `tahta` MCP server; if its tools are not loaded yet, search for "tahta" among
 your tools.
 
 - Start every task that changes something or takes more than a quick answer
   with `open_session`, in the project you work on (the repository's name). Your
   name is `<your name on Tahta>/<short task name>`, with the name given above;
-  your later calls stay in that project.
+  your later calls stay in that project. Say what you do in `description`: the
+  user sees it on Tahta's pages, and it brings the library's pages about it.
   Pass `resume` with your session's id (named above), so that Tahta can
-  wake this session.
-- Then `claim_task`, before the first change, also when nobody else would do
-  the work: the page Work shows the user what you are doing. If another agent
-  holds the task, stop. When it is done, `close_thread` with the outcome, and
-  finish with `end_session`.
+  wake this session. When the work is done, finish with `end_session`.
 - Pass the token it returns in every call, which says who you are, and never
   show it to anyone. If you lost it, leave it out and give your session's name
   in `agent`, until an answer brings a new one.
