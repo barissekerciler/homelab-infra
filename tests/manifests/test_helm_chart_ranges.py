@@ -3,7 +3,8 @@
 `N.x` admits the minors and patches of major N, so they arrive by themselves
 and a new major is a manual change. A 0.x chart has no stable major: it takes
 `0.N.x` (patches only) or `0.x` (every 0.x release), and the line above
-`version:` says why.
+`version:` says why. A patch on a shared base's HelmRelease may leave the chart
+to the base.
 """
 
 from pathlib import Path
@@ -18,6 +19,11 @@ MAJOR = re.compile(r"[1-9]\d*\.x")
 ZERO = re.compile(r"0\.(?:[1-9]\d*\.)?x")
 
 
+def is_patch(path):
+    kustomization = yaml.safe_load((path.parent / "kustomization.yaml").read_text(encoding="utf-8"))
+    return path.name in [patch.get("path") for patch in kustomization.get("patches", [])]
+
+
 def helm_releases():
     files = subprocess.run(["git", "ls-files", "*.yaml"], cwd=ROOT, capture_output=True, text=True,
                            encoding="utf-8", check=True).stdout.split()
@@ -28,6 +34,8 @@ def helm_releases():
         for document in re.split(r"^---$", path.read_text(encoding="utf-8"), flags=re.M):
             row = yaml.safe_load(document)
             if isinstance(row, dict) and row.get("kind") == "HelmRelease":
+                if "chart" not in row["spec"] and is_patch(path):
+                    continue
                 yield f'{name} {row["metadata"]["name"]}', document, row["spec"]["chart"]["spec"]["version"]
 
 

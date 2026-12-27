@@ -113,13 +113,14 @@ older than 14 days.
 
 SeaweedFS keeps objects inside its own volume files, so the offsite copy does
 not go through its dataset: the CronJob `openbao-snapshot-copy`
-(`snapshot-copy.yaml`) copies the bucket as plain files into `openbao/` on the
-TrueNAS dataset `pool1/apps/db-dumps` at 23:25 UTC and keeps them 30 days. The
-Cloud Sync task "Hetzner: database dumps" uploads that dataset,
-rclone-encrypted, at 00:45 Berlin time. The job fails, and prunes nothing, when
-no snapshot from the last two days is there. The snapshots count as database
-backups: the raft store is OpenBao's database, and the offsite copy keeps the
-secrets when the house is lost. An extra snapshot now:
+(`snapshot-copy.yaml` on the job in `apps/base/backup-copy`, which PostgreSQL's
+copy shares) copies the bucket as plain files into `openbao/` on the TrueNAS
+dataset `pool1/apps/db-dumps` at 23:25 UTC and keeps them 30 days. The Cloud
+Sync task "Hetzner: database dumps" uploads that dataset, rclone-encrypted, at
+00:45 Berlin time. The job fails, and prunes nothing, when no snapshot from the
+last two days is there. The snapshots count as database backups: the raft store
+is OpenBao's database, and the offsite copy keeps the secrets when the house is
+lost. An extra snapshot now:
 
 ```sh
 kubectl -n openbao create job --from=cronjob/openbao-snapshot openbao-snapshot-manual

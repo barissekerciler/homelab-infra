@@ -1,46 +1,5 @@
 # Copies and never mirrors: a file leaves only by age (KEEP_DAYS). Touches only
 # postgresql/ on the share.
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: postgresql-dumps-nfs-pv
-  annotations:
-    kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: postgresql
-spec:
-  capacity:
-    storage: 20Gi
-  volumeMode: Filesystem
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: freenas-nfs-csi
-  nfs:
-    server: 10.0.0.203
-    path: /mnt/pool1/apps/db-dumps
-  # sync: asynchronous NFS writes pile up as dirty pages in the job's 512Mi
-  # cgroup faster than the NAS takes them, and the kernel kills the copy.
-  mountOptions:
-    - noatime
-    - nfsvers=4.1
-    - sync
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: postgresql-dumps
-  annotations:
-    kustomize.toolkit.fluxcd.io/prune: disabled
-spec:
-  storageClassName: freenas-nfs-csi
-  volumeName: postgresql-dumps-nfs-pv
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 20Gi
----
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -52,34 +11,17 @@ spec:
   # Before the 00:45 upload; the base backup runs at 02:00 UTC (backups.yaml).
   schedule: "30 0 * * *"
   timeZone: Europe/Berlin
-  concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 1
       activeDeadlineSeconds: 3600
-      ttlSecondsAfterFinished: 3600
       template:
         metadata:
           labels:
             app: postgresql
             task: backup-copy
         spec:
-          restartPolicy: Never
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 999
-            runAsGroup: 999
-            seccompProfile:
-              type: RuntimeDefault
           containers:
             - name: copy
-              image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 # {"$imagepolicy": "flux-system:rclone"}
-              imagePullPolicy: IfNotPresent
-              command:
-                - /bin/sh
-                - -c
               args:
                 - |
                   set -eu
@@ -106,34 +48,13 @@ spec:
                 # 1 GB, and four parallel 64 MiB chunks outgrow the limit.
                 - name: RCLONE_MULTI_THREAD_STREAMS
                   value: "0"
-                - name: HOME
-                  value: /tmp
-                - name: RCLONE_CONFIG_SEAWEEDFS_TYPE
-                  value: s3
-                - name: RCLONE_CONFIG_SEAWEEDFS_PROVIDER
-                  value: SeaweedFS
-                - name: RCLONE_CONFIG_SEAWEEDFS_ENDPOINT
-                  value: http://10.0.0.203:8333
-                - name: RCLONE_CONFIG_SEAWEEDFS_ENV_AUTH
-                  value: "true"
               envFrom:
                 - secretRef:
                     name: cnpg-backups-s3
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
               resources:
-                requests:
-                  cpu: 10m
-                  memory: 32Mi
                 limits:
                   cpu: 500m
                   memory: 512Mi
-              volumeMounts:
-                - name: dumps
-                  mountPath: /dumps
           volumes:
             - name: dumps
               persistentVolumeClaim:

@@ -14,7 +14,8 @@ NODE_HALF_MILLICORES = 2000
 CPU_CEILING_EXCEPTIONS: dict[str, int] = {}
 WORKLOAD_KINDS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "Sandbox"}
 
-# Helm values paths that render a container, per active Flux HelmRelease.
+# Helm values paths that render a container, per active Flux HelmRelease: its
+# file, or the directory to build when it is a patch on a shared base.
 HELM_RESOURCES = [
     ("infrastructure/cilium/release.yaml", ""),
     ("infrastructure/cilium/release.yaml", "operator"),
@@ -56,7 +57,7 @@ HELM_RESOURCES = [
     ("infrastructure/cloudnative-pg/release.yaml", ""),
     ("infrastructure/cloudnative-pg/barman-cloud.yaml", ""),
 ] + [
-    (f"infrastructure/democratic-csi/{driver}/release.yaml", key)
+    (f"infrastructure/democratic-csi/{driver}", key)
     for driver in ("iscsi", "nfs")
     for key in (
         "controller.driver", "controller.externalAttacher", "controller.externalProvisioner",
@@ -94,16 +95,25 @@ def application_paths():
     return sorted(set(paths))
 
 
-def helm_values(release_file):
-    return yaml.safe_load((ROOT / release_file).read_text(encoding="utf-8"))["spec"]["values"]
-
-
-def containers(path):
+@lru_cache
+def rendered(path):
     result = subprocess.run(
         ["kustomize", "build", path], cwd=ROOT, capture_output=True, text=True,
         encoding="utf-8", timeout=60, check=True,
     )
-    for row in yaml.safe_load_all(result.stdout):
+    return list(yaml.safe_load_all(result.stdout))
+
+
+def helm_values(release):
+    if (ROOT / release).is_dir():
+        [row] = [row for row in rendered(release) if row and row["kind"] == "HelmRelease"]
+    else:
+        row = yaml.safe_load((ROOT / release).read_text(encoding="utf-8"))
+    return row["spec"]["values"]
+
+
+def containers(path):
+    for row in rendered(path):
         if not row or row["kind"] not in WORKLOAD_KINDS:
             continue
         spec = row["spec"]

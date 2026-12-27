@@ -1,0 +1,77 @@
+# What the iSCSI and the NFS driver share. Each driver's release.yaml adds its
+# name, node-pod patch, pod checksums, own requests and storage classes.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: democratic-csi
+spec:
+  chart:
+    spec:
+      chart: democratic-csi
+      sourceRef:
+        kind: HelmRepository
+        name: democratic-csi
+        namespace: flux-system
+      # 0.x chart for the storage driver: patches only.
+      version: "0.15.x"
+  interval: 1h0m0s
+  values:
+    controller:
+      hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
+      driver:
+        enabled: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 80Mi
+          limits:
+            cpu: 500m
+      externalAttacher:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            cpu: 200m
+      externalResizer:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+      externalSnapshotter:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            cpu: 200m
+    node:
+      hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
+      # A pod mounts its volume through the node plugin on its own node, a
+      # tainted one included (homelab4).
+      tolerations:
+        - operator: Exists
+      kubeletHostPath: /var/lib/kubelet
+      driverRegistrar:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+      cleanup:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+    csiProxy:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          cpu: 200m

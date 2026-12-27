@@ -4,16 +4,6 @@ metadata:
   name: democratic-csi-nfs
 spec:
   releaseName: democratic-csi-nfs
-  chart:
-    spec:
-      chart: democratic-csi
-      sourceRef:
-        kind: HelmRepository
-        name: democratic-csi
-        namespace: flux-system
-      # 0.x chart for the storage driver: patches only.
-      version: "0.15.x"
-  interval: 1h0m0s
   # The same patch as democratic-csi-iscsi (its release.yaml says why).
   postRenderers:
     - kustomize:
@@ -44,37 +34,7 @@ spec:
       # controller.
       podAnnotations:
         checksum/secret: ff3462fb3473adbe2eec7fd7713ef5f440af639e37f1e1b3ba1e8edd9a8d00bf
-      hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
-      driver:
-        enabled: true
-        resources:
-          requests:
-            cpu: 10m
-            memory: 80Mi
-          limits:
-            cpu: 500m
-      externalAttacher:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 200m
       externalProvisioner:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 200m
-      externalResizer:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 32Mi
-          limits:
-            cpu: 200m
-      externalSnapshotter:
         resources:
           requests:
             cpu: 5m
@@ -85,12 +45,6 @@ spec:
       # Keep the existing pod checksum.
       podAnnotations:
         checksum/secret: 17bb963f150d7c8513fe2915484174cc5f7420b18f9ab9c3a696e8d284db2183
-      hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
-      # A pod mounts its volume through the node plugin on its own node, a
-      # tainted one included (homelab4).
-      tolerations:
-        - operator: Exists
-      kubeletHostPath: /var/lib/kubelet
       # NodeStage runs the NFS mounts in the driver container.
       driver:
         resources:
@@ -99,27 +53,6 @@ spec:
             memory: 80Mi
           limits:
             cpu: "1"
-      driverRegistrar:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 100m
-      cleanup:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 100m
-    csiProxy:
-      resources:
-        requests:
-          cpu: 5m
-          memory: 16Mi
-        limits:
-          cpu: 200m
     csiDriver:
       name: org.democratic-csi.nfs
     storageClasses:

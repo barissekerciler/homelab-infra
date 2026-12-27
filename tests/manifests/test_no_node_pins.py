@@ -90,9 +90,10 @@ def test_a_tainted_node_gets_the_daemonsets_it_needs():
     # homelab4's node patch (private tenant repository) taints it NoSchedule.
     # A pod there still mounts volumes and may ask for the iGPU.
     any_taint = [{"operator": "Exists"}]
-    for driver in ("iscsi", "nfs"):
-        release = ROOT / f"infrastructure/democratic-csi/{driver}/release.yaml"
-        values = yaml.safe_load(release.read_text(encoding="utf-8"))["spec"]["values"]
+    releases = {row["metadata"]["name"]: row for row in rendered("infrastructure/democratic-csi")
+                if row["kind"] == "HelmRelease"}
+    for driver in ("democratic-csi-iscsi", "democratic-csi-nfs"):
+        values = releases[driver]["spec"]["values"]
         assert values["node"]["tolerations"] == any_taint, driver
         # The controllers are ordinary pods: the scheduler keeps them off it.
         assert "tolerations" not in values["controller"], driver

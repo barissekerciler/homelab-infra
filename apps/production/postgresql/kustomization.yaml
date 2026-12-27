@@ -2,12 +2,19 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: postgresql
 resources:
+  - ../../base/backup-copy
   - ../../base/postgresql/cluster
   - backups.yaml
-  - backup-copy.yaml
+  - backup-copy-volume.yaml
   - cnpg-backups-s3-secret.yaml
   - databases
   - priorityclass.yaml
   - tuppr-rbac.yaml
 patches:
   - path: cluster.yaml
+  - path: backup-copy.yaml
+    target:
+      kind: CronJob
+      name: backup-copy
+    options:
+      allowNameChange: true

@@ -40,7 +40,9 @@ FOLLOW_HOST = {("driver-registrar", "/var/lib/kubelet"), ("cleanup", "/plugins")
 
 
 def post_render(driver, tmp_path):
-    release = yaml.safe_load((ROOT / driver / "release.yaml").read_text(encoding="utf-8"))
+    build = subprocess.run(["kustomize", "build", str(ROOT / driver)], capture_output=True, text=True,
+                           encoding="utf-8", check=True)
+    [release] = [row for row in yaml.safe_load_all(build.stdout) if row["kind"] == "HelmRelease"]
     patches = [
         patch
         for renderer in release["spec"].get("postRenderers", [])
