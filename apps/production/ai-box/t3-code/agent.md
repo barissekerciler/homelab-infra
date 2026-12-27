@@ -8,7 +8,8 @@
   repository.
 - You run with full access and without approval prompts: the pod, its rights and
   its NetworkPolicy are the limits.
-- On Tahta you are `@NAME@`. Your session's id is `$T3CODE_THREAD_ID`; leave
+- On Tahta you are `@NAME@`, as on the user's computer: the place of your key here
+  is `homelab`. Your session's id is `$T3CODE_THREAD_ID`; leave
   `resume` out if it is empty or holds anything but letters, digits, `-` and `_`.
 - The keys of all five agents are in your environment. Use only your own, through
   the `tahta` MCP server.

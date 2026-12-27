@@ -14,11 +14,12 @@ from adguard_rules import CLUSTER, resolve
 from test_tahta import URL
 
 
-# The agents' names on Tahta.
-AGENTS = ("t3-homelab-claude", "t3-homelab-codex", "t3-homelab-antigravity", "t3-homelab-grok", "t3-homelab-opencode")
+# The agents' names on Tahta, and with the person they belong to, as a wake names them.
+AGENTS = ("claude", "codex", "antigravity", "grok-build", "opencode")
+WHOLE = tuple(f"{agent}@baris" for agent in AGENTS)
 BROWSER = "http://t3-code-browser.t3-code.svc.cluster.local:8931/mcp"
 # T3 Code's id of each agent; Grok Build kept the one of the Cursor SDK.
-PROVIDERS = dict(zip(AGENTS, ("claudeAgent", "codex", "antigravity", "cursor", "opencode")))
+PROVIDERS = dict(zip(WHOLE, ("claudeAgent", "codex", "antigravity", "cursor", "opencode")))
 
 
 def container():
@@ -140,7 +141,7 @@ def test_a_restart_keeps_tahta_servers_added_by_hand():
 
 def test_every_agent_reads_its_own_name():
     files = ai_box.files()
-    assert re.findall(r"^\{? ?.*\binstructions (t3-homelab-\w+)", files["start.sh"], re.M) == list(AGENTS)
+    assert re.findall(r"^(?!#).*\binstructions ([\w-]+)[ ;]", files["start.sh"], re.M) == list(AGENTS)
     assert "`@NAME@`" in files["agent.md"]
     # Antigravity cuts its instructions off at 24,000 bytes.
     assert len((files["agent.md"] + files["box.md"]).encode()) < 24_000
@@ -149,11 +150,11 @@ def test_every_agent_reads_its_own_name():
 
 
 def test_a_wake_opens_a_thread_of_the_agent_that_was_written_to():
-    assert ai_box.env(container())["WAKE_AGENT"] == ",".join(AGENTS)
+    assert ai_box.env(container())["WAKE_AGENT"] == ",".join(WHOLE)
     for agent in AGENTS:
         assert f"`{agent}`" in ai_box.files()["box.md"], agent
     wake = ai_box.files()["wake.sh"]
-    assert dict(re.findall(r"^  (t3-homelab-\w+)\) provider=(\w+) ;;$", wake, re.M)) == PROVIDERS
+    assert dict(re.findall(r"^  ([\w@-]+)\) provider=(\w+) ;;$", wake, re.M)) == PROVIDERS
     seed = json.loads(ai_box.files()["t3-settings.json"])["providerInstances"]
     # Claude and Codex are on by default.
     assert {name for name, row in seed.items() if row == {"driver": name, "enabled": True}} == {
@@ -175,9 +176,9 @@ const ask = (agent, resume = "") => {
   const signature = "v1a," + sign(null, Buffer.from(`1.${at}.${body}`), pair.privateKey).toString("base64");
   return check({ "webhook-id": "1", "webhook-timestamp": at, "webhook-signature": signature }, body)?.name ?? null;
 };
-console.log(JSON.stringify([ask("t3-homelab-grok/task"), ask("t3-homelab-codex"), ask("codex"), ask("t3-homelab-grok", "../x")]));
+console.log(JSON.stringify([ask("grok-build@baris/task"), ask("codex@baris"), ask("codex@ann"), ask("codex@baris", "../x")]));
 """, encoding="utf-8")
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=60,
-                            env={**os.environ, "WAKE_AGENT": ",".join(AGENTS)})
+                            env={**os.environ, "WAKE_AGENT": ",".join(WHOLE)})
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == ["t3-homelab-grok", "t3-homelab-codex", None, None]
+    assert json.loads(result.stdout) == ["grok-build@baris", "codex@baris", None, None]
