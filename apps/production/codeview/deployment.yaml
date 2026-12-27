@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: codeview
-          image: ghcr.io/barissekerciler/codeview:main-1798314831-c4e9d610 # {"$imagepolicy": "flux-system:codeview"}
+          image: ghcr.io/barissekerciler/codeview:main-1798382731-8239ae77 # {"$imagepolicy": "flux-system:codeview"}
           ports:
             - name: http
               containerPort: 8080
