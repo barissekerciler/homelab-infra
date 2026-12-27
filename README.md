@@ -39,6 +39,7 @@ Cloudflare tunnel, and the rest is reachable on the LAN and over Tailscale only.
 clusters/homelab/   Flux bootstrap and the cluster's Flux Kustomizations
 infrastructure/     controllers, chart sources, image automation, monitoring
 apps/               applications (base/, production/, dev/)
+components/         Kustomize resources shared by applications and infrastructure
 tenants/            Flux tenants that pull private repositories
 talos/              Talos machine config patches and runbook
 truenas/            apps on the NAS host

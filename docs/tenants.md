@@ -14,12 +14,17 @@ is built, and the private one decides what runs on it besides the public apps.
 ```
 homelab-infra (public)                     homelab-private (private)
 tenants/homelab-private/
-  namespace.yaml       namespace           base/         shared app bases
+  kustomization.yaml   namespace           base/         shared app bases
   rbac.yaml            ServiceAccount      production/   built by private-prod
   git-ssh-secret.yaml  deploy key          dev/          built by private-dev
   sync.yaml            GitRepository  ───► components/   kustomize components
                        + Kustomizations
 ```
+
+The tenant sets `namespace:` and includes `components/namespace` from the
+platform repository. Deleting the Namespace would delete the tenant's
+Kustomizations and the resources they manage, so Flux pruning is disabled
+on the Namespace.
 
 ## What a tenant gets
 

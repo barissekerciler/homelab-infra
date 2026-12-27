@@ -27,6 +27,7 @@ of them.
 - `infrastructure/`: core components, Helm chart sources and image automation
 - `apps/`: applications: shared bases in `apps/base/`, environments in
   `apps/production/` and `apps/dev/`
+- `components/`: Kustomize resources shared across applications and infrastructure
 - `tenants/`: Flux tenants: namespace, ServiceAccount, Git source and
   Kustomizations for each private repository
 - `talos/`: Talos machine config patches, applied with `talosctl`, not by Flux
@@ -64,8 +65,9 @@ of them.
    for `infrastructure` and `postgresql`.
 5. `tenants` waits for `infrastructure`; each tenant's Kustomizations wait for
    the platform Kustomizations they build on.
-6. Helm applications use a `release.yaml` HelmRelease beside their resources,
-   with inline values and a chart version range inside one major (`43.x`), so
+6. Helm applications use a `release.yaml` HelmRelease beside their resources
+   (the two CSI drivers patch a shared release in `democratic-csi/base`).
+   Values are inline and chart versions stay inside one major (`43.x`), so
    minors and patches arrive by themselves and a new major is a manual edit
    after reading its upgrade notes. A 0.x chart takes `0.N.x` or `0.x`, with a
    comment above `version:` saying why
@@ -236,8 +238,16 @@ commit plaintext secret values.
 - **One reconciler**: no second GitOps controller for workloads Flux manages.
 - **Official charts first**: an app with an official Helm chart is deployed as a
   HelmRelease of that chart; hand-written manifests only when there is none.
-- **Kustomize structure**: one namespace per app; a file that holds only
-  ExternalSecrets or Secrets is named `<name>-secret.yaml`.
+- **Kustomize structure**: keep one namespace per app. Set `namespace:` in the
+  app's kustomization and list `components/namespace` under `resources`
+  for a plain Namespace. Keep a local Namespace when it needs extra labels
+  or annotations. Choose read access separately. A file holding only
+  ExternalSecrets or Secrets is named
+  `<name>-secret.yaml`.
+- **Shared manifests**: check the rendered output of each affected Flux path.
+  Keep resources in the same Flux Kustomization when extracting a base.
+  In particular, `apps/base/postgresql` is a Flux path of its own. Its
+  `cluster/` and `database/` templates belong to the overlays that use them.
 - **AI box**: pod, rights, guards and network, the security policies first, live
   in `apps/production/ai-box/base`; the box patches it and never copies it. A
   kustomization that creates a Namespace lists the component

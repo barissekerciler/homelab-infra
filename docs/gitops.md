@@ -140,9 +140,20 @@ This repository and the tenants' are fetched every minute, and a new commit is
 applied as soon as it is fetched. Every Kustomization also re-applies itself every 2 minutes, so
 a change made in the cluster by hand is undone within 2 minutes.
 
-A directory becomes active only when its parent `kustomization.yaml` lists it.
-The exception is `infrastructure/configs/`, which lists component
-subdirectories such as `infrastructure/traefik/tls-store/` (see below).
+Each Flux path builds the resources and components its kustomization lists.
+For example, `infrastructure/configs/` includes the TLS store from
+`infrastructure/traefik/tls-store/`. A shared directory has no Flux owner of
+its own unless it also appears in the table above.
+
+A plain Namespace comes from `components/namespace`. Kustomize takes its name
+from the consuming directory's `namespace:` field and keeps prune protection.
+Namespaces with extra labels or annotations have local manifests. Eligible
+overlays grant the AI box read access separately through `read-access`.
+
+The `postgresql` path sets up the shared namespace and password store.
+The `prod` and `dev` paths use `apps/base/postgresql/cluster` independently.
+Only `prod` includes the application databases built from
+`apps/base/postgresql/database`.
 
 ## CRDs from charts
 
@@ -308,9 +319,11 @@ Its client ID and secret live in `oauth2-proxy-secret` in that directory:
 bao kv patch secret/oauth2-proxy-home-bariss-dev/oauth2-proxy-secret client-id=<client id> client-secret=<client secret>
 ```
 
-To protect another `*.home.bariss.dev` host, put a forwardAuth middleware
-like `goldilocks-auth` (`infrastructure/goldilocks/web-auth/`) on its route;
-neither the release nor the GitHub App changes.
+To protect another `*.home.bariss.dev` host, add a Middleware named
+`<name>-auth` with `spec.forwardAuth: {}` and attach it to the route.
+List `components/github-sign-in` under `components` to set the proxy address
+(see `infrastructure/goldilocks/web-auth/`). Specify any response headers
+on the local Middleware. The route chooses the order of its middlewares.
 
 `codeview.bariss.dev` signs people in by itself, with a GitHub App of its own
 ([codeview](../apps/production/codeview/README.md)): it is public, lets in
@@ -357,8 +370,11 @@ only the `democratic-csi` Kustomization decrypts.
 
 ## Helm
 
-Each Helm application keeps a `release.yaml` HelmRelease beside its other
-resources. Chart sources live in `infrastructure/sources/`, and values stay
+Each Helm application keeps a `release.yaml` beside its other resources.
+The iSCSI and NFS drivers use theirs to patch the shared HelmRelease in
+`infrastructure/democratic-csi/base`. Storage classes, driver configuration
+and checksums stay with each driver.
+Chart sources live in `infrastructure/sources/`, and values stay
 inline in the HelmRelease. `spec.chart.spec.version` is a range inside the
 chart's current major (`43.x`): Flux's source-controller installs each new
 minor and patch when it next checks the repository (hourly), and a new major
@@ -478,7 +494,7 @@ no image tag for it, and an added container that runs the app's own image
   (Redlib, WatchParty, Tahta, codeview and the AI box's browser image hourly). Jenkins
   also asks for a scan when it has pushed one of the last four ([CI](#ci)). The
   private images on `ghcr.io/barissekerciler` scan with
-  `ghcr-pull-secret.yaml`
+  the `ghcr-pull` ExternalSecret from `components/ghcr-pull/`
 - `policies/`: one ImagePolicy per image (two for uv, one per Python
   version). Versioned images take the newest
   release inside their current major (`^<version>`), so minors and patches
@@ -609,6 +625,10 @@ if it still fails, the build is unstable and the hourly scan finds the image. A
 push of a dependency cache or of a pull request's image asks for no scan.
 
 ## Backups and disaster recovery
+
+The PostgreSQL and OpenBao copy jobs share the rclone image, SeaweedFS
+connection settings and pod security settings in `apps/base/backup-copy`.
+Each job supplies its own schedule, script, retention period and volume.
 
 The cluster's state is in Git, and its data is on TrueNAS: every app volume is
 an iSCSI or NFS volume pinned in Git ([AGENTS.md](../AGENTS.md#rules)), so a

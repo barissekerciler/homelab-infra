@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTIVE = ["infrastructure/cert-manager/cert-issuers", "infrastructure", "apps/production", "apps/dev",
-          "apps/base/postgresql"]
+          "apps/base/postgresql", "tenants"]
 # OpenBao's iSCSI volume needs democratic-csi first, so its driver configs
 # cannot come from OpenBao. The Talos bundle is in Bitwarden (talos/README.md).
 SOPS_FILES = {

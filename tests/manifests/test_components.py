@@ -7,7 +7,6 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-SIGN_IN = "http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/"
 
 
 @lru_cache
@@ -38,8 +37,29 @@ def test_namespaces_are_named_and_never_pruned():
 
 def test_forward_auth_always_has_the_sign_in_address():
     # Without components/github-sign-in the Middleware has no address and its route breaks.
+    [namespace] = [row["metadata"]["namespace"] for row in flux_rows()
+                   if row["kind"] == "HelmRelease" and row["metadata"]["name"] == "oauth2-proxy"]
+    expected = f"http://oauth2-proxy.{namespace}.svc.cluster.local/"
     addresses = {f"{row['metadata']['namespace']}/{row['metadata']['name']}":
                  row["spec"]["forwardAuth"].get("address")
                  for row in flux_rows() if row["kind"] == "Middleware" and "forwardAuth" in row["spec"]}
     assert len(addresses) >= 8
-    assert {name: address for name, address in addresses.items() if address != SIGN_IN} == {}
+    assert {name: address for name, address in addresses.items() if address != expected} == {}
+
+
+def test_ghcr_pull_secret_is_in_each_namespace_that_uses_it():
+    consumers = set()
+    secrets = set()
+    for row in flux_rows():
+        kind, meta = row["kind"], row["metadata"]
+        if kind == "Deployment":
+            refs = row["spec"]["template"]["spec"].get("imagePullSecrets", [])
+            if any(ref["name"] == "ghcr-pull" for ref in refs):
+                consumers.add(meta["namespace"])
+        if kind == "ImageRepository" and row["spec"].get("secretRef", {}).get("name") == "ghcr-pull":
+            consumers.add(meta["namespace"])
+        if kind == "ExternalSecret" and meta["name"] == "ghcr-pull":
+            assert row["spec"]["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+            secrets.add(meta["namespace"])
+    assert consumers
+    assert secrets == consumers

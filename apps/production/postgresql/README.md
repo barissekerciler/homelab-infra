@@ -71,9 +71,10 @@ password follows the same path (`superuser.yaml`, `postgres-superuser-secret.yam
 
 Adding a database:
 
-1. Copy the directory `databases/vikunja`, rename the `Database` in its
-   `database.yaml` and list the directory in `databases/kustomization.yaml`.
-   For the pantry, use `cluster: postgres-pantry`.
+1. Copy `databases/vikunja` to `databases/<app>`. In `database.yaml`, set
+   `metadata.name`, `spec.name` and `spec.owner`. List the directory in
+   `databases/kustomization.yaml`. For the pantry use the dev overlay and
+   set `spec.cluster.name` to `postgres-pantry`.
 2. In the app's namespace add an ExternalSecret `<role>-db` reading
    `postgresql/<role>-db` (copy `apps/production/vikunja/vikunja-db-secret.yaml`) and
    point the app at `postgres-rw.postgresql.svc.cluster.local` (pantry:
@@ -129,8 +130,10 @@ Only the main cluster `postgres` is backed up; the pantry is not.
 - Base backups: `ScheduledBackup` `postgres-nightly` at 02:00 UTC (gzip,
   immediate checkpoint). The `ObjectStore` keeps 14 days: any point in time
   since the oldest kept base backup can be restored.
-- Offsite: the CronJob `postgresql-backup-copy` (`backup-copy.yaml`) copies
-  the bucket at 00:30 Berlin as plain files into `postgresql/` on the TrueNAS
+- Offsite: `backup-copy.yaml` patches `apps/base/backup-copy` to build the
+  `postgresql-backup-copy` CronJob. Its PV and PVC are in
+  `backup-copy-volume.yaml`. At 00:30 Berlin time the job copies the
+  bucket as plain files into `postgresql/` on the TrueNAS
   share `pool1/apps/db-dumps`, which the Cloud Sync task "Hetzner: database
   dumps" uploads, rclone-encrypted, at 00:45. It never deletes what the bucket
   drops: files leave the copy after 17 days (`KEEP_DAYS`, above the bucket's

@@ -37,7 +37,7 @@ spec:
       newTag: v1.0.15 # {"$imagepolicy": "flux-system:agent-sandbox-controller:tag"}
       digest: sha256:31481ec7aaa0f41dfa051be08dd1229c33b2e81eb2c5cc6229ede91bd1f3a6f0 # {"$imagepolicy": "flux-system:agent-sandbox-controller:digest"}
   patches:
-    # namespace.yaml has it, with the annotations every Namespace here carries.
+    # components/namespace already creates it with prune protection.
     - patch: |
         apiVersion: v1
         kind: Namespace
