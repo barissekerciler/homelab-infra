@@ -1,0 +1,96 @@
+# A database's owner: its DatabaseRole and the generated password in OpenBao.
+# A directory lists this component beside exactly one Database, which names
+# everything here; "app" in the other files stands for that name.
+# Not in ../kustomization.yaml: the Flux Kustomization `postgresql` holds no
+# databases.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - role.yaml
+  - password.yaml
+  - app-db-secret.yaml
+# In this order: objects are found by the name "app", so each one's own name
+# changes last.
+replacements:
+  - source:
+      kind: Database
+      fieldPath: spec.cluster.name
+    targets:
+      - select:
+          kind: DatabaseRole
+          name: app
+        fieldPaths:
+          - spec.cluster.name
+  - source:
+      kind: Database
+      fieldPath: spec.owner
+    targets:
+      - select:
+          kind: DatabaseRole
+          name: app
+        fieldPaths:
+          - spec.name
+      - select:
+          kind: ExternalSecret
+          name: app-db
+        fieldPaths:
+          - spec.target.template.data.username
+  # app-db -> <name>-db
+  - source:
+      kind: Database
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: DatabaseRole
+          name: app
+        fieldPaths:
+          - spec.passwordSecret.name
+        options:
+          delimiter: "-"
+  # postgresql/app-db -> postgresql/<name>-db
+  - source:
+      kind: DatabaseRole
+      name: app
+      fieldPath: spec.passwordSecret.name
+    targets:
+      - select:
+          kind: PushSecret
+          name: app-db
+        fieldPaths:
+          - spec.data.0.match.remoteRef.remoteKey
+        options:
+          delimiter: /
+          index: 1
+      - select:
+          kind: ExternalSecret
+          name: app-db
+        fieldPaths:
+          - spec.data.0.remoteRef.key
+        options:
+          delimiter: /
+          index: 1
+  - source:
+      kind: DatabaseRole
+      name: app
+      fieldPath: spec.passwordSecret.name
+    targets:
+      - select:
+          kind: PushSecret
+          name: app-db
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: ExternalSecret
+          name: app-db
+        fieldPaths:
+          - metadata.name
+          - spec.target.name
+  - source:
+      kind: Database
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: DatabaseRole
+          name: app
+        fieldPaths:
+          - metadata.name

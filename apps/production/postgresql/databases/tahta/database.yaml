@@ -1,0 +1,12 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: tahta
+spec:
+  cluster:
+    name: postgres
+  name: tahta
+  owner: tahta
+  permissions:
+    connect:
+      - name: tahta_web

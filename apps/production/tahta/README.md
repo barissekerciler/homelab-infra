@@ -82,7 +82,7 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
   its own. The server reaches PostgreSQL, DNS, the box's webhook
   and, for GitHub and the others' webhooks, the internet on port 443.
 - Data: the database `tahta` in the main PostgreSQL cluster
-  (`apps/production/postgresql/databases/tahta.yaml`), which is
+  (`apps/production/postgresql/databases/tahta`), which is
   [backed up](../postgresql/README.md#backups): the library is worth keeping.
   The web page reads as the role `tahta_web`, which has only
   `SELECT`. The server applies its schema at start.

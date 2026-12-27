@@ -19,6 +19,7 @@ Layout:
 | --- | --- | --- |
 | `apps/base/postgresql` | `postgresql` (before `prod` and `dev`) | what both clusters share and exists once: Namespace, NetworkPolicy, password store (`passwords.yaml`), superuser, PodMonitor |
 | `apps/base/postgresql/cluster` | none of its own | the Cluster both overlays build on (image, superuser, initdb, settings, resources) |
+| `apps/base/postgresql/database` | none of its own | the component that gives a `Database` its owner: role, generated password, Secret |
 | `apps/production/postgresql` | `prod` | the main cluster: its `cluster.yaml` patch (name, instances, size), backups, and its roles and databases in `databases/` |
 | `apps/dev/postgresql` | `dev` | the pantry: its `cluster.yaml` patch |
 
@@ -42,15 +43,21 @@ A role and its database go next to the app that uses them. Tenants
 
 ## Roles, databases, passwords
 
-Every role is a `DatabaseRole` and every database a `Database`, one file per
-app in `apps/production/postgresql/databases/` (main cluster). A role that
+Every role is a `DatabaseRole` and every database a `Database`, one directory
+per app in `apps/production/postgresql/databases/` (main cluster). It holds the
+`Database` and lists the component `apps/base/postgresql/database`, which
+derives the rest: `metadata.name` names the `DatabaseRole` and the password
+`<name>-db`, `spec.owner` is the role's name in PostgreSQL, and
+`spec.cluster` its cluster. What only one app has stays in its directory:
+Immich's extensions in its `Database`, Tahta's second role `tahta_web` and its
+signing key in files of their own. A role that
 exists in both clusters has one `DatabaseRole` per cluster and one password
 Secret. A `Database`'s or `DatabaseRole`'s
 cluster cannot change; moving one means recreating it (Flux `force`), and the
 old copy stays in the old cluster (reclaim policy `retain`) until it is
 dropped by hand.
 
-Nobody types a password. In each `<app>.yaml` a `PushSecret` takes a fresh
+Nobody types a password. For each role a `PushSecret` takes a fresh
 40-character password from the `Password` generator `role-password` and writes
 it to OpenBao at `secret/postgresql/<role>-db`, only if that key does not exist
 (`updatePolicy: IfNotExists`). It writes through the namespace's own
@@ -64,9 +71,9 @@ password follows the same path (`superuser.yaml`, `postgres-superuser-secret.yam
 
 Adding a database:
 
-1. Copy `databases/vikunja.yaml` and `databases/vikunja-db-secret.yaml`, rename, list
-   both in `databases/kustomization.yaml`. For the pantry, use
-   `cluster: postgres-pantry`.
+1. Copy the directory `databases/vikunja`, rename the `Database` in its
+   `database.yaml` and list the directory in `databases/kustomization.yaml`.
+   For the pantry, use `cluster: postgres-pantry`.
 2. In the app's namespace add an ExternalSecret `<role>-db` reading
    `postgresql/<role>-db` (copy `apps/production/vikunja/vikunja-db-secret.yaml`) and
    point the app at `postgres-rw.postgresql.svc.cluster.local` (pantry:

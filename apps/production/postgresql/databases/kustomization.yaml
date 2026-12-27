@@ -2,18 +2,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: postgresql
 resources:
-  - immich.yaml
-  - immich-db-secret.yaml
-  - nextcloud.yaml
-  - nextcloud-db-secret.yaml
-  - roundcube.yaml
-  - roundcube-db-secret.yaml
-  - mailu.yaml
-  - mailu-db-secret.yaml
-  - vikunja.yaml
-  - vikunja-db-secret.yaml
-  - umami.yaml
-  - umami-db-secret.yaml
-  - tahta.yaml
-  - tahta-db-secret.yaml
-  - tahta-web-db-secret.yaml
+  - immich
+  - nextcloud
+  - roundcube
+  - mailu
+  - vikunja
+  - umami
+  - tahta
