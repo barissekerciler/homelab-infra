@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: jenkins
 resources:
   - pv.yaml
-  - namespace.yaml
+  - ../../../components/namespace
   - release.yaml
   - middleware.yaml
   - networkpolicy.yaml
@@ -26,3 +26,4 @@ components:
   # The AI box reads this namespace.
   - ../ai-box/read-access
   - ../../../infrastructure/cilium/app-ingress
+  - ../../../components/github-sign-in

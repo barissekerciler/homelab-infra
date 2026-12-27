@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: democratic-csi-iscsi
 resources:
   - ../base
-  - namespace.yaml
+  - ../../../components/namespace
   - driver-config-secret.yaml
 patches:
   - path: release.yaml

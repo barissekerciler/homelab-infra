@@ -1,0 +1,6 @@
+# The pull secret for the private images on ghcr.io, for the namespace of the
+# kustomization that lists it under resources.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ghcr-pull-secret.yaml

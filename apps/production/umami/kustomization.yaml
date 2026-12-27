@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: umami
 resources:
-  - namespace.yaml
+  - ../../../components/namespace
   - generated-secrets.yaml
   - umami-db-secret.yaml
   - umami-app-secret.yaml
@@ -16,3 +16,4 @@ resources:
 components:
   # The AI box reads this namespace.
   - ../ai-box/read-access
+  - ../../../components/github-sign-in

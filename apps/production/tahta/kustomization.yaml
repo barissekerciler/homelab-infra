@@ -4,7 +4,7 @@ namespace: tahta
 resources:
   - namespace.yaml
   - serviceaccount.yaml
-  - ghcr-pull-secret.yaml
+  - ../../../components/ghcr-pull
   - tahta-db-secret.yaml
   - tahta-web-db-secret.yaml
   - tahta-signing-key-secret.yaml
@@ -14,3 +14,6 @@ resources:
   - service.yaml
   - networkpolicy.yaml
   - ingress-route.yaml
+
+components:
+  - ../../../components/github-sign-in

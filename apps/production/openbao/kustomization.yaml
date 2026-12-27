@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: openbao
 resources:
   - ../../base/backup-copy
-  - namespace.yaml
+  - ../../../components/namespace
   - volumes.yaml
   - release.yaml
   - middleware.yaml
@@ -20,3 +20,4 @@ patches:
 
 components:
   - ../../../infrastructure/cilium/app-ingress
+  - ../../../components/github-sign-in

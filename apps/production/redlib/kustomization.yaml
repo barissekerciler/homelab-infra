@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: redlib
 resources:
-  - namespace.yaml
+  - ../../../components/namespace
   - deployment.yaml
   - redlib-config-secret.yaml
   - service.yaml

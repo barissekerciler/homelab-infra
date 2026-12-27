@@ -8,6 +8,9 @@ resources:
   - networkpolicy.yaml
   - ingress.yaml
 
+components:
+  - ../../../../../components/github-sign-in
+
 configMapGenerator:
   - name: browser
     files:

@@ -20,3 +20,6 @@ resources:
   - dmarc-report.yaml
   - backup-configmap.yaml
   - db-dumps.yaml
+
+components:
+  - ../../../../components/github-sign-in
