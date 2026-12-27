@@ -16,6 +16,8 @@ the agents' settings.
 - `base/browser`: the browser pod, its routes, and its image (`image/Dockerfile`)
 - `base/read`: the box's read access to its own two namespaces
 - `base/sandbox`: the box as admin of its sandbox, and the image of its job pods
+- `base/egress`: the egress rules the box and the guarded namespaces share
+  (internet, nodes, cluster DNS)
 - `base/guards`: the limits of a namespace where an agent is admin
   ([guards](base/guards/README.md)); the [Grok bot](../grok-bot/README.md) uses
   them too

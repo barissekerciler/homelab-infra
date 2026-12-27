@@ -3,3 +3,6 @@ kind: Kustomization
 namespace: goldilocks
 resources:
   - middleware.yaml
+
+components:
+  - ../../../components/github-sign-in

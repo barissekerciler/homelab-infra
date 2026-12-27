@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import subprocess
 import unittest
 
 import yaml
@@ -11,10 +12,11 @@ ROOT = Path(__file__).resolve().parents[2] / "infrastructure" / "democratic-csi"
 
 class DemocraticCsiHttpsContractTests(unittest.TestCase):
     def load_values(self, driver):
-        document = yaml.safe_load(
-            (ROOT / driver / "release.yaml").read_text(encoding="utf-8")
-        )
-        return document["spec"]["values"]
+        # The driver's release.yaml is a patch on base/release.yaml.
+        result = subprocess.run(["kustomize", "build", str(ROOT / driver)], capture_output=True,
+                                text=True, encoding="utf-8", timeout=60, check=True)
+        [release] = [row for row in yaml.safe_load_all(result.stdout) if row["kind"] == "HelmRelease"]
+        return release["spec"]["values"]
 
     def test_nfs_and_iscsi_use_sops_driver_configuration(self):
         for driver in ("nfs", "iscsi"):

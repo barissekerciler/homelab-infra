@@ -1,0 +1,26 @@
+# VectorChord and pgvector need the superuser to create them, so the Database
+# does; Immich only uses them.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: immich
+spec:
+  cluster:
+    name: postgres
+  name: immich
+  owner: immich
+  extensions:
+    - name: vector
+      schema: public
+    - name: vchord
+      schema: public
+    - name: cube
+      schema: public
+    - name: earthdistance
+      schema: public
+    - name: pg_trgm
+      schema: public
+    - name: unaccent
+      schema: public
+    - name: uuid-ossp
+      schema: public

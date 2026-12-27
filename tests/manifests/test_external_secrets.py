@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTIVE = ["infrastructure/cert-manager/cert-issuers", "infrastructure", "apps/production", "apps/dev",
-          "apps/base/postgresql"]
+          "apps/base/postgresql", "tenants"]
 # OpenBao's iSCSI volume needs democratic-csi first, so its driver configs
 # cannot come from OpenBao. The Talos bundle is in Bitwarden (talos/README.md).
 SOPS_FILES = {
@@ -48,15 +48,10 @@ def rendered(path):
 def role_password_keys():
     """A PostgreSQL role's generated password: one OpenBao value under
     postgresql/, read in namespace postgresql (the DatabaseRole) and by its app."""
-    keys = {}
-    for name in tracked_yaml():
-        text = (ROOT / name).read_text(encoding="utf-8")
-        if re.search(r"(?m)^kind: DatabaseRole$", text):
-            for row in yaml.safe_load_all(text):
-                if row and row["kind"] == "DatabaseRole":
-                    secret = row["spec"]["passwordSecret"]["name"]
-                    keys[secret] = f"postgresql/{secret}"
-    return keys
+    # Rendered: most roles get their names from apps/base/postgresql/database.
+    secrets = {row["spec"]["passwordSecret"]["name"]
+               for path in ACTIVE for row in rendered(path) if row["kind"] == "DatabaseRole"}
+    return {secret: f"postgresql/{secret}" for secret in secrets}
 
 
 def shared_keys():
@@ -96,38 +91,44 @@ def test_only_democratic_csi_decrypts():
     assert decrypting == {"democratic-csi"}
 
 
-def test_external_secrets_read_their_own_openbao_key():
+def openbao_key(row):
+    """The one OpenBao key an ExternalSecret reads, after checking the rest of it."""
+    name, spec = row["metadata"]["name"], row["spec"]
+    assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}, name
+    assert spec["target"]["name"] == name
+    keys = {item["remoteRef"]["key"] for item in spec["data"]}
+    assert len(keys) == 1, name
+    [key] = keys
+    assert key.endswith("/" + name), name
+    if name in shared_keys():
+        assert key == shared_keys()[name], name
+    for item in spec["data"]:
+        assert item["remoteRef"]["property"] == item["secretKey"], name
+    if "template" in spec["target"]:
+        # Without Merge the template would drop the fetched keys.
+        assert spec["target"]["template"]["mergePolicy"] == "Merge", name
+    return key
+
+
+def test_external_secret_files_name_their_openbao_key():
+    # A file in a shared component has a placeholder name; the rendered objects
+    # are checked below.
     files = list(external_secret_files())
     assert len(files) >= 30
     for name, text, row in files:
-        spec = row["spec"]
         if name in GENERATED.values():
             assert GENERATED[row["metadata"]["name"]] == name
-            assert "secretStoreRef" not in spec and "data" not in spec
+            assert "secretStoreRef" not in row["spec"] and "data" not in row["spec"]
             continue
-        assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}, name
-        assert spec["target"]["name"] == row["metadata"]["name"], name
-        keys = {item["remoteRef"]["key"] for item in spec["data"]}
-        assert len(keys) == 1, name
-        [key] = keys
-        assert key.endswith("/" + row["metadata"]["name"]), name
-        if row["metadata"]["name"] in shared_keys():
-            assert key == shared_keys()[row["metadata"]["name"]], name
-        assert text.startswith(f"# Values: OpenBao secret/{key} (KV v2).\n"), name
-        for item in spec["data"]:
-            assert item["remoteRef"]["property"] == item["secretKey"], name
-        if "template" in spec["target"]:
-            # Without Merge the template would drop the fetched keys.
-            assert spec["target"]["template"]["mergePolicy"] == "Merge", name
+        assert text.startswith(f"# Values: OpenBao secret/{openbao_key(row)} (KV v2).\n"), name
 
 
 @pytest.mark.parametrize("path", ACTIVE)
-def test_openbao_key_starts_with_the_secret_namespace(path):
+def test_external_secrets_read_their_own_openbao_key(path):
     for row in rendered(path):
         if row["kind"] == "ExternalSecret" and row["metadata"]["name"] not in GENERATED:
-            key = row["spec"]["data"][0]["remoteRef"]["key"]
             name = row["metadata"]["name"]
-            assert key == shared_keys().get(name, f"{row['metadata']['namespace']}/{name}")
+            assert openbao_key(row) == shared_keys().get(name, f"{row['metadata']['namespace']}/{name}")
 
 
 @pytest.mark.parametrize("path", ACTIVE)

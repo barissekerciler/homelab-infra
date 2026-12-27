@@ -6,6 +6,9 @@ resources:
   - limits.yaml
   - networkpolicy.yaml
 
+components:
+  - ../egress
+
 replacements:
   - source:
       kind: Namespace

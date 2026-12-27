@@ -8,10 +8,11 @@ resources:
   - priorityclass.yaml
   - rbac.yaml
   - networkpolicy.yaml
-  - ghcr-pull-secret.yaml
+  - ../../../../../components/ghcr-pull
   - tahta-key-secret.yaml
 
 components:
+  - ../egress
   - ../read
 
 configMapGenerator:

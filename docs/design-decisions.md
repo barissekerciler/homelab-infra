@@ -70,6 +70,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   in `flux-system` could push to this repository. The alternative, a read-only
   key with Renovate opening pull requests, would take updates out of Flux; I
   keep them in Flux.
+- **Shared manifests keep their Flux owner.** A base supplies the common
+  fields and each overlay chooses where the resource runs. For example,
+  `prod` builds application databases from a template under
+  `apps/base/postgresql`. The separate `postgresql` reconciliation creates
+  the password store first. A shared edit can reach several namespaces,
+  so review the output of each affected Flux path with `kustomize build`
+  ([Flux](gitops.md#flux)).
 - **Charts update themselves inside their major.** Each HelmRelease takes a
   version range (`43.x`), so minor and patch releases of every chart,
   Cilium, cert-manager and the Prometheus stack included, install without

@@ -2,7 +2,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: redlib
-  namespace: flux-system
 spec:
   image: ghcr.io/nachtalb/redlib
   interval: 1h
@@ -11,7 +10,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: umami
-  namespace: flux-system
 spec:
   image: ghcr.io/umami-software/umami
   interval: 12h
@@ -20,7 +18,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: adguardhome
-  namespace: flux-system
 spec:
   image: adguard/adguardhome
   interval: 12h
@@ -29,7 +26,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: agent-sandbox-controller
-  namespace: flux-system
 spec:
   image: registry.k8s.io/agent-sandbox/agent-sandbox-controller
   interval: 12h
@@ -38,7 +34,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: busybox
-  namespace: flux-system
 spec:
   image: busybox
   interval: 12h
@@ -47,7 +42,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: cloudflared
-  namespace: flux-system
 spec:
   image: cloudflare/cloudflared
   interval: 12h
@@ -56,7 +50,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: devcontainers-python
-  namespace: flux-system
 spec:
   image: mcr.microsoft.com/devcontainers/python
   interval: 12h
@@ -65,7 +58,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: frigate
-  namespace: flux-system
 spec:
   image: ghcr.io/blakeblackshear/frigate
   interval: 12h
@@ -74,7 +66,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: gluetun
-  namespace: flux-system
 spec:
   image: qmcgaw/gluetun
   interval: 12h
@@ -83,7 +74,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: intel-gpu-plugin
-  namespace: flux-system
 spec:
   image: intel/intel-gpu-plugin
   interval: 12h
@@ -92,7 +82,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: rclone
-  namespace: flux-system
 spec:
   image: rclone/rclone
   interval: 12h
@@ -101,7 +90,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: haproxy
-  namespace: flux-system
 spec:
   image: docker.io/library/haproxy
   interval: 12h
@@ -110,7 +98,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: mailu-rspamd
-  namespace: flux-system
 spec:
   image: ghcr.io/mailu/rspamd
   interval: 12h
@@ -119,7 +106,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: roundcube
-  namespace: flux-system
 spec:
   image: roundcube/roundcubemail
   interval: 12h
@@ -128,7 +114,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: seerr
-  namespace: flux-system
 spec:
   image: seerr/seerr
   interval: 12h
@@ -137,7 +122,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: uv
-  namespace: flux-system
 spec:
   image: ghcr.io/astral-sh/uv
   interval: 12h
@@ -146,7 +130,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: valkey
-  namespace: flux-system
 spec:
   image: valkey/valkey
   interval: 12h
@@ -155,7 +138,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: wireguard
-  namespace: flux-system
 spec:
   image: lscr.io/linuxserver/wireguard
   interval: 12h
@@ -164,7 +146,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: talos
-  namespace: flux-system
 spec:
   image: ghcr.io/siderolabs/talos
   interval: 12h
@@ -173,7 +154,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: kubelet
-  namespace: flux-system
 spec:
   image: ghcr.io/siderolabs/kubelet
   interval: 12h
@@ -183,7 +163,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: watchparty
-  namespace: flux-system
 spec:
   image: ghcr.io/barissekerciler/watchparty
   interval: 1h
@@ -196,7 +175,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: claude-browser
-  namespace: flux-system
 spec:
   image: ghcr.io/barissekerciler/claude-browser
   interval: 1h
@@ -208,7 +186,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: tahta
-  namespace: flux-system
 spec:
   image: ghcr.io/barissekerciler/tahta
   interval: 1h
@@ -220,7 +197,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: codeview
-  namespace: flux-system
 spec:
   image: ghcr.io/barissekerciler/codeview
   interval: 1h

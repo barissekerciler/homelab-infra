@@ -1,0 +1,9 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: mailu
+spec:
+  cluster:
+    name: postgres
+  name: mailu
+  owner: mailu

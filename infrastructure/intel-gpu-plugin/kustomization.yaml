@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: intel-gpu-plugin
 resources:
-  - namespace.yaml
+  - ../../components/namespace
   - intel-gpu-plugin.yaml
 
 components:

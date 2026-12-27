@@ -5,5 +5,4 @@ kind: Middleware
 metadata:
   name: jenkins-auth
 spec:
-  forwardAuth:
-    address: http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/
+  forwardAuth: {}

@@ -1,0 +1,11 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: app
+spec:
+  cluster:
+    name: postgres
+  name: app
+  login: true
+  passwordSecret:
+    name: app-db

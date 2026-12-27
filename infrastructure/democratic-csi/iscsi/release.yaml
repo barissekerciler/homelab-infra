@@ -4,16 +4,6 @@ metadata:
   name: democratic-csi-iscsi
 spec:
   releaseName: democratic-csi-iscsi
-  chart:
-    spec:
-      chart: democratic-csi
-      sourceRef:
-        kind: HelmRepository
-        name: democratic-csi
-        namespace: flux-system
-      # 0.x chart for the storage driver: patches only.
-      version: "0.15.x"
-  interval: 1h0m0s
   # HostToContainer passes the host's unmounts to the node pod's sidecars;
   # without it unstaging logs out of iSCSI under a live filesystem
   # (democratic-csi/charts#76; tests/democratic-csi).
@@ -45,22 +35,6 @@ spec:
       # Keep the existing pod checksum.
       podAnnotations:
         checksum/secret: 551a902ead842ced204493407556d794cd6056db472356fd1439089592d6705e
-      hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
-      driver:
-        enabled: true
-        resources:
-          requests:
-            cpu: 10m
-            memory: 80Mi
-          limits:
-            cpu: 500m
-      externalAttacher:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 200m
       externalProvisioner:
         resources:
           requests:
@@ -68,31 +42,11 @@ spec:
             memory: 32Mi
           limits:
             cpu: 200m
-      externalResizer:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 32Mi
-          limits:
-            cpu: 200m
-      externalSnapshotter:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 200m
     node:
       # sha256 of the decoded driver-config-file.yaml. Reloader restarts the
       # pods when the Secret changes; this records which config they run.
       podAnnotations:
         checksum/secret: 1877662e23dc0eb04ec10065eb9d8956685420007386d46a571f97290868ecda
-      hostAliases: '[{"ip":"10.0.0.203","hostnames":["nas.home.bariss.dev"]}]'
-      # A pod mounts its volume through the node plugin on its own node, a
-      # tainted one included (homelab4).
-      tolerations:
-        - operator: Exists
-      kubeletHostPath: /var/lib/kubelet
       # Talos: iscsiadm comes from the iscsi-tools extension, so the driver
       # runs it in the host's namespaces.
       hostPID: true
@@ -111,27 +65,6 @@ spec:
             memory: 96Mi
           limits:
             cpu: "1"
-      driverRegistrar:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 100m
-      cleanup:
-        resources:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-          limits:
-            cpu: 100m
-    csiProxy:
-      resources:
-        requests:
-          cpu: 5m
-          memory: 16Mi
-        limits:
-          cpu: 200m
     csiDriver:
       name: org.democratic-csi.iscsi
     storageClasses:

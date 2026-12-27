@@ -2,7 +2,7 @@
 
 Web analytics for the blog: Umami (`ghcr.io/umami-software/umami`, no
 official Helm chart), no cookies, data in the database `umami` on the main
-PostgreSQL cluster (`apps/production/postgresql/databases/umami.yaml`, backed
+PostgreSQL cluster (`apps/production/postgresql/databases/umami`, backed
 up with it). Image automation follows its 3.x releases; Umami migrates its
 database at start.
 

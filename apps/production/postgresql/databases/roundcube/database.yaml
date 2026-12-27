@@ -1,0 +1,9 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: roundcube
+spec:
+  cluster:
+    name: postgres
+  name: roundcube
+  owner: roundcube

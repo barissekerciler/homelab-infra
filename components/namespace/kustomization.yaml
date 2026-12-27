@@ -1,0 +1,7 @@
+# The Namespace of an app: the kustomization that lists it under resources names
+# it with its own `namespace:`. One with labels or annotations of its own has a
+# namespace.yaml instead.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
