@@ -20,5 +20,4 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 .claude
-configure-stream-policy.py
 restore/*

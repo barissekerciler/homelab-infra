@@ -26,8 +26,7 @@ trap cleanup EXIT
 # Without its agent a node starts no new pods, and policy changes stop
 # reaching it.
 status=$(kubectl -n kube-system get daemonset cilium \
-  -o jsonpath='{.status.desiredNumberScheduled} {.status.numberReady}') || {
-  echo "FAIL no cilium DaemonSet in kube-system"; exit 1; }
+  -o jsonpath='{.status.desiredNumberScheduled} {.status.numberReady}')
 read -r desired ready <<<"$status"
 if [ -z "$desired" ] || [ "$desired" = 0 ] || [ "$desired" != "$ready" ]; then
   echo "FAIL cilium agents ready: $ready/$desired"; exit 1
@@ -49,7 +48,6 @@ for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
   echo "== from a pod on $node"
   node_ip=$(kubectl get node "$node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}' \
     | tr ' ' '\n' | grep -m 1 -E '^[0-9]+\.')
-  # expected name url
   kubectl -n "$NS" exec -i "$pod" -- sh -s -- "$node_ip" "$PI_IP" "$PG" <<'EOF' || fail=1
 node_ip=$1 pi_ip=$2 pg=$3
 fail=0

@@ -55,23 +55,16 @@ of them.
 
 ## Flux flow
 
-1. Flux watches `main` through the `flux-system` GitRepository.
-2. `sources` creates the HelmRepositories.
-3. `external-secrets`, `cert-manager` and `cert-issuers` run first;
-   `infrastructure` waits for `sources` and `cert-issuers` and turns Ready once
-   its charts' CRDs and the `Sandbox` CRD exist (health checks).
-4. `infrastructure-configs`, `democratic-csi` and `postgresql` wait for
-   `infrastructure`; `prod` (`apps/production`) and `dev` (`apps/dev`) wait
-   for `infrastructure` and `postgresql`.
-5. `tenants` waits for `infrastructure`; each tenant's Kustomizations wait for
-   the platform Kustomizations they build on.
-6. Helm applications use a `release.yaml` HelmRelease beside their resources
-   (the two CSI drivers patch a shared release in `democratic-csi/base`).
-   Values are inline and chart versions stay inside one major (`43.x`), so
-   minors and patches arrive by themselves and a new major is a manual edit
-   after reading its upgrade notes. A 0.x chart takes `0.N.x` or `0.x`, with a
-   comment above `version:` saying why
-   (`tests/manifests/test_helm_chart_ranges.py`).
+Flux applies `main` through the Kustomizations in `clusters/homelab/`; their order
+and what each one waits for are in [docs/gitops.md](docs/gitops.md#flux).
+
+Helm applications use a `release.yaml` HelmRelease beside their resources
+(the two CSI drivers patch a shared release in `democratic-csi/base`).
+Values are inline and chart versions stay inside one major (`43.x`), so
+minors and patches arrive by themselves and a new major is a manual edit
+after reading its upgrade notes. A 0.x chart takes `0.N.x` or `0.x`, with a
+comment above `version:` saying why
+(`tests/manifests/test_helm_chart_ranges.py`).
 
 ## Key components
 
