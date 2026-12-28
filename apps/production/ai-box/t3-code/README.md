@@ -97,6 +97,8 @@ When a new thread of Claude Code or Codex starts, a hook (`tahta-waiting.sh`) as
 once what waits and which library pages there are. No model runs for it. What waits the
 agent tells the user in one line, and it starts nothing by itself; of the pages it hears
 only the titles, at most about 900 tokens once per thread, and opens what fits the work.
+The hook also says which model the thread runs on if the program told it: Tahta asks for it
+in `open_session`, and Codex does not tell its own model.
 The hook is in `claude-managed.json` and `codex-requirements.toml`, mounted as the two
 programs' managed settings: there Codex runs it without a review, and the user's own
 settings stay theirs. Claude runs a managed hook also when T3 Code turns hooks off, so its
