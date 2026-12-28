@@ -11,6 +11,8 @@ import tomllib
 
 import pytest
 import yaml
+
+from flux_build import find, rendered
 from private_values import need
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,17 +30,6 @@ def config():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
-def find(path, kind, name):
-    return next(row for row in rendered(path) if row["kind"] == kind and row["metadata"]["name"] == name)
 
 
 def endpoint():

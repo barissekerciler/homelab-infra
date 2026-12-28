@@ -1,22 +1,10 @@
 """Every claim names its volume and every volume names its claim, so a rebuilt cluster binds them again."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
-
 import pytest
-import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-PATHS = ["apps/production", "apps/dev"]
+from flux_build import PATHS, rendered
+
 PROVISIONED = {"freenas-iscsi-csi", "freenas-nfs-csi", "local-path"}
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 @pytest.mark.parametrize("path", PATHS)
@@ -50,7 +38,7 @@ def test_volumes_are_retained_and_used(path):
             assert any(volume == name for _, volume in used), f"{name} is not used by a claim"
 
 
-@pytest.mark.parametrize("path", PATHS + ["infrastructure"])
+@pytest.mark.parametrize("path", PATHS)
 def test_iscsi_volumes_carry_the_session_timeout_secret(path):
     # democratic-csi writes the 30-minute iSCSI replacement timeout from this
     # node-stage secret; a static PV only gets it when it names the secret.

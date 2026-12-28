@@ -1,26 +1,8 @@
 """Nothing answers on the network that should not: the tunnel, NodePorts, open proxies and status ports."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
-
 import yaml
 
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
-def one(path, kind, name):
-    rows = [row for row in rendered(path) if row["kind"] == kind and row["metadata"]["name"] == name]
-    assert len(rows) == 1, f"expected one {kind}/{name} in {path}"
-    return rows[0]
+from flux_build import find as one, rendered
 
 
 def ingress_from(policy):

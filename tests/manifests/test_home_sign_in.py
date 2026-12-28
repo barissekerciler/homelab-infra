@@ -1,35 +1,7 @@
-import subprocess
 import unittest
-from pathlib import Path
 
-import yaml
+from flux_build import rendered, resource
 from private_values import home, need, oauth2_proxy_namespace
-
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-
-
-def render(path):
-    output = subprocess.run(
-        ["kustomize", "build", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    return [item for item in yaml.safe_load_all(output) if item]
-
-
-def resource(items, kind, name, namespace):
-    matches = [
-        item
-        for item in items
-        if item.get("kind") == kind
-        and item.get("metadata", {}).get("name") == name
-        and item.get("metadata", {}).get("namespace") == namespace
-    ]
-    if len(matches) != 1:
-        raise AssertionError(f"expected one {kind}/{namespace}/{name}, found {len(matches)}")
-    return matches[0]
 
 
 def config_lines(release):
@@ -41,13 +13,9 @@ def config_lines(release):
 
 
 class HomeSignInManifestTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.infrastructure = render(REPO_ROOT / "infrastructure")
-
     def test_only_the_owner_github_account_may_sign_in(self):
         release = resource(
-            self.infrastructure, "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace()
+            rendered("infrastructure"), "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace()
         )
         config = config_lines(release)
         self.assertEqual(config["provider"], '"github"')
@@ -57,7 +25,7 @@ class HomeSignInManifestTest(unittest.TestCase):
 
     def test_every_route_signs_in_through_the_one_auth_host(self):
         release = resource(
-            self.infrastructure, "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace()
+            rendered("infrastructure"), "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace()
         )
         # The GitHub App's only callback URL; a new protected host changes nothing here.
         config = config_lines(release)
@@ -76,7 +44,7 @@ class HomeSignInManifestTest(unittest.TestCase):
         from adguard_rules import CLUSTER, resolve
 
         release = resource(
-            self.infrastructure, "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace()
+            rendered("infrastructure"), "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace()
         )
         for host in release["spec"]["values"]["ingress"]["hosts"]:
             for client in ("local", "tailscale"):
@@ -84,7 +52,7 @@ class HomeSignInManifestTest(unittest.TestCase):
 
     def test_oauth2_proxy_secret_comes_from_openbao(self):
         secret = resource(
-            self.infrastructure, "ExternalSecret", "oauth2-proxy-secret", oauth2_proxy_namespace()
+            rendered("infrastructure"), "ExternalSecret", "oauth2-proxy-secret", oauth2_proxy_namespace()
         )
         self.assertEqual({item["secretKey"] for item in secret["spec"]["data"]},
                          {"client-id", "client-secret", "cookie-secret"})

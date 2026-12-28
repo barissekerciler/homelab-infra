@@ -1,14 +1,16 @@
 """Every active container has a CPU ceiling no larger than half of a four-core node."""
 
-from functools import lru_cache
 from pathlib import Path
 import subprocess
 
 import pytest
 import yaml
 
+from flux_build import PATHS, rendered
 
 ROOT = Path(__file__).resolve().parents[2]
+# What the Flux Kustomizations apply, plus Flux itself.
+APPLICATION_PATHS = ["clusters/homelab/flux-system", *PATHS]
 NODE_HALF_MILLICORES = 2000
 # Containers allowed above half a node, with the reason.
 CPU_CEILING_EXCEPTIONS: dict[str, int] = {}
@@ -84,29 +86,9 @@ def assert_bounded(resources, where):
     assert millicores(requests["cpu"]) <= millicores(limits["cpu"]) <= ceiling, where
 
 
-@lru_cache
-def application_paths():
-    """Paths the Flux Kustomizations in clusters/homelab apply, plus Flux itself."""
-    paths = ["clusters/homelab/flux-system"]
-    for manifest in (ROOT / "clusters/homelab").glob("*.yaml"):
-        for row in yaml.safe_load_all(manifest.read_text(encoding="utf-8")):
-            if row and row["kind"] == "Kustomization" and row["spec"]["sourceRef"]["kind"] == "GitRepository":
-                paths.append(row["spec"]["path"].removeprefix("./"))
-    return sorted(set(paths))
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(
-        ["kustomize", "build", path], cwd=ROOT, capture_output=True, text=True,
-        encoding="utf-8", timeout=60, check=True,
-    )
-    return list(yaml.safe_load_all(result.stdout))
-
-
 def helm_values(release):
     if (ROOT / release).is_dir():
-        [row] = [row for row in rendered(release) if row and row["kind"] == "HelmRelease"]
+        [row] = [row for row in rendered(release) if row["kind"] == "HelmRelease"]
     else:
         row = yaml.safe_load((ROOT / release).read_text(encoding="utf-8"))
     return row["spec"]["values"]
@@ -114,7 +96,7 @@ def helm_values(release):
 
 def containers(path):
     for row in rendered(path):
-        if not row or row["kind"] not in WORKLOAD_KINDS:
+        if row["kind"] not in WORKLOAD_KINDS:
             continue
         spec = row["spec"]
         if row["kind"] == "CronJob":
@@ -127,10 +109,10 @@ def containers(path):
 
 def test_application_paths_are_discovered():
     assert {"apps/dev", "apps/production",
-            "infrastructure", "infrastructure/democratic-csi"} <= set(application_paths())
+            "infrastructure", "infrastructure/democratic-csi"} <= set(APPLICATION_PATHS)
 
 
-@pytest.mark.parametrize("path", application_paths())
+@pytest.mark.parametrize("path", APPLICATION_PATHS)
 def test_rendered_containers_have_bounded_cpu(path):
     for where, container in containers(path):
         assert_bounded(container.get("resources"), where)

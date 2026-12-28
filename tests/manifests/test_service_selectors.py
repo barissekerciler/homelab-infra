@@ -1,22 +1,6 @@
 """No Service selects the pods of a Job or CronJob."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
-
-import yaml
-
-
-ROOT = Path(__file__).resolve().parents[2]
-# Every path a Flux Kustomization in clusters/homelab applies.
-KUSTOMIZATIONS = ["apps/production", "apps/dev", "infrastructure", "infrastructure/configs"]
-
-
-@lru_cache(maxsize=None)
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
+from flux_build import PATHS, rendered
 
 
 def job_pod_labels(row):
@@ -28,7 +12,7 @@ def job_pod_labels(row):
 def test_job_pods_never_become_service_endpoints():
     # A running job pod with an app's labels joins its Service's endpoints and
     # refuses that app's connections while it runs.
-    for path in KUSTOMIZATIONS:
+    for path in PATHS:
         rows = rendered(path)
         services = [row for row in rows if row["kind"] == "Service" and row["spec"].get("selector")]
         for job in (row for row in rows if row["kind"] in ("Job", "CronJob")):

@@ -1,31 +1,10 @@
 """An empty cluster converges: no Kustomization applies a custom resource before its CRD exists."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
-
-import yaml
+from flux_build import kustomizations, rendered
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-CLUSTER = REPO_ROOT / "clusters" / "homelab"
-
-
-def kustomizations():
-    specs = {}
-    for path in sorted(CLUSTER.glob("*.yaml")):
-        for document in yaml.safe_load_all(path.read_text(encoding="utf-8")):
-            if document and document["kind"] == "Kustomization":
-                specs[document["metadata"]["name"]] = document["spec"]
-    return specs
-
-
-@lru_cache
 def kinds(path):
-    output = subprocess.run(["kustomize", "build", path], cwd=REPO_ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True).stdout
-    return {(row["apiVersion"].rpartition("/")[0], row["kind"])
-            for row in yaml.safe_load_all(output) if row}
+    return {(row["apiVersion"].rpartition("/")[0], row["kind"]) for row in rendered(path)}
 
 
 # CRDs that an earlier Kustomization installs: cert-manager's (the

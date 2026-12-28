@@ -1,25 +1,11 @@
 """WAL and checkpoint settings keep sync writes on the NAS's HDD mirror down; WAL is archived."""
 
-from functools import lru_cache
-from pathlib import Path
 import re
-import subprocess
 
-import yaml
+from flux_build import find
 from private_values import need
 
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@lru_cache
-def rendered():
-    result = subprocess.run(["kustomize", "build", "apps/production/postgresql"], cwd=ROOT,
-                            capture_output=True, text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
-def find(kind, name):
-    return next(row for row in rendered() if row["kind"] == kind and row["metadata"]["name"] == name)
+POSTGRESQL = "apps/production/postgresql"
 
 
 def mib(value):
@@ -29,7 +15,7 @@ def mib(value):
 
 
 def settings():
-    return find("Cluster", "postgres")["spec"]["postgresql"]["parameters"]
+    return find(POSTGRESQL, "Cluster", "postgres")["spec"]["postgresql"]["parameters"]
 
 
 def test_checkpoints_stay_timed_and_wal_is_compressed():
@@ -39,20 +25,21 @@ def test_checkpoints_stay_timed_and_wal_is_compressed():
     assert mib(settings()["max_wal_size"]) / 1.9 > 5.9 * 1024
     assert settings()["wal_compression"] in {"lz4", "zstd"}
     # A lost replica's slot must not fill the 200Gi volume.
-    assert mib(settings()["max_slot_wal_keep_size"]) < mib(find("Cluster", "postgres")["spec"]["storage"]["size"])
+    storage = find(POSTGRESQL, "Cluster", "postgres")["spec"]["storage"]
+    assert mib(settings()["max_slot_wal_keep_size"]) < mib(storage["size"])
 
 
 def test_memory_request_covers_shared_buffers():
-    resources = find("Cluster", "postgres")["spec"]["resources"]
+    resources = find(POSTGRESQL, "Cluster", "postgres")["spec"]["resources"]
     assert mib(resources["requests"]["memory"]) >= mib(settings()["shared_buffers"])
     assert mib(resources["limits"]["memory"]) > mib(resources["requests"]["memory"])
 
 
 def test_wal_is_archived_and_base_backups_run_nightly_for_14_days():
-    [plugin] = find("Cluster", "postgres")["spec"]["plugins"]
+    [plugin] = find(POSTGRESQL, "Cluster", "postgres")["spec"]["plugins"]
     assert plugin == {"name": "barman-cloud.cloudnative-pg.io", "isWALArchiver": True,
                       "parameters": {"barmanObjectName": "seaweedfs"}}
-    store = find("ObjectStore", "seaweedfs")["spec"]
+    store = find(POSTGRESQL, "ObjectStore", "seaweedfs")["spec"]
     assert store["retentionPolicy"] == "14d"
     config = store["configuration"]
     assert config["destinationPath"] == "s3://cnpg-backups/"
@@ -60,7 +47,7 @@ def test_wal_is_archived_and_base_backups_run_nightly_for_14_days():
     assert config["endpointURL"] == f"http://{need('NAS_IP')}:8333"
     # A spread checkpoint would hold a base backup back for 27 minutes.
     assert config["data"]["immediateCheckpoint"] is True
-    schedule = find("ScheduledBackup", "postgres-nightly")["spec"]
+    schedule = find(POSTGRESQL, "ScheduledBackup", "postgres-nightly")["spec"]
     assert schedule["method"] == "plugin" and schedule["cluster"] == {"name": "postgres"}
     seconds, minute, hour, *rest = schedule["schedule"].split()
     assert rest == ["*", "*", "*"] and hour.isdigit()

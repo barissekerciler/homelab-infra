@@ -3,16 +3,18 @@
 from functools import lru_cache
 from pathlib import Path
 import re
-import subprocess
 
 import pytest
 import yaml
 
+from flux_build import PATHS, rendered
+from test_image_automation import tracked
+
 ROOT = Path(__file__).resolve().parents[2]
-ACTIVE = ["infrastructure/cert-manager/cert-issuers", "infrastructure", "apps/production", "apps/dev",
-          "apps/base/postgresql", "tenants"]
 # OpenBao's iSCSI volume needs democratic-csi first, so its driver configs
-# cannot come from OpenBao. The Talos bundle is in Bitwarden (talos/README.md).
+# cannot come from OpenBao and its path renders plain Secrets. The Talos bundle
+# is in Bitwarden (talos/README.md).
+ACTIVE = [path for path in PATHS if path != "infrastructure/democratic-csi"]
 SOPS_FILES = {
     "infrastructure/democratic-csi/iscsi/driver-config-secret.yaml",
     "infrastructure/democratic-csi/nfs/driver-config-secret.yaml",
@@ -32,16 +34,7 @@ GENERATED = {"flux-image-scan": "apps/production/jenkins/flux-image-scan-secret.
 
 
 def tracked_yaml():
-    files = subprocess.run(["git", "ls-files", "*.yaml"], cwd=ROOT, capture_output=True, text=True,
-                           encoding="utf-8", check=True).stdout.split()
-    return [f for f in files if (ROOT / f).exists()]
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
+    return [path.relative_to(ROOT).as_posix() for path in tracked("*.yaml")]
 
 
 @lru_cache

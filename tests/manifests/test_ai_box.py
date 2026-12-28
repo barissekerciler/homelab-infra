@@ -1,6 +1,5 @@
 """The AI box: its rights, its sandbox, its network and its browser; test_t3_code.py checks what runs in it."""
 
-from functools import lru_cache
 import os
 from pathlib import Path
 import re
@@ -11,17 +10,13 @@ import pytest
 import yaml
 
 from adguard_rules import CLUSTER, resolve
+from flux_build import PATHS, rendered as build
 from private_values import home, need, oauth2_proxy_url
 
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "apps/production/ai-box/t3-code"
 SANDBOX = "apps/production/ai-box/t3-code-agents"
-# Every path a Flux Kustomization in clusters/homelab applies.
-PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
-                for f in (ROOT / "clusters/homelab").glob("*.yaml")
-                for line in f.read_text(encoding="utf-8").splitlines()
-                if line.strip().startswith("path: ./")})
 BOX = {"kind": "ServiceAccount", "name": "t3-code", "namespace": "t3-code"}
 # Namespaces with private data: the box reads no objects there and reaches none
 # of their pods.
@@ -40,13 +35,6 @@ DNS = {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.nam
                "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
        "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}]}
 NODES = ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")
-
-
-@lru_cache
-def build(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def rendered():

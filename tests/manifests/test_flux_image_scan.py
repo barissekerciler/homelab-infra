@@ -1,12 +1,12 @@
 """A build that pushed a release image has Flux scan for it, and can ask Flux for nothing else."""
 
-from functools import lru_cache
 from pathlib import Path
 import re
-import subprocess
 
 import pytest
 import yaml
+
+from flux_build import rendered
 
 ROOT = Path(__file__).resolve().parents[2]
 # Tahta's and codeview's Jenkinsfiles are in their own repositories.
@@ -14,15 +14,8 @@ JENKINSFILES = {"claude-browser": "Jenkinsfile", "watchparty": "apps/production/
 IMAGES = {"tahta", "codeview", *JENKINSFILES}
 
 
-@lru_cache
-def rendered():
-    result = subprocess.run(["kustomize", "build", "apps/production/jenkins"], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
 def named(kind):
-    return {row["metadata"]["name"]: row for row in rendered() if row["kind"] == kind}
+    return {row["metadata"]["name"]: row for row in rendered("apps/production/jenkins") if row["kind"] == kind}
 
 
 def test_each_receiver_scans_only_its_own_image():

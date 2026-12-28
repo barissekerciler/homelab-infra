@@ -1,28 +1,18 @@
 """No workload is pinned to a node, so another node can run it when its node is down."""
 
-from functools import lru_cache
 from pathlib import Path
-import subprocess
 
 import pytest
 import yaml
 
+from flux_build import PATHS, rendered
 
 ROOT = Path(__file__).resolve().parents[2]
-# Every path a Flux Kustomization in clusters/homelab applies.
-KUSTOMIZATIONS = ["apps/production", "apps/dev", "infrastructure", "infrastructure/configs"]
 WORKLOAD_KINDS = {"Deployment", "StatefulSet", "Job", "CronJob", "Sandbox"}
 # AdGuard answers DNS on homelab's LAN address with hostNetwork.
 ALLOWED = {
     "adguard/adguardhome": "homelab",
 }
-
-
-@lru_cache(maxsize=None)
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def pod_spec(row):
@@ -47,7 +37,7 @@ def pinned_node(spec):
 
 
 def workloads():
-    for path in KUSTOMIZATIONS:
+    for path in PATHS:
         for row in rendered(path):
             if row["kind"] in WORKLOAD_KINDS:
                 yield f'{row["metadata"].get("namespace", "")}/{row["metadata"]["name"]}', pod_spec(row)
@@ -59,7 +49,7 @@ def test_only_the_listed_workloads_name_a_node():
 
 
 def test_no_persistent_volume_is_tied_to_a_node():
-    for path in KUSTOMIZATIONS:
+    for path in PATHS:
         for row in rendered(path):
             if row["kind"] == "PersistentVolume":
                 assert not row["spec"].get("nodeAffinity"), row["metadata"]["name"]

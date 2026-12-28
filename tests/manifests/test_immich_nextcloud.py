@@ -1,23 +1,16 @@
 """Immich and Nextcloud run as the TrueNAS apps did, on the TrueNAS data in place."""
 
-from functools import lru_cache
 from pathlib import Path
-import subprocess
 
 import pytest
 import yaml
+
+from flux_build import rendered
 from private_values import need
 
 ROOT = Path(__file__).resolve().parents[2]
 # The CloudNativePG primary (apps/production/postgresql).
 POSTGRES = "postgres-rw.postgresql.svc.cluster.local"
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def immich_values():

@@ -5,33 +5,17 @@ namespace's annotation decides whether VPA applies it. The namespace-defaults
 component sets it on every rendered Namespace, so none silently keeps its
 hand-sized requests.
 """
-from functools import lru_cache
 import json
-from pathlib import Path
-import subprocess
 
 import pytest
-import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-# Every Flux Kustomization path (clusters/homelab); those that create Namespaces
-# list the infrastructure/goldilocks/namespace-defaults component.
-PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
-                for f in (ROOT / "clusters/homelab").glob("*.yaml")
-                for line in f.read_text(encoding="utf-8").splitlines()
-                if line.strip().startswith("path: ./")})
+from flux_build import PATHS, rendered
+
 MODE = "goldilocks.fairwinds.com/vpa-update-mode"
 POLICY = "goldilocks.fairwinds.com/vpa-resource-policy"
 # Namespaces where VPA only recommends: VPA itself, and the sandboxes, whose
 # LimitRange keeps memory request = limit on purpose.
 RECOMMEND_ONLY = {"vpa", "grok-bot", "t3-code-agents"}
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def namespaces():

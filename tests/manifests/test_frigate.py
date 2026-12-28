@@ -1,6 +1,5 @@
 """Frigate records the living room camera on any node and keeps 30 days of it."""
 
-from functools import lru_cache
 import ipaddress
 import json
 import os
@@ -12,6 +11,7 @@ import subprocess
 import pytest
 import yaml
 
+from flux_build import rendered as build, resource
 from test_home_sign_in import config_lines
 from private_values import home, need, oauth2_proxy_namespace, oauth2_proxy_url
 
@@ -47,37 +47,8 @@ UPLOADER_SECRET = "frigate-uploader-secrets"
 BOX_CONNECTION_LIMIT = 10
 
 
-def render(path):
-    output = subprocess.run(
-        ["kustomize", "build", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    ).stdout
-    return [item for item in yaml.safe_load_all(output) if item]
-
-
-def resource(items, kind, name):
-    matches = [
-        item
-        for item in items
-        if item.get("kind") == kind
-        and item.get("metadata", {}).get("name") == name
-    ]
-    if len(matches) != 1:
-        raise AssertionError(f"expected one {kind}/{name}, found {len(matches)}")
-    return matches[0]
-
-
-@lru_cache
 def rendered():
-    return render(FRIGATE)
-
-
-@lru_cache
-def infrastructure():
-    return render(INFRASTRUCTURE)
+    return build("apps/production/frigate")
 
 
 def pod_spec():
@@ -372,15 +343,7 @@ def test_ingress_uses_github_forward_auth():
 
 def test_oauth2_proxy_sets_x_auth_request_headers():
     # There is one oauth2-proxy release per domain; this is the home domain's one.
-    releases = [
-        item
-        for item in infrastructure()
-        if item.get("kind") == "HelmRelease"
-        and item["metadata"]["name"] == "oauth2-proxy"
-        and item["metadata"].get("namespace") == oauth2_proxy_namespace()
-    ]
-    assert len(releases) == 1
-    release = releases[0]
+    release = resource(build("infrastructure"), "HelmRelease", "oauth2-proxy", oauth2_proxy_namespace())
     assert config_lines(release)["set_xauthrequest"] == "true"
 
 

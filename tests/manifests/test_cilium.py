@@ -1,22 +1,9 @@
 """Cilium is the CNI: Talos's required values, hostPorts on LAN and Tailscale, ipBlocks that match nodes."""
 
-from functools import lru_cache
-from pathlib import Path
 import re
-import subprocess
 
-import yaml
+from flux_build import rendered
 from private_values import need
-
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def release():

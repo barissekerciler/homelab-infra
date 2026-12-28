@@ -1,6 +1,5 @@
 """Prometheus and Grafana: no node pinning, data kept, Grafana with its own login."""
 
-from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -8,16 +7,12 @@ import subprocess
 import sys
 
 import yaml
+
+from flux_build import rendered
 from private_values import home
 
 
 ROOT = Path(__file__).resolve().parents[2]
-
-@lru_cache
-def rendered(path="infrastructure"):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def resource(kind, name, namespace="monitoring", path="infrastructure"):

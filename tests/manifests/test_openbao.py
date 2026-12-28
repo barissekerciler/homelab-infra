@@ -1,25 +1,15 @@
 """OpenBao runs on raft on a pinned iSCSI volume, unseals itself from a hand-made Secret and snapshots to SeaweedFS on the NAS every night."""
 
-from functools import lru_cache
-from pathlib import Path
 import re
-import subprocess
 
 import yaml
+
+from flux_build import rendered
 from private_values import home, need, oauth2_proxy_url
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@lru_cache
-def rendered():
-    result = subprocess.run(["kustomize", "build", "apps/production/openbao"], cwd=ROOT,
-                            capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def find(kind, name):
-    return next(row for row in rendered() if row["kind"] == kind and row["metadata"]["name"] == name)
+    return next(row for row in rendered("apps/production/openbao") if row["kind"] == kind and row["metadata"]["name"] == name)
 
 
 def server():
@@ -43,7 +33,7 @@ def test_static_seal_key_comes_from_a_secret_that_is_not_in_git():
     config = values["ha"]["raft"]["config"]
     assert 'current_key = "file:///openbao/userconfig/openbao-seal/key"' in config
     assert {"type": "secret", "name": "openbao-seal", "defaultMode": 288} in values["extraVolumes"]
-    assert not [row for row in rendered() if row["kind"] == "Secret"]
+    assert not [row for row in rendered("apps/production/openbao") if row["kind"] == "Secret"]
 
 
 def test_chart_bumps_restart_the_pod_and_node_drains_are_not_blocked():
@@ -79,9 +69,9 @@ def test_nightly_snapshot_goes_to_its_bucket_on_the_nas_through_the_chart_agent(
     assert patch["target"] == {"kind": "CronJob", "name": "openbao-snapshot"}
     assert yaml.safe_load(patch["patch"]) == [
         {"op": "add", "path": "/spec/jobTemplate/spec/ttlSecondsAfterFinished", "value": 3600}]
-    assert [row["metadata"]["name"] for row in rendered() if row["kind"] == "CronJob"] == \
+    assert [row["metadata"]["name"] for row in rendered("apps/production/openbao") if row["kind"] == "CronJob"] == \
         ["openbao-snapshot-copy"]
-    assert not [row for row in rendered() if row["kind"] == "ServiceAccount"]
+    assert not [row for row in rendered("apps/production/openbao") if row["kind"] == "ServiceAccount"]
 
 
 def test_snapshots_reach_hetzner_as_plain_files_through_the_db_dumps_share():
