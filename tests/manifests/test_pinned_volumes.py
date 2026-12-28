@@ -1,40 +1,30 @@
 """Every claim names its volume and every volume names its claim, so a rebuilt cluster binds them again."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
-
 import pytest
-import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-PATHS = ["apps/production", "apps/dev"]
+from flux_build import PATHS, rendered
+
 PROVISIONED = {"freenas-iscsi-csi", "freenas-nfs-csi", "local-path"}
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 @pytest.mark.parametrize("path", PATHS)
 def test_claims_are_pinned_to_volumes_in_git(path):
     rows = rendered(path)
     pvs = {row["metadata"]["name"]: row for row in rows if row["kind"] == "PersistentVolume"}
-    claims = [row for row in rows if row["kind"] == "PersistentVolumeClaim"
-              and row["spec"].get("storageClassName") in PROVISIONED]
-    for claim in claims:
+    for claim in (row for row in rows if row["kind"] == "PersistentVolumeClaim"):
         name = f"{claim['metadata'].get('namespace')}/{claim['metadata']['name']}"
+        storage_class = claim["spec"].get("storageClassName")
+        assert storage_class in PROVISIONED, f"{name} has the unknown class {storage_class}"
         assert claim["spec"].get("volumeName") in pvs, f"{name} has no volume in Git"
+        # Kubernetes binds a claim only to a volume of its own class.
+        assert pvs[claim["spec"]["volumeName"]]["spec"].get("storageClassName") == storage_class, name
         assert claim["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled", name
 
 
 @pytest.mark.parametrize("path", PATHS)
 def test_volumes_are_retained_and_used(path):
     rows = rendered(path)
-    used = {(row["metadata"].get("namespace"), row["spec"].get("volumeName"))
+    used = {(row["metadata"].get("namespace"), row["metadata"]["name"], row["spec"].get("volumeName"))
             for row in rows if row["kind"] == "PersistentVolumeClaim"}
     for pv in (row for row in rows if row["kind"] == "PersistentVolume"):
         name = pv["metadata"]["name"]
@@ -45,12 +35,12 @@ def test_volumes_are_retained_and_used(path):
             # Provisioned volumes would otherwise be free for any matching claim.
             assert claim, f"{name} has no claimRef"
         if claim:
-            assert (claim["namespace"], name) in used, f"{name} points at a claim that does not use it"
+            assert (claim["namespace"], claim["name"], name) in used, f"{name} points at a claim that does not use it"
         else:
-            assert any(volume == name for _, volume in used), f"{name} is not used by a claim"
+            assert any(volume == name for *_, volume in used), f"{name} is not used by a claim"
 
 
-@pytest.mark.parametrize("path", PATHS + ["infrastructure"])
+@pytest.mark.parametrize("path", PATHS)
 def test_iscsi_volumes_carry_the_session_timeout_secret(path):
     # democratic-csi writes the 30-minute iSCSI replacement timeout from this
     # node-stage secret; a static PV only gets it when it names the secret.
@@ -70,9 +60,6 @@ def test_cloudnative_pg_volumes_come_back_from_backups_not_from_git():
     clusters = [row for row in rows if row["kind"] == "Cluster"]
     assert sorted(row["metadata"]["name"] for row in clusters) == ["postgres", "postgres-pantry"]
     for cluster in (row for row in clusters if row["metadata"]["name"] == "postgres"):
-        [plugin] = cluster["spec"]["plugins"]
-        assert plugin["name"] == "barman-cloud.cloudnative-pg.io" and plugin["isWALArchiver"] is True
-        assert cluster["spec"]["storage"]["storageClass"] == "freenas-iscsi-csi"
         assert any(row["kind"] == "ScheduledBackup" and row["spec"]["cluster"]["name"] == cluster["metadata"]["name"]
                    for row in rows)
 

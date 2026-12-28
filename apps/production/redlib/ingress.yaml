@@ -5,7 +5,6 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
-    nginx.ingress.kubernetes.io/satisfy: any
 spec:
   ingressClassName: traefik
   rules:

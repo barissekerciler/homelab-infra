@@ -6,8 +6,6 @@ metadata:
   name: mail-db-dumps-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: mailu
 spec:
   capacity:
     storage: 20Gi

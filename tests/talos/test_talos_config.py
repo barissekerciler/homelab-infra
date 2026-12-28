@@ -47,7 +47,6 @@ def test_cluster_keeps_pod_service_ranges_and_privileged_default():
     _, common = documents("patches/common.yaml")
     assert common["KubeNetworkConfig"]["podSubnets"] == ["10.42.0.0/16"]
     assert common["KubeNetworkConfig"]["serviceSubnets"] == ["10.43.0.0/16"]
-    assert [n["address"] for n in common["ResolverConfig"]["nameservers"]] == [need("PI_IP"), "1.1.1.1", "8.8.8.8"]
     # democratic-csi enters PID 1's namespaces to run iscsiadm.
     assert common["SecurityProfileConfig"]["workloadIsolation"] is False
     # Talos sets 0; Jenkins needs user namespaces to deploy to dev.
@@ -57,6 +56,14 @@ def test_cluster_keeps_pod_service_ranges_and_privileged_default():
     assert controlplane["KubeAdmissionControlConfig"]["configuration"]["defaults"]["enforce"] == "privileged"
     # Workloads run on the control plane too: its node config has no taints.
     assert "taints" not in controlplane["KubeNodeConfig"]
+
+
+def test_nodes_ask_the_pi_first_and_the_api_answers_on_homelab():
+    _, common = documents("patches/common.yaml")
+    first, *public = [n["address"] for n in common["ResolverConfig"]["nameservers"]]
+    assert public == ["1.1.1.1", "8.8.8.8"]
+    assert first == need("PI_IP")
+    _, controlplane = documents("patches/controlplane.yaml")
     assert need("HOMELAB_IP") in controlplane["KubeAPIServerConfig"]["certExtraSANs"]
 
 

@@ -1,20 +1,10 @@
 """Umami: the dashboard behind the GitHub sign-in, only the tracker's two paths public, APP_SECRET generated into OpenBao."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
-
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+from flux_build import rendered
+
 OAUTH2_PROXY = "http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/"
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def find(kind, name, path="apps/production/umami"):

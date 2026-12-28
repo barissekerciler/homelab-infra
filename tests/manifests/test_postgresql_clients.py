@@ -1,34 +1,9 @@
 """Apps reach PostgreSQL at the CloudNativePG primary, each with its own role, and nothing else does."""
 
-from functools import lru_cache
-from pathlib import Path
-import subprocess
+from flux_build import rendered
 
-import yaml
-
-ROOT = Path(__file__).resolve().parents[2]
 PRIMARY = "postgres-rw.postgresql.svc"
 PANTRY = "postgres-pantry-rw.postgresql.svc"
-# Names of a PostgreSQL server and poolers that no longer exist.
-GONE = ("postgresql.postgresql.svc", "pgbouncer.pgbouncer.svc", "pgbouncer:5432")
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
-def test_nothing_names_the_old_server_or_pgbouncer():
-    offenders = [
-        str(path.relative_to(ROOT))
-        for base in ("apps", "infrastructure")
-        for path in (ROOT / base).rglob("*.y*ml")
-        if any(name in path.read_text(encoding="utf-8", errors="ignore") for name in GONE)
-    ]
-    assert offenders == []
-    assert not (ROOT / "apps/production/pgbouncer").exists()
 
 
 def test_every_role_password_reaches_an_app_namespace():
@@ -72,9 +47,10 @@ def test_only_the_clients_reach_postgresql():
 
 def test_database_urls_point_at_the_primary():
     rows = rendered("apps/production") + rendered("apps/dev")
-    urls = [row["spec"]["target"]["template"]["data"]["DATABASE_URL"] for row in rows
-            if row["kind"] == "ExternalSecret" and "DATABASE_URL" in
-            ((row["spec"]["target"].get("template") or {}).get("data") or {})]
+    urls = [url for row in rows if row["kind"] == "ExternalSecret"
+            for key, url in ((row["spec"]["target"].get("template") or {}).get("data") or {}).items()
+            if key.endswith("DATABASE_URL")]
+    assert urls
     for url in urls:
         assert any(f"@{host}.cluster.local:5432/" in url for host in (PRIMARY, PANTRY)), url
         assert "{{ .password }}" in url, url

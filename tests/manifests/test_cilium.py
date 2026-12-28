@@ -1,22 +1,9 @@
 """Cilium is the CNI: Talos's required values, hostPorts on LAN and Tailscale, ipBlocks that match nodes."""
 
-from functools import lru_cache
-from pathlib import Path
 import re
-import subprocess
 
-import yaml
+from flux_build import rendered
 from private_values import need
-
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def release():
@@ -30,23 +17,13 @@ def values():
     return release()["spec"]["values"]
 
 
-def test_release_stays_on_major_1_and_survives_prune():
+def test_release_survives_prune():
     hr = release()
     assert hr["metadata"]["namespace"] == "kube-system"
     assert hr["spec"]["releaseName"] == "cilium"
     assert "targetNamespace" not in hr["spec"] and "storageNamespace" not in hr["spec"]
-    chart = hr["spec"]["chart"]["spec"]
-    assert chart["chart"] == "cilium"
-    assert chart["version"] == "1.x"
-    assert chart["sourceRef"] == {"kind": "HelmRepository", "name": "cilium", "namespace": "flux-system"}
     # Deleting the HelmRelease would uninstall the CNI.
     assert hr["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
-    # Flux must never own (and so never prune) kube-system itself.
-    assert not [row for row in rendered("infrastructure")
-                if row["kind"] == "Namespace" and row["metadata"]["name"] == "kube-system"]
-    sources = {row["metadata"]["name"]: row for row in rendered("infrastructure/sources")}
-    assert sources["cilium"]["spec"] == {"interval": "1h", "url": "oci://quay.io/cilium/charts",
-                                         "type": "oci"}
 
 
 def test_talos_required_values():

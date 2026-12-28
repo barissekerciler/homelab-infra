@@ -137,8 +137,8 @@ upstream's own manifests from a release tag of its public repository
 ([agent-sandbox](../infrastructure/agent-sandbox/README.md)).
 
 This repository and the tenants' are fetched every minute, and a new commit is
-applied as soon as it is fetched. Every Kustomization also re-applies itself every 2 minutes, so
-a change made in the cluster by hand is undone within 2 minutes.
+applied as soon as it is fetched. Every Kustomization also re-applies itself every 2 minutes
+(`agent-sandbox` every 10), so a change made in the cluster by hand is undone within that time.
 
 Each Flux path builds the resources and components its kustomization lists.
 For example, `infrastructure/configs/` includes the TLS store from
@@ -249,7 +249,7 @@ Inside the cluster, the namespaces that list the component
 OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
 only from their own pods and Traefik, plus the clients a policy beside them
 names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
-Prometheus, Alertmanager and Grafana admit their namespace, Traefik and the
+Prometheus and Grafana admit their namespace, Traefik and the
 AI box. `postgresql` admits its own pods, the CloudNativePG
 operator, Prometheus on the metrics port and, on 5432, the namespaces with a
 database: the platform's by name, a tenant's by the label
@@ -401,7 +401,8 @@ last writes.
 `infrastructure/monitoring/` runs two HelmReleases in the `monitoring` namespace:
 
 - `kube-prometheus-stack`: Prometheus (65 days, at most 54 GB, on a 60 Gi
-  iSCSI volume, so two months of history are always there), the operator,
+  iSCSI volume, so two months of history, Home Assistant's included, are
+  always there), the operator,
   kube-state-metrics and node-exporter. Alertmanager is off: Grafana Alerting
   sends the notifications, Prometheus' own alerts included (`alerting/`).
   Talos binds the controller
@@ -413,19 +414,14 @@ last writes.
   kube-rbac-proxy in front of it serves the metrics over HTTPS only to
   Prometheus' ServiceAccount token (`node-exporter-rbac.yaml`). Prometheus
   itself has no login, and the AI box reaches it (`monitoring`
-  carries its client label): it reads every series, Home Assistant's
-  and the pods of the namespaces it cannot read through the API included,
-  and could stop or reload Prometheus through the lifecycle endpoint
-  (`--web.enable-lifecycle`, which the config reloader needs). That is an
-  accepted trade-off; the box follows the cluster through these metrics.
+  carries its client label), the lifecycle endpoint included: an accepted
+  trade-off ([AI box](../apps/production/ai-box/README.md#rights)).
 - `grafana`: Grafana at `https://grafana.home.bariss.dev` (LAN and Tailscale)
   with its own login; the admin login is in the Secret `grafana-admin` (OpenBao).
   Its sidecars load the Prometheus datasource and the Kubernetes dashboards
   (folder `Kubernetes`) from the ConfigMaps kube-prometheus-stack renders.
-  Grafana has no volume, on purpose: its datasources, dashboards and alerting
-  come from Git on every start, so it holds no state worth keeping. Logins,
-  anything saved in the UI, silences and the alerts' state are lost on
-  restart, so an alert that is firing then sends once more.
+  Grafana has no volume, on purpose ([design decisions](design-decisions.md)),
+  so logins and anything saved in the UI are lost on restart.
 - `dashboards/`: the `Homelab` dashboard (folder `Homelab`) as JSON in a
   generated ConfigMap. It shows health, used vs reserved capacity per node,
   temperatures, top pods, Flux readiness, Traefik traffic and volume usage.
@@ -490,7 +486,7 @@ no image tag for it, and an added container that runs the app's own image
 
 `infrastructure/image-update-automation/` contains:
 
-- `sources.yaml`: one ImageRepository per image, scanned every 6 or 12 hours
+- `sources.yaml`: one ImageRepository per image, scanned every 12 hours
   (Redlib, WatchParty, Tahta, codeview and the AI box's browser image hourly). Jenkins
   also asks for a scan when it has pushed one of the last four ([CI](#ci)). The
   private images on `ghcr.io/barissekerciler` scan with
@@ -587,9 +583,9 @@ repository's `main`, builds WatchParty's image, which upstream does not
 publish. It polls upstream master
 ([howardchung/watchparty](https://github.com/howardchung/watchparty)) at
 night, when a new build that empties the rooms disturbs nobody, and, when
-master moved, builds the image with rootless BuildKit (`apps/production/watchparty/`:
-the Jenkinsfile, and a Dockerfile that installs the way upstream's CI does,
-since upstream's own fails on its lock file) and pushes
+master moved, builds the image with rootless BuildKit from
+`apps/production/watchparty/Dockerfile`
+([why not upstream's](../apps/production/watchparty/README.md#image)) and pushes
 `ghcr.io/barissekerciler/watchparty:master-<commit time>-<commit>`, a private
 package, the same way: upstream's code runs in the BuildKit container, the
 `ghcr-push` token is in the push container. Image automation deploys the

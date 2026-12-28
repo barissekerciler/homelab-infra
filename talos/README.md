@@ -152,7 +152,8 @@ within an hour of its release, so minors arrive one at a time. The
 [upgrade guide](https://docs.cilium.io/en/stable/operations/upgrade/) lists
 what each minor changes; if a minor's compatibility table drops the cluster's
 Kubernetes minor, pin the range to the last working minor (`~1.20`) until
-Kubernetes moves.
+Kubernetes moves. `tests/manifests/test_helm_chart_ranges.py` refuses a minor
+pin, so change it in the same commit.
 
 ## Reinstalling a node
 
@@ -222,11 +223,6 @@ prints a login URL. It is valid for one minute: the extension then restarts with
 a new key and prints a new URL, so open the newest one at once. Then in the admin
 console delete the old machine, give the new one the old address and turn off
 its key expiry.
-
-## Rebuilding the cluster
-
-Every PV lives on TrueNAS and is pinned in Git, so a rebuilt cluster binds the
-same volumes.
 
 ## Upgrades
 

@@ -1,13 +1,18 @@
 """SeaweedFS is a TrueNAS app that publishes only S3, each bucket key only reaches its own bucket, and the backup clients use it on the NAS."""
 
+import base64
 from functools import lru_cache
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import tomllib
 
+import pytest
 import yaml
+
+from flux_build import find, rendered
 from private_values import need
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,17 +32,6 @@ def config():
     return module
 
 
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
-def find(path, kind, name):
-    return next(row for row in rendered(path) if row["kind"] == kind and row["metadata"]["name"] == name)
-
-
 def endpoint():
     return f"http://{need('NAS_IP')}:8333"
 
@@ -55,15 +49,16 @@ def test_all_state_lives_on_the_dataset_as_its_owner():
     v = values()
     assert v["run_as"] == {"user": 1000, "group": 1000}
     storage = v["storage"]
+    [extra] = storage["additional_storage"]
+    assert extra["type"] == "host_path" and extra["read_only"] is True
+    assert extra["mount_path"] == "/etc/seaweedfs"
+    flags = {(flag["container"], flag["flag"]): flag["value"] for flag in v["seaweedfs"]["additional_flags"]}
+    assert flags[("s3", "config")] == "/etc/seaweedfs/s3.json"
     base = f"{need('NAS_POOL')}/apps/seaweedfs"
+    assert extra["host_path_config"]["path"] == f"{base}/config"
     for part in ("master", "volume", "filer", "admin", "worker"):
         assert storage[f"{part}_data"] == {"type": "host_path", "host_path_config": {
             "acl_enable": False, "path": f"{base}/data/{part}"}}, part
-    [extra] = storage["additional_storage"]
-    assert extra["type"] == "host_path" and extra["read_only"] is True
-    assert (extra["mount_path"], extra["host_path_config"]["path"]) == ("/etc/seaweedfs", f"{base}/config")
-    flags = {(flag["container"], flag["flag"]): flag["value"] for flag in v["seaweedfs"]["additional_flags"]}
-    assert flags[("s3", "config")] == "/etc/seaweedfs/s3.json"
 
 
 def test_no_secret_in_the_app_definition():
@@ -96,15 +91,35 @@ def test_jwt_keys_sign_volume_and_filer_access():
     assert jwt["filer_signing"]["read"]["key"] == "JWT_FILER_SIGNING_READ_KEY"
 
 
+def test_a_failed_chown_still_gives_the_dataset_back(monkeypatch):
+    module = config()
+    owners = {}
+
+    def run(command, **_):
+        job = json.loads(command[-1])
+        if job["path"] == module.DATASET + "/config":
+            raise subprocess.CalledProcessError(1, command)
+        owners[job["path"]] = job["uid"]
+
+    monkeypatch.setattr(os, "getuid", lambda: 950, raising=False)
+    monkeypatch.setattr(os, "getgid", lambda: 950, raising=False)
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(subprocess.CalledProcessError):
+        exec(module.REMOTE, {"DATA": base64.b64encode(b"{}"), "ROOT": module.DATASET, "OWNER": module.OWNER})
+    assert owners == {module.DATASET: module.OWNER}
+
+
 def test_backup_clients_use_s3_on_the_nas():
+    copies = {job: find(path, "CronJob", job) for path, job in (
+        ("apps/production/postgresql", "postgresql-backup-copy"),
+        ("apps/production/openbao", "openbao-snapshot-copy"))}
+    for job, cron in copies.items():
+        assert not cron["spec"].get("suspend"), job
     store = find("apps/production/postgresql", "ObjectStore", "seaweedfs")["spec"]["configuration"]
     assert store["endpointURL"] == endpoint()
     agent = find("apps/production/openbao", "HelmRelease", "openbao")["spec"]["values"]["snapshotAgent"]
     assert agent["config"]["s3Host"] == f"{need('NAS_IP')}:8333"
-    for path, job in (("apps/production/postgresql", "postgresql-backup-copy"),
-                      ("apps/production/openbao", "openbao-snapshot-copy")):
-        cron = find(path, "CronJob", job)
-        assert not cron["spec"].get("suspend"), job
+    for job, cron in copies.items():
         [container] = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"]
         env = {item["name"]: item.get("value") for item in container["env"]}
         assert env["RCLONE_CONFIG_SEAWEEDFS_ENDPOINT"] == endpoint(), job

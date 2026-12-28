@@ -4,8 +4,6 @@ metadata:
   name: postgresql-dumps-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: postgresql
 spec:
   capacity:
     storage: 20Gi

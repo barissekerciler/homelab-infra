@@ -119,8 +119,7 @@ therefore name their ServiceAccount explicitly.
 ## Moving apps into a tenant
 
 An app that moves from this repository into a tenant keeps running if its
-objects keep their names and namespaces. Flux deletes what a Kustomization no
-longer builds, so protect the objects first: annotate them with
-`kustomize.toolkit.fluxcd.io/prune: disabled` (or suspend the old
-Kustomization), let the tenant's Kustomization apply them (it takes them over),
-then remove the annotation or resume.
+objects keep their names and namespaces: the tenant's Kustomization takes them
+over. Protect them from pruning first, as in every move to another Kustomization
+([CRDs from charts](gitops.md#crds-from-charts)), or suspend the old Kustomization
+and resume it once the tenant's has applied them.

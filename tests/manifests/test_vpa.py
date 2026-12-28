@@ -5,33 +5,17 @@ namespace's annotation decides whether VPA applies it. The namespace-defaults
 component sets it on every rendered Namespace, so none silently keeps its
 hand-sized requests.
 """
-from functools import lru_cache
 import json
-from pathlib import Path
-import subprocess
 
 import pytest
-import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-# Every Flux Kustomization path (clusters/homelab); those that create Namespaces
-# list the infrastructure/goldilocks/namespace-defaults component.
-PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
-                for f in (ROOT / "clusters/homelab").glob("*.yaml")
-                for line in f.read_text(encoding="utf-8").splitlines()
-                if line.strip().startswith("path: ./")})
+from flux_build import PATHS, rendered
+
 MODE = "goldilocks.fairwinds.com/vpa-update-mode"
 POLICY = "goldilocks.fairwinds.com/vpa-resource-policy"
 # Namespaces where VPA only recommends: VPA itself, and the sandboxes, whose
 # LimitRange keeps memory request = limit on purpose.
 RECOMMEND_ONLY = {"vpa", "grok-bot", "t3-code-agents"}
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def namespaces():
@@ -55,6 +39,13 @@ def test_namespace_sets_the_vpa_mode(name):
                       "minAllowed": {"cpu": "10m", "memory": "32Mi"}}
 
 
+def test_flux_never_prunes_a_namespace():
+    # Deleting a Namespace deletes its claims.
+    for name, row in namespaces().items():
+        annotations = row["metadata"].get("annotations") or {}
+        assert annotations.get("kustomize.toolkit.fluxcd.io/prune") == "disabled", name
+
+
 def release(name, namespace):
     [row] = [row for row in rendered("infrastructure") if row["kind"] == "HelmRelease"
              and row["metadata"]["name"] == name and row["metadata"]["namespace"] == namespace]
@@ -72,7 +63,11 @@ def test_recommender_keeps_small_floors():
 
 def test_goldilocks_covers_every_namespace_behind_sign_in():
     values = release("goldilocks", "goldilocks")
-    assert values["controller"]["flags"]["on-by-default"] is True
+    flags = values["controller"]["flags"]
+    assert flags["on-by-default"] is True
+    # Only the system namespaces and VPA itself.
+    assert set(flags["exclude-namespaces"].split(",")) == {
+        "kube-system", "kube-public", "kube-node-lease", "default", "flux-system", "vpa"}
     ingress = values["dashboard"]["ingress"]
     assert ingress["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
         "goldilocks-goldilocks-auth@kubernetescrd"

@@ -12,7 +12,6 @@ spec:
   # The old pod leaves first: with the memory it asks for, two at once would
   # often find no room. It keeps nothing but pages it can make again.
   strategy:
-    type: RollingUpdate
     rollingUpdate:
       maxSurge: 0
       maxUnavailable: 1
@@ -89,7 +88,6 @@ spec:
             httpGet:
               path: /health
               port: http
-            periodSeconds: 10
             timeoutSeconds: 5
           livenessProbe:
             httpGet:

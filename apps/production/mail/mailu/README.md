@@ -95,9 +95,7 @@ The restored tree is Dovecot's `/mail` (one directory per address, owned by
 - NetworkPolicies (`networkpolicy.yaml`): Mailu's pods admit only each other,
   because Postfix relays for and trusts XCLIENT from the whole pod network,
   front reads the client address from a PROXY header on port 25, and Redis has
-  no password. Front also admits Traefik (80, 465, 993) and Roundcube (465,
-  993, 4190). Postfix reaches only DNS, Mailu's pods and the tunnel's
-  WireGuard endpoint.
+  no password.
 
 ## Agent account
 

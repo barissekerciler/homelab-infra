@@ -1,6 +1,6 @@
 # Frigate: living room camera
 
-Frigate records the living room camera (Frigate name `living_room`) on any node (it prefers `homelab`). Every recording leaves the house within
+Frigate records the living room camera (Frigate name `living_room`) on any node. Every recording leaves the house within
 seconds, encrypted, to a Hetzner Storage Box, and a plain copy goes to the NAS.
 
 ## What runs where
@@ -122,7 +122,7 @@ lasts until the `rm` or a new pod. Home Assistant's "upload stale" warning fires
 
 Plain files, not encrypted, in the same layout as `/media/frigate` (`recordings/`, `clips/`),
 on TrueNAS 10.0.0.203 under `/mnt/pool1/k8s/static-disks/cam-records`. The NFS export
-admits only 10.0.0.150, .151 and .87. The Frigate pod's `nas-push` sidecar sends the files
+admits only 10.0.0.150-.152 and .87. The Frigate pod's `nas-push` sidecar sends the files
 over WebDAV to the `frigate-nas-mirror` pod, which mounts the share and writes as uid and
 gid 568 (TrueNAS `apps`), so the dataset must let 568 write. Files older than 30 days are
 removed daily. When the NAS is down only the mirror pod waits; Frigate keeps recording and

@@ -8,11 +8,7 @@ Namespace. `limits.yaml`:
 - The LimitRange gives every container its memory as request and limit, a
   CPU request (10m unless set) and a ceiling of two cores, and caps what it
   writes to the node's disk (1Gi unless set, at most 20Gi).
-- The ResourceQuota caps pods (40), requested CPU (2 cores) and memory
-  (14Gi), the nodes' ephemeral storage (20Gi requested, 50Gi in limits),
-  objects that live in etcd (Secrets, ConfigMaps, Services, ServiceAccounts,
-  workloads, Roles and RoleBindings), PersistentVolumeClaims (10) and their
-  requested storage (200Gi). `limits.yaml` says how the numbers were chosen.
+- The ResourceQuota caps pods, CPU, memory, storage and the objects that live in etcd.
 - Claims may use only the StorageClass `freenas-iscsi-csi-delete`, whose
   reclaim policy is `Delete`, so deleting a claim deletes its zvol on the
   NAS. Every other class has a quota of 0 claims here; on a `Retain` class a

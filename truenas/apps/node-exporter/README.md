@@ -5,9 +5,6 @@ Grafana. TrueNAS Apps owns the workload; Flux does not
 manage it. The cluster's Prometheus scrapes `http://10.0.0.203:9100/metrics`
 (`infrastructure/monitoring/scrape/truenas.yaml`, job `truenas`).
 
-- Host network and host PID, the root filesystem read-only at `/host`, no
-  capabilities, at most a quarter core and 64 MiB.
-- It listens on the LAN address only.
 - Disk temperatures come from the `drivetemp` hwmon driver, which TrueNAS
   loads for the SATA disks; the NVMe and the CPU (`coretemp`) have their own
   hwmon sensors.

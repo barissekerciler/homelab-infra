@@ -38,17 +38,19 @@ def chown(path, uid, gid, recursive):
     job = {"path": path, "uid": uid, "gid": gid, "options": {"recursive": recursive}}
     subprocess.run(["midclt", "call", "-j", "filesystem.chown", json.dumps(job)],
                    check=True, stdout=subprocess.DEVNULL)
-chown(root, os.getuid(), os.getgid(), False)
-chown(config, os.getuid(), os.getgid(), True)
 try:
+    chown(root, os.getuid(), os.getgid(), False)
+    chown(config, os.getuid(), os.getgid(), True)
     os.umask(0o077)
     for name, text in files.items():
         with open(f"{config}/.{name}.new", "w") as f:
             f.write(text)
         os.replace(f"{config}/.{name}.new", f"{config}/{name}")
 finally:
-    chown(config, OWNER, OWNER, True)
-    chown(root, OWNER, OWNER, False)
+    try:
+        chown(config, OWNER, OWNER, True)
+    finally:
+        chown(root, OWNER, OWNER, False)
 print("wrote", ", ".join(sorted(files)))
 """
 

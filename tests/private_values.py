@@ -1,5 +1,7 @@
-"""Private values for the tests: LAN addresses, host names, NAS paths and
-account names stay out of Git.
+"""Values of this home network that the tests compare the manifests with: LAN
+and Tailscale addresses, the domain, the NAS pool and the GitHub account. Most
+also stand in the manifests; the Tailscale addresses are in no file of this
+repository.
 
 They are read from `.env` at the repository root (not committed; `.env.example`
 lists the keys), and the environment overrides them. A test that needs a value
@@ -12,10 +14,11 @@ from pathlib import Path
 
 import pytest
 
+from flux_build import find
+
 ROOT = Path(__file__).resolve().parents[1]
-KEYS = ("DOMAIN", "HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP", "PI_IP", "NAS_IP", "CAMERA_IP", "ROUTER_DNAT_IP",
-        "IOT_SUBNET", "TAILSCALE_HOMELAB_IP", "TAILSCALE_HOMELAB2_IP", "TAILSCALE_PI_IP",
-        "NAS_POOL", "GITHUB_USER", "JENKINS_HOME_PV")
+KEYS = ("DOMAIN", "HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP", "PI_IP", "NAS_IP",
+        "TAILSCALE_HOMELAB_IP", "TAILSCALE_HOMELAB2_IP", "TAILSCALE_PI_IP", "NAS_POOL", "GITHUB_USER")
 
 
 @lru_cache
@@ -55,5 +58,6 @@ def oauth2_proxy_namespace():
 
 
 def oauth2_proxy_url():
-    """The forwardAuth address of the home domain's oauth2-proxy."""
-    return f"http://oauth2-proxy.{oauth2_proxy_namespace()}.svc.cluster.local/"
+    """The forwardAuth address of the oauth2-proxy in Git; it needs no value from .env."""
+    namespace = find("infrastructure", "HelmRelease", "oauth2-proxy")["metadata"]["namespace"]
+    return f"http://oauth2-proxy.{namespace}.svc.cluster.local/"

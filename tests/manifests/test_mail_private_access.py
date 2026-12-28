@@ -1,41 +1,19 @@
-import subprocess
 import unittest
 from pathlib import Path
 
 import yaml
+
+from flux_build import rendered, resource
 from private_values import home, need
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def render(path):
-    output = subprocess.run(
-        ["kustomize", "build", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    return [item for item in yaml.safe_load_all(output) if item]
-
-
-def resource(items, kind, name):
-    matches = [
-        item
-        for item in items
-        if item.get("kind") == kind
-        and item.get("metadata", {}).get("name") == name
-    ]
-    if len(matches) != 1:
-        raise AssertionError(f"expected one {kind}/{name}, found {len(matches)}")
-    return matches[0]
-
-
 class MailPrivateAccessManifestTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mail = render(REPO_ROOT / "apps" / "production" / "mail")
-        cls.infrastructure = render(REPO_ROOT / "infrastructure")
+        cls.mail = rendered("apps/production/mail")
 
     def test_public_wireguard_accepts_only_server_smtp(self):
         config = resource(self.mail, "ConfigMap", "mailu-wireguard-template")
@@ -121,45 +99,12 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
                 ],
             )
 
-    def test_traefik_defines_submission_and_imap_entrypoints(self):
-        values = yaml.safe_load((REPO_ROOT / "infrastructure/traefik/release.yaml").read_text())["spec"]["values"]
-        service_spec = values["service"]["spec"]
-        self.assertEqual(service_spec["ipFamilyPolicy"], "SingleStack")
-        self.assertEqual(service_spec["ipFamilies"], ["IPv4"])
-
-        ports = values["ports"]
-        for name, port in (("submissions", 465), ("imaps", 993)):
-            self.assertEqual(
-                ports[name],
-                {
-                    "port": port,
-                    "exposedPort": port,
-                    "hostPort": port,
-                    "protocol": "TCP",
-                    "expose": {"default": True},
-                },
-            )
-
     def test_split_dns_uses_private_home_name_for_mail_clients(self):
-        adguard = next(
-            item
-            for item in self.infrastructure
-            if item.get("kind") == "ConfigMap"
-            and item.get("metadata", {}).get("name", "").startswith(
-                "adguardhome-config-"
-            )
-        )
-        config = yaml.safe_load(adguard["data"]["AdGuardHome.yaml"])
-        rules = config["user_rules"]
-        from adguard_rules import CLUSTER, resolve
+        from adguard_rules import CLUSTER, rendered as adguard, resolve
 
         for client in ("local", "tailscale"):
             self.assertEqual(resolve(home("mx"), client), CLUSTER[client])
         # The public mx.<domain> is not rewritten.
         public = f"mx.{need('DOMAIN')}"
-        self.assertFalse([rule for rule in rules if public in rule])
+        self.assertFalse([rule for rule in adguard()["user_rules"] if public in rule])
         self.assertEqual(resolve(public, "local"), set())
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -53,7 +53,7 @@ It prints a token that works once and for five minutes. In a browser, open
 environment with that same link. The link the command prints itself holds the pod's
 address, which nothing outside the cluster reaches. A device unused for 30 days
 has to pair again. The box's log holds a pairing link of each start too; only
-cluster admins read it.
+cluster admins and the box's own agents can read it.
 
 T3 Connect, if a device should reach the box without Tailscale:
 

@@ -1,6 +1,7 @@
 # Sourced by the box's start.sh: tools, the work folder and Tahta's webhook.
 
-command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_NO_MODIFY_PATH=1 sh || exit 1
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_NO_MODIFY_PATH=1 sh
+command -v uv >/dev/null || { echo "uv is missing" >&2; exit 1; }
 if [ ! -x "$HOME/.local/node/bin/node" ]; then
   base=https://nodejs.org/dist/v24.24.0
   tmp=$(mktemp -d)
@@ -12,7 +13,8 @@ if [ ! -x "$HOME/.local/node/bin/node" ]; then
   tar -xJf "$tmp/$file" --strip-components=1 -C "$HOME/.local/node" || exit 1
   rm -rf "$tmp"
 fi
-command -v mise >/dev/null || curl -fsSL https://mise.run | MISE_VERSION=v2026.12.11 sh || exit 1
+command -v mise >/dev/null || curl -fsSL https://mise.run | MISE_VERSION=v2026.12.11 sh
+command -v mise >/dev/null || { echo "mise is missing" >&2; exit 1; }
 tools=$(sed 's/#.*//' /opt/box/mise-tools.txt | xargs)
 # One failed tool keeps mise from activating the others, so then one by one.
 mise use -g -y $tools || for tool in $tools; do

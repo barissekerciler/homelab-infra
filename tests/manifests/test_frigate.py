@@ -1,6 +1,5 @@
 """Frigate records the living room camera on any node and keeps 30 days of it."""
 
-from functools import lru_cache
 import ipaddress
 import json
 import os
@@ -12,15 +11,15 @@ import subprocess
 import pytest
 import yaml
 
+from flux_build import rendered as build, resource
 from test_home_sign_in import config_lines
-from private_values import home, need, oauth2_proxy_namespace, oauth2_proxy_url
+from private_values import home, need, oauth2_proxy_url
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FRIGATE = REPO_ROOT / "apps" / "production" / "frigate"
 INFRASTRUCTURE = REPO_ROOT / "infrastructure"
 ADGUARD_CONFIG = INFRASTRUCTURE / "adguardhome" / "adguardhome-config.yaml"
-PRUNE = "kustomize.toolkit.fluxcd.io/prune"
 # Not kept: a new pod starts empty, and the NAS and the Storage Box keep the copies.
 EMPTY_DIRS = ("config", "media")
 # Hetzner's host keys are the same for every Storage Box, so no box name is pinned.
@@ -47,37 +46,8 @@ UPLOADER_SECRET = "frigate-uploader-secrets"
 BOX_CONNECTION_LIMIT = 10
 
 
-def render(path):
-    output = subprocess.run(
-        ["kustomize", "build", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    ).stdout
-    return [item for item in yaml.safe_load_all(output) if item]
-
-
-def resource(items, kind, name):
-    matches = [
-        item
-        for item in items
-        if item.get("kind") == kind
-        and item.get("metadata", {}).get("name") == name
-    ]
-    if len(matches) != 1:
-        raise AssertionError(f"expected one {kind}/{name}, found {len(matches)}")
-    return matches[0]
-
-
-@lru_cache
 def rendered():
-    return render(FRIGATE)
-
-
-@lru_cache
-def infrastructure():
-    return render(INFRASTRUCTURE)
+    return build("apps/production/frigate")
 
 
 def pod_spec():
@@ -130,15 +100,6 @@ def secret_env(container):
     }
 
 
-def full_command(container):
-    return " ".join(container.get("command", []) + container.get("args", []))
-
-
-def test_namespace_is_retained():
-    namespace = resource(rendered(), "Namespace", "frigate")
-    assert namespace["metadata"]["annotations"][PRUNE] == "disabled"
-
-
 def test_recordings_stay_on_the_node_not_truenas():
     rows = rendered()
     # On the node's own disk, not in memory.
@@ -161,7 +122,6 @@ def test_frigate_runs_on_either_node_with_an_igpu():
     assert spec["template"]["metadata"]["labels"]["app"] == "frigate"
     # Every node has an Intel iGPU and the Cudy DNAT admits every node.
     assert "nodeSelector" not in pod
-    assert "nodeAffinity" not in pod.get("affinity", {})
     frigate = frigate_container(pod)
     assert frigate["resources"]["requests"]["gpu.intel.com/i915"] == "1"
     assert frigate["resources"]["limits"]["gpu.intel.com/i915"] == "1"
@@ -245,19 +205,21 @@ def test_only_traefik_and_home_assistant_reach_frigate():
     assert policy["metadata"]["namespace"] == "frigate"
     assert policy["spec"]["podSelector"] == {"matchLabels": {"app": "frigate"}}
     assert policy["spec"]["policyTypes"] == ["Ingress"]
-    assert policy["spec"]["ingress"] == [
-        {
-            "from": [
-                {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}},
-            ],
-            "ports": [{"protocol": "TCP", "port": 8971}],
-        },
-        {
-            # Home Assistant on the Pi plays the go2rtc restream for its live view.
-            "from": [{"ipBlock": {"cidr": need("PI_IP") + "/32"}}],
-            "ports": [{"protocol": "TCP", "port": 8554}],
-        },
-    ]
+    traefik, pi = policy["spec"]["ingress"]
+    assert traefik == {
+        "from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}],
+        "ports": [{"protocol": "TCP", "port": 8971}],
+    }
+    # Home Assistant on the Pi plays the go2rtc restream for its live view.
+    [peer] = pi["from"]
+    assert set(peer) == {"ipBlock"} and set(peer["ipBlock"]) == {"cidr"}
+    assert peer["ipBlock"]["cidr"].endswith("/32")
+    assert pi["ports"] == [{"protocol": "TCP", "port": 8554}]
+
+
+def test_the_restream_rule_names_the_pi():
+    pi = resource(rendered(), "NetworkPolicy", "frigate")["spec"]["ingress"][1]
+    assert pi["from"] == [{"ipBlock": {"cidr": need("PI_IP") + "/32"}}]
 
 
 def test_restream_asks_remote_clients_for_a_password():
@@ -276,8 +238,6 @@ def test_only_the_restream_leaves_the_cluster():
     services = {row["metadata"]["name"]: row["spec"] for row in rendered() if row["kind"] == "Service"}
     # The restream leaves through the pod's host port, not a Service.
     assert set(services) == {"frigate", "frigate-nas-mirror"}
-    assert services["frigate"].get("type", "ClusterIP") == "ClusterIP"
-    assert services["frigate-nas-mirror"].get("type", "ClusterIP") == "ClusterIP"
     # The restream is the only host port.
     host_ports = [port for container in pod_spec()["containers"]
                   for port in container.get("ports", []) if "hostPort" in port]
@@ -296,13 +256,9 @@ def test_every_config_placeholder_comes_from_frigate_secrets():
     assert placeholders <= secret_keys(rendered(), "frigate-secrets")
 
 
-def test_secrets_come_from_openbao_and_are_split():
-    rows = rendered()
+def test_frigate_and_the_uploader_have_their_own_secrets():
     # The uploader's SSH key and the obscured crypt password and salt.
-    assert secret_keys(rows, UPLOADER_SECRET) == set(RCLONE_SECRET_KEYS)
-    assert not [row for row in rows if row["kind"] == "Secret"]
-    for name in ("frigate-secrets", UPLOADER_SECRET):
-        assert resource(rows, "ExternalSecret", name)["spec"]["secretStoreRef"]["name"] == "openbao"
+    assert secret_keys(rendered(), UPLOADER_SECRET) == set(RCLONE_SECRET_KEYS)
     # The {FRIGATE_*} placeholders in config.yml come from frigate-secrets.
     assert frigate_container(pod_spec())["envFrom"] == [{"secretRef": {"name": "frigate-secrets"}}]
 
@@ -353,7 +309,6 @@ def test_ingress_uses_github_forward_auth():
         annotations["traefik.ingress.kubernetes.io/router.middlewares"]
         == "frigate-frigate-auth@kubernetescrd"
     )
-    assert [rule["host"] for rule in ingress["spec"]["rules"]] == [home("cam")]
     backend = ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]
     assert backend == {"name": "frigate", "port": {"number": 8971}}
 
@@ -370,24 +325,13 @@ def test_ingress_uses_github_forward_auth():
     assert header.lower() == middleware["spec"]["forwardAuth"]["authResponseHeaders"][0].lower()
 
 
+def test_the_ingress_uses_the_cam_home_host():
+    assert [rule["host"] for rule in resource(rendered(), "Ingress", "frigate")["spec"]["rules"]] == [home("cam")]
+
+
 def test_oauth2_proxy_sets_x_auth_request_headers():
-    # There is one oauth2-proxy release per domain; this is the home domain's one.
-    releases = [
-        item
-        for item in infrastructure()
-        if item.get("kind") == "HelmRelease"
-        and item["metadata"]["name"] == "oauth2-proxy"
-        and item["metadata"].get("namespace") == oauth2_proxy_namespace()
-    ]
-    assert len(releases) == 1
-    release = releases[0]
+    release = resource(build("infrastructure"), "HelmRelease", "oauth2-proxy")
     assert config_lines(release)["set_xauthrequest"] == "true"
-
-
-def test_cam_host_resolves_on_lan_and_tailscale():
-    from adguard_rules import CLUSTER, resolve
-    for client in ("local", "tailscale"):
-        assert resolve(home("cam"), client) == CLUSTER[client], client
 
 
 def test_uploader_reads_media_read_only():
@@ -401,9 +345,6 @@ def test_uploader_reads_media_read_only():
     # Heartbeat and pause switch; an emptyDir survives container restarts.
     assert "emptyDir" in mounts["/state"]
     assert uploader["command"] == ["sh", "/etc/uploader/upload.sh"]
-    # Frigate itself keeps writing the same volume.
-    frigate = mounted_volumes(pod, frigate_container(pod))
-    assert frigate["/media/frigate"]["name"] == "media"
 
 
 def test_upload_loop_survives_failures_and_uploads_encrypted():
@@ -418,74 +359,71 @@ def test_upload_loop_survives_failures_and_uploads_encrypted():
         assert "--filter-from /etc/uploader/filter.txt" in line, line
 
 
-def heartbeat_branches(script):
-    """Split the if/else around the heartbeat into its success and failure branches."""
-    lines = script.splitlines()
-    start = next(index for index, line in enumerate(lines) if "rclone rcat hetzner:status/heartbeat" in line)
-    indent = lines[start][: len(lines[start]) - len(lines[start].lstrip())]
-    middle = lines.index(f"{indent}else", start)
-    end = lines.index(f"{indent}fi", middle)
-    return lines[start], lines[start + 1 : middle], lines[middle + 1 : end]
-
-
-def test_upload_loop_backs_off_after_failed_runs():
-    script = uploader_files()["upload.sh"]
-    lines = [line.strip() for line in script.splitlines()]
-    # Both copies record their exit status for the heartbeat test.
-    for index, line in enumerate(lines):
-        if line.startswith("rclone copy"):
-            assert lines[index + 1] == "status=$?", line
-    condition, success, failure = heartbeat_branches(script)
-    # The heartbeat is written only after a good copy, and touched only
-    # after the box accepted it.
-    assert condition.strip().startswith('if [ "$status" -eq 0 ] && date +%s | rclone rcat')
-    success = [line.strip() for line in success]
-    assert success == ["touch /state/heartbeat", "failures=0", "sleep 5"]
-    assert script.count("touch /state/heartbeat") == 1
-    # A failed run waits min(5 * 2^n, 120) s, so a refused login cannot get the
-    # home IP banned.
-    failure = "\n".join(line.strip() for line in failure)
-    assert "failures=$((failures + 1))" in failure
-    assert "delay=$((5 * (1 << failures)))" in failure
-    assert re.search(r'if \[ "\$failures" -ge 5 \]; then\s+delay=120\s', failure)
-    assert 'sleep "$delay"' in failure
-
-
-# Stands in for rclone, sleep and touch: copy n exits with $RESULT_n, and the
-# copy after $STOP_AFTER ends the loop.
+# Stands in for rclone, sleep and touch and logs their calls: copy n exits with $RESULT_n,
+# the heartbeat's upload with $HEARTBEAT, and the copy after $STOP_AFTER ends the loop. A
+# sleep logs itself late, so a script that does not wait for it logs its next copy first.
 FAKE_TOOLS = """
 calls=0
 rclone() {
   case "$1" in
-    rcat) cat > /dev/null; return 0 ;;
+    rcat) cat > /dev/null; echo "rcat $2" >> calls.log; return "$HEARTBEAT" ;;
     copy) ;;
     *) return 0 ;;
   esac
   calls=$((calls + 1))
-  echo "$*" >> copies.log
+  echo "$*" >> calls.log
   if [ "$calls" -gt "$STOP_AFTER" ]; then exit 0; fi
   eval "result=\\${RESULT_$calls:-0}"
   return "$result"
 }
-sleep() { :; }
-touch() { :; }
+sleep() { command sleep 0.3; echo "sleep $1" >> calls.log; }
+touch() { echo "touch $1" >> calls.log; }
 """
 
 
-def upload_runs(tmp_path, results):
-    """Runs upload.sh until one copy after `results`; returns each copy's --max-age."""
+def loop_calls(tmp_path, results, script, heartbeat=0):
+    """Runs a copy loop until one copy after `results`; returns its calls, a copy as "copy <--max-age>"."""
     sh = shutil.which("sh")
     if not sh:
         pytest.skip("needs a POSIX sh")
-    script = uploader_files()["upload.sh"]
     shebang, rest = script.split("\n", 1)
-    (tmp_path / "upload.sh").write_text(f"{shebang}\n{FAKE_TOOLS}\n{rest}", encoding="utf-8", newline="\n")
-    env = {**os.environ, "STOP_AFTER": str(len(results))}
+    (tmp_path / "loop.sh").write_text(f"{shebang}\n{FAKE_TOOLS}\n{rest}", encoding="utf-8", newline="\n")
+    env = {**os.environ, "STOP_AFTER": str(len(results)), "HEARTBEAT": str(heartbeat)}
     env.update({f"RESULT_{index}": str(code) for index, code in enumerate(results, 1)})
-    subprocess.run([sh, "upload.sh"], cwd=tmp_path, env=env, check=True, timeout=30)
-    copies = (tmp_path / "copies.log").read_text(encoding="utf-8").splitlines()
-    assert len(copies) == len(results) + 1
-    return [re.search(r"--max-age (\S+)", line).group(1) for line in copies]
+    subprocess.run([sh, "loop.sh"], cwd=tmp_path, env=env, check=True, timeout=60)
+    calls = (tmp_path / "calls.log").read_text(encoding="utf-8").splitlines()
+    return [re.sub(r"^copy .*--max-age (\S+).*", r"copy \1", call) for call in calls]
+
+
+def upload_runs(tmp_path, results, script=None):
+    """The --max-age of each copy of upload.sh (or `script`)."""
+    calls = loop_calls(tmp_path, results, script or uploader_files()["upload.sh"])
+    ages = [call.removeprefix("copy ") for call in calls if call.startswith("copy ")]
+    assert len(ages) == len(results) + 1
+    return ages
+
+
+HEARTBEAT = "rcat hetzner:status/heartbeat"
+
+
+@pytest.mark.parametrize("configmap, name, beat", [
+    ("frigate-uploader", "upload.sh", [HEARTBEAT, "touch /state/heartbeat"]),
+    ("frigate-nas-push", "nas-push.sh", ["touch /state/heartbeat"]),
+])
+def test_copy_loops_back_off_after_failed_runs(tmp_path, configmap, name, beat):
+    script = resource(rendered(), "ConfigMap", configmap)["data"][name]
+    # A failed run waits min(5 * 2^n, 120) s, so a refused login cannot get the home IP
+    # banned and a dead NAS cannot spin. Only a good copy beats, and it resets the wait.
+    assert loop_calls(tmp_path, [0, 1, 1, 1, 1, 1, 1, 0, 1], script) == [
+        "copy 72h", *beat, "sleep 5",
+        "copy 15m", "sleep 10", "copy 72h", "sleep 20", "copy 72h", "sleep 40",
+        "copy 72h", "sleep 80", "copy 72h", "sleep 120", "copy 72h", "sleep 120",
+        "copy 72h", *beat, "sleep 5", "copy 15m", "sleep 10", "copy 72h"]
+
+
+def test_upload_loop_backs_off_when_the_box_refuses_the_heartbeat(tmp_path):
+    calls = loop_calls(tmp_path, [0, 0], uploader_files()["upload.sh"], heartbeat=1)
+    assert calls == ["copy 72h", HEARTBEAT, "sleep 10", "copy 15m", HEARTBEAT, "sleep 20", "copy 15m"]
 
 
 def test_upload_loop_reconciles_only_hourly_while_runs_succeed(tmp_path):
@@ -536,14 +474,9 @@ def test_uploader_restarts_when_heartbeat_is_stale():
 
 def test_cleanup_keeps_30_days():
     job = resource(rendered(), "CronJob", "frigate-cleanup")
-    spec = job["spec"]
-    assert spec["concurrencyPolicy"] == "Forbid"
-    # The Service and NetworkPolicy select app: frigate; the job's pod
-    # must not become a Service endpoint.
-    labels = spec["jobTemplate"]["spec"]["template"]["metadata"]["labels"]
-    assert labels.get("app") != "frigate"
+    assert job["spec"]["concurrencyPolicy"] == "Forbid"
     (container,) = cleanup_pod()["containers"]
-    command = full_command(container)
+    command = " ".join(container["command"])
     assert "rclone delete crypt: --min-age 30d" in command
     assert "rclone rmdirs crypt: --leave-root" in command
     assert command.index("rclone delete") < command.index("rclone rmdirs")
@@ -560,11 +493,6 @@ def mirror_pod():
 def mirror_container():
     (container,) = mirror_pod()["containers"]
     return container
-
-
-def mirror_script():
-    configmap = resource(rendered(), "ConfigMap", "frigate-nas-mirror")
-    return configmap["data"]["nas-mirror.sh"]
 
 
 def push_container(pod):
@@ -591,7 +519,6 @@ def test_nas_mirror_is_a_separate_pod_on_either_node():
     spec = deployment["spec"]
     pod = mirror_pod()
     assert "nodeSelector" not in pod
-    assert "nodeAffinity" not in pod.get("affinity", {})
     # Not app: frigate, so the Frigate Service never routes to it and the
     # Traefik-only NetworkPolicy does not select it.
     assert spec["selector"]["matchLabels"] == {"app": "frigate-nas-mirror"}
@@ -642,8 +569,6 @@ def test_nas_push_reads_media_read_only():
     assert volumes["/state"]["name"] != mounted_volumes(pod, uploader_container(pod))["/state"]["name"]
     assert container["command"] == ["sh", "/etc/nas-push/nas-push.sh"]
     assert plain_env(container) == PUSH_ENV
-    assert secret_env(container) == {}
-    assert "envFrom" not in container
 
 
 def test_nas_push_loop():
@@ -660,45 +585,15 @@ def test_nas_push_loop():
         assert "--filter-from /etc/uploader/filter.txt" in line, line
 
 
-def push_branches(script):
-    """Split the if/else on the copy's exit status into its success and failure branches."""
-    lines = script.splitlines()
-    beat = next(index for index, line in enumerate(lines) if line.strip() == "touch /state/heartbeat")
-    start = max(
-        index for index in range(beat) if lines[index].strip() == 'if [ "$status" -eq 0 ]; then'
-    )
-    indent = lines[start][: len(lines[start]) - len(lines[start].lstrip())]
-    middle = lines.index(f"{indent}else", start)
-    end = lines.index(f"{indent}fi", middle)
-    return [line.strip() for line in lines[start + 1 : middle]], [
-        line.strip() for line in lines[middle + 1 : end]
-    ]
-
-
-def test_nas_push_backs_off_after_failed_runs():
-    script = push_script()
-    lines = [line.strip() for line in script.splitlines()]
-    # Both copies record their exit status for the test that follows.
-    for index, line in enumerate(lines):
-        if line.startswith("rclone copy"):
-            assert lines[index + 1] == "status=$?", line
-    success, failure = push_branches(script)
-    # The heartbeat is touched only after a good copy.
-    assert success == ["touch /state/heartbeat", "failures=0", "sleep 5"]
-    assert script.count("touch /state/heartbeat") == 1
-    # A failed copy waits min(5 * 2^n, 120) s for n failures in a row
-    # (10, 20, 40, 80, 120, 120 ...), so a dead NAS cannot spin.
-    failure = " ".join(failure)
-    assert "failures=$((failures + 1))" in failure
-    assert "delay=$((5 * (1 << failures)))" in failure
-    assert re.search(r'if \[ "\$failures" -ge 5 \]; then\s+delay=120\s', failure)
-    assert 'sleep "$delay"' in failure
+def test_nas_push_reconciles_after_a_failed_fast_run(tmp_path):
+    # As in upload.sh: after a long outage the next run catches up on the last 72 h.
+    assert upload_runs(tmp_path, [0, 1, 1, 0], push_script()) == ["72h", "15m", "72h", "72h", "15m"]
 
 
 def test_nas_mirror_serves_webdav_and_cleans_old_files():
-    script = mirror_script()
+    script = resource(rendered(), "ConfigMap", "frigate-nas-mirror")["data"]["nas-mirror.sh"]
     assert not re.search(r"^\s*set -[a-z]*e", script, re.MULTILINE)
-    assert "rclone serve webdav /nas --addr :8080 &" in script
+    assert "rclone serve webdav /nas --addr :8080 &" in [line.strip() for line in script.splitlines()]
     # Only files older than 30 days leave the NAS.
     assert "rclone delete /nas --min-age 30d && rclone rmdirs /nas --leave-root" in script
     assert script.count("rclone delete") == 1

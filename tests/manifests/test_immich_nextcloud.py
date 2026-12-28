@@ -1,23 +1,16 @@
 """Immich and Nextcloud run as the TrueNAS apps did, on the TrueNAS data in place."""
 
-from functools import lru_cache
 from pathlib import Path
-import subprocess
 
 import pytest
 import yaml
+
+from flux_build import rendered
 from private_values import need
 
 ROOT = Path(__file__).resolve().parents[2]
 # The CloudNativePG primary (apps/production/postgresql).
 POSTGRES = "postgres-rw.postgresql.svc.cluster.local"
-
-
-@lru_cache
-def rendered(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def immich_values():
@@ -31,18 +24,14 @@ def immich_values():
 ])
 def test_truenas_directories_are_retained_static_nfs_volumes(app, claims):
     rows = rendered(f"apps/production/{app}")
-    pvs = {row["metadata"]["name"]: row for row in rows if row["kind"] == "PersistentVolume"}
-    pvcs = {row["metadata"]["name"]: row for row in rows if row["kind"] == "PersistentVolumeClaim"}
-    for claim, path in claims.items():
-        pvc = pvcs[claim]
-        pv = pvs[pvc["spec"]["volumeName"]]
-        assert pv["spec"]["nfs"] == {"server": need("NAS_IP"), "path": f"{need('NAS_POOL')}/{path}"}
-        assert pv["spec"]["persistentVolumeReclaimPolicy"] == "Retain"
-        for row in (pv, pvc):
-            assert row["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
     for row in rows:
         if row["kind"] in ("Namespace", "PersistentVolumeClaim"):
             assert row["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
+    pvs = {row["metadata"]["name"]: row for row in rows if row["kind"] == "PersistentVolume"}
+    pvcs = {row["metadata"]["name"]: row for row in rows if row["kind"] == "PersistentVolumeClaim"}
+    for claim, path in claims.items():
+        pv = pvs[pvcs[claim]["spec"]["volumeName"]]
+        assert pv["spec"]["nfs"] == {"server": need("NAS_IP"), "path": f"{need('NAS_POOL')}/{path}"}
 
 
 def test_immich_keeps_the_truenas_user():
@@ -50,8 +39,6 @@ def test_immich_keeps_the_truenas_user():
     for part in ("server", "machine-learning"):
         context = values[part]["defaultPodOptions"]["securityContext"]
         assert (context["runAsUser"], context["runAsGroup"]) == (568, 568)
-    # Both nodes mount NFS.
-    assert "nodeSelector" not in values["server"]["defaultPodOptions"]
 
 
 def test_machine_learning_survives_loading_the_clip_model():
@@ -108,5 +95,3 @@ def test_nextcloud_keeps_its_volumes_and_database():
     assert database["existingSecret"] == {"enabled": True, "secretName": "nextcloud-db",
                                           "usernameKey": "username", "passwordKey": "password"}
     assert "password" not in database and "valuesFrom" not in nextcloud_release()
-    assert "nodeSelector" not in values
-

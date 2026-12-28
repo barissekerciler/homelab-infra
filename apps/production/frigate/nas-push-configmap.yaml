@@ -10,8 +10,8 @@ data:
     # encrypted), to the NAS through the frigate-nas-mirror pod's WebDAV
     # server (remote nas:, from the environment), so they outlive this pod:
     # /media/frigate is an emptyDir. Every 5 s it copies the files changed in
-    # the last 15 min. At start and then every hour it reconciles the last
-    # 72 h, so the copy catches up after an outage.
+    # the last 15 min. At start, after a failed 15-min run and then every
+    # hour it reconciles the last 72 h, so the copy catches up after an outage.
     # After every good run it touches /state/heartbeat (the liveness probe
     # reads it). After a failed run it waits 10, 20, 40, 80, then 120 s, so a
     # dead NAS does not spin.
@@ -37,6 +37,11 @@ data:
         # --no-traverse looks up each new file instead of listing the share.
         rclone copy /media/frigate nas: --filter-from /etc/uploader/filter.txt --max-age 15m --no-traverse
         status=$?
+        # Files from the start of an outage longer than 15 min would wait for
+        # the hourly reconcile; the next run reconciles the last 72 h instead.
+        if [ "$status" -ne 0 ]; then
+          last_reconcile=0
+        fi
       fi
       if [ "$status" -eq 0 ]; then
         touch /state/heartbeat

@@ -45,11 +45,7 @@ def test_the_only_way_to_the_site_is_traefik():
         "podSelector": {"matchLabels": {"app": "codeview"}}, "policyTypes": ["Ingress"],
         "ingress": [{"from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}],
                      "ports": [{"protocol": "TCP", "port": 8080}]}]}
-    assert pod_labels() == {"app": "codeview"}
-
-
-def pod_labels():
-    return one("Deployment")["spec"]["template"]["metadata"]["labels"]
+    assert one("Deployment")["spec"]["template"]["metadata"]["labels"] == {"app": "codeview"}
 
 
 def test_the_code_of_strangers_stays_in_its_sandbox():
@@ -85,7 +81,7 @@ def test_only_named_accounts_read():
     # The site does not start when one of the first five is missing or empty, so none may be left out. The other two
     # are for the summaries under pull requests.
     assert settings() == {
-        "SITE": f"https://codeview.{need('DOMAIN')}",
+        "SITE": settings()["SITE"],
         "GITHUB_APP": "codeview-bariss-dev",
         "GITHUB_CLIENT_ID": ("github-app", "client-id", False),
         "GITHUB_CLIENT_SECRET": ("github-app", "client-secret", False),
@@ -101,8 +97,14 @@ def test_the_public_host_comes_through_the_tunnel():
     assert ingress["metadata"]["annotations"] == {"traefik.ingress.kubernetes.io/router.entrypoints": "web"}
     [rule] = ingress["spec"]["rules"]
     [path] = rule["http"]["paths"]
-    assert rule["host"] == f"codeview.{need('DOMAIN')}" and path["path"] == "/"
+    assert path["path"] == "/"
     assert path["backend"]["service"] == {"name": "codeview", "port": {"name": "http"}}
+
+
+def test_the_site_and_the_route_name_the_same_public_host():
+    [rule] = one("Ingress")["spec"]["rules"]
+    assert settings()["SITE"] == f"https://{rule['host']}"
+    assert rule["host"] == f"codeview.{need('DOMAIN')}"
 
 
 def test_the_image_is_the_one_jenkins_builds():

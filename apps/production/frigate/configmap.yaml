@@ -52,7 +52,7 @@ data:
     # SP1 (behind the Cudy port forward) has one stream: h264 1920x1080 at
     # 15 fps with AAC audio. go2rtc keeps the only connection to the camera.
     go2rtc:
-      # Home Assistant on the Pi plays the restream (restream-service.yaml).
+      # Home Assistant on the Pi plays the restream (hostPort 8554 in deployment.yaml).
       # go2rtc asks every client but loopback for these, so Frigate's own
       # 127.0.0.1 input needs none.
       rtsp:

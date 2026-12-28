@@ -2,8 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: gluetun
-  annotations:
-    reloader.stakater.com/auto: "true"
   labels:
     app: gluetun
 spec:
@@ -45,9 +43,6 @@ spec:
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6 # {"$imagepolicy": "flux-system:gluetun"}
           securityContext:
-            capabilities:
-              add:
-                - NET_ADMIN
             privileged: true
           ports:
             - containerPort: 8888
@@ -80,9 +75,7 @@ spec:
                 - /gluetun-entrypoint
                 - healthcheck
             initialDelaySeconds: 10
-            periodSeconds: 10
             timeoutSeconds: 5
-            failureThreshold: 3
           resources:
             limits:
               cpu: 200m

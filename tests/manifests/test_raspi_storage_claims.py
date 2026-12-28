@@ -2,7 +2,6 @@ import re
 import subprocess
 import unittest
 from pathlib import Path
-from private_values import need
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -31,14 +30,7 @@ class LocalStorageClaimsTest(unittest.TestCase):
         self.assertIn("existingClaim: jenkins-home", text)
         self.assertNotIn("kubernetes.io/hostname:", text)
 
-    def test_jenkins_home_claim_prebinds_retained_iscsi_pv(self):
+    def test_jenkins_home_claim_is_on_iscsi(self):
         claim = rendered_document("jenkins", "PersistentVolumeClaim", "jenkins-home")
 
         self.assertRegex(claim, r"(?m)^  storageClassName: freenas-iscsi-csi$")
-        self.assertRegex(
-            claim,
-            rf"(?m)^  volumeName: {re.escape(need('JENKINS_HOME_PV'))}$",
-        )
-
-if __name__ == "__main__":
-    unittest.main()

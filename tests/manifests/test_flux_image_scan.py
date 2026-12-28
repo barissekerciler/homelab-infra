@@ -1,12 +1,13 @@
 """A build that pushed a release image has Flux scan for it, and can ask Flux for nothing else."""
 
-from functools import lru_cache
 from pathlib import Path
 import re
-import subprocess
 
 import pytest
 import yaml
+
+import test_ai_box as ai_box
+from flux_build import rendered
 
 ROOT = Path(__file__).resolve().parents[2]
 # Tahta's and codeview's Jenkinsfiles are in their own repositories.
@@ -14,15 +15,8 @@ JENKINSFILES = {"claude-browser": "Jenkinsfile", "watchparty": "apps/production/
 IMAGES = {"tahta", "codeview", *JENKINSFILES}
 
 
-@lru_cache
-def rendered():
-    result = subprocess.run(["kustomize", "build", "apps/production/jenkins"], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=60, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
-
-
 def named(kind):
-    return {row["metadata"]["name"]: row for row in rendered() if row["kind"] == kind}
+    return {row["metadata"]["name"]: row for row in rendered("apps/production/jenkins") if row["kind"] == kind}
 
 
 def test_each_receiver_scans_only_its_own_image():
@@ -49,12 +43,15 @@ def test_the_secret_holds_the_address_flux_gives_each_receiver():
 
 
 def test_build_pods_reach_flux_only_at_the_webhook_receiver():
-    egress = named("NetworkPolicy")["jenkins-agents"]["spec"]["egress"]
-    rules = [rule for rule in egress if "flux-system" in str(rule)]
-    assert rules == [{
-        "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "flux-system"}},
-                "podSelector": {"matchLabels": {"app": "notification-controller"}}}],
-        "ports": [{"protocol": "TCP", "port": 9292}]}]
+    # The whole list: a wider rule would open Flux's other ports without naming flux-system.
+    assert named("NetworkPolicy")["jenkins-agents"]["spec"]["egress"] == [
+        ai_box.INTERNET,
+        ai_box.DNS,
+        {"to": [{"podSelector": {"matchLabels": {"app.kubernetes.io/component": "jenkins-controller"}}}],
+         "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 50000}]},
+        {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "flux-system"}},
+                 "podSelector": {"matchLabels": {"app": "notification-controller"}}}],
+         "ports": [{"protocol": "TCP", "port": 9292}]}]
 
 
 @pytest.mark.parametrize("image, path", JENKINSFILES.items())

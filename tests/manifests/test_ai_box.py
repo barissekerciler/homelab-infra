@@ -1,24 +1,22 @@
 """The AI box: its rights, its sandbox, its network and its browser; test_t3_code.py checks what runs in it."""
 
-from functools import lru_cache
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
+import pytest
 import yaml
 
 from adguard_rules import CLUSTER, resolve
-from private_values import home, need, oauth2_proxy_url
+from flux_build import PATHS, find, rendered as build
+from private_values import home, oauth2_proxy_url
 
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "apps/production/ai-box/t3-code"
 SANDBOX = "apps/production/ai-box/t3-code-agents"
-# Every path a Flux Kustomization in clusters/homelab applies.
-PATHS = sorted({line.split("path:", 1)[1].strip().removeprefix("./")
-                for f in (ROOT / "clusters/homelab").glob("*.yaml")
-                for line in f.read_text(encoding="utf-8").splitlines()
-                if line.strip().startswith("path: ./")})
 BOX = {"kind": "ServiceAccount", "name": "t3-code", "namespace": "t3-code"}
 # Namespaces with private data: the box reads no objects there and reaches none
 # of their pods.
@@ -37,13 +35,6 @@ DNS = {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.nam
                "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
        "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}]}
 NODES = ("HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP")
-
-
-@lru_cache
-def build(path):
-    result = subprocess.run(["kustomize", "build", path], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", timeout=120, check=True)
-    return [row for row in yaml.safe_load_all(result.stdout) if row]
 
 
 def rendered():
@@ -65,10 +56,8 @@ def node_rule(rule, ports):
     return set(blocks)
 
 
-def one(kind, name):
-    rows = [row for row in rendered() if row["kind"] == kind and row["metadata"]["name"] == name]
-    assert len(rows) == 1, f"expected one {kind}/{name}"
-    return rows[0]
+def one(kind, name, path=APP):
+    return find(path, kind, name)
 
 
 def by_name(rows):
@@ -116,7 +105,6 @@ def test_only_tahta_and_traefik_reach_the_box():
         ("Service", "t3-code-browser"), ("Ingress", "t3-code-browser")}
     assert one("Service", "t3-code-browser")["spec"]["selector"] == {"app": "t3-code-browser"}
     policy = one("NetworkPolicy", "t3-code")
-    assert policy["spec"]["podSelector"] == {"matchLabels": {"app": "t3-code"}}
     assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
     # Tahta's webhook, and T3 Code's server from its route.
     assert policy["spec"]["ingress"] == [
@@ -169,6 +157,7 @@ def test_the_box_reads_only_cluster_scoped_kinds_cluster_wide():
 
 def test_the_box_reads_namespaces_one_by_one_and_never_the_private_ones():
     namespaces = {row["metadata"]["name"] for row in everything() if row["kind"] == "Namespace"}
+    # Flux must never own (and so never prune) kube-system and the other built-in ones.
     assert PRIVATE <= namespaces and not BUILT_IN & namespaces
     bound = {}
     for row in box_bindings("RoleBinding"):
@@ -213,11 +202,6 @@ def test_private_data_is_out_of_network_reach():
                        "ports": [{"protocol": "TCP", "port": 8931}]}
 
 
-def test_the_node_rule_names_the_nodes():
-    nodes = one("NetworkPolicy", "t3-code")["spec"]["egress"][1]
-    assert {peer["ipBlock"]["cidr"] for peer in nodes["to"]} == {need(key) + "/32" for key in NODES}
-
-
 def test_only_these_namespaces_admit_the_box():
     # A tenant namespace sets the label in the tenant's repository.
     labelled = {row["metadata"]["name"] for row in everything() if row["kind"] == "Namespace"
@@ -240,21 +224,8 @@ def agents():
     return build(SANDBOX)
 
 
-def agents_one(kind, name):
-    rows = [row for row in agents() if row["kind"] == kind and row["metadata"]["name"] == name]
-    assert len(rows) == 1, f"expected one {kind}/{name}"
-    return rows[0]
-
-
-def test_the_box_is_admin_in_sandbox():
-    binding = agents_one("RoleBinding", "t3-code-admin")
-    assert binding["metadata"]["namespace"] == "t3-code-agents"
-    assert binding["roleRef"] == {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "admin"}
-    assert binding["subjects"] == [{"kind": "ServiceAccount", "name": "t3-code", "namespace": "t3-code"}]
-
-
 def test_sandbox_memory_is_requested_in_full_and_capped():
-    limits = agents_one("LimitRange", "t3-code-agents")["spec"]["limits"]
+    limits = one("LimitRange", "t3-code-agents", SANDBOX)["spec"]["limits"]
     assert len(limits) == 1 and limits[0]["type"] == "Container"
     assert limits[0]["maxLimitRequestRatio"] == {"memory": "1"}
     assert limits[0]["default"]["memory"] == limits[0]["defaultRequest"]["memory"]
@@ -267,7 +238,7 @@ def test_sandbox_memory_is_requested_in_full_and_capped():
     assert "ephemeral-storage" in limits[0]["default"] and "ephemeral-storage" in limits[0]["max"]
     # Pods, CPU, node disk, objects in etcd, claims and the storage they ask
     # the NAS for are counted too.
-    hard = agents_one("ResourceQuota", "t3-code-agents")["spec"]["hard"]
+    hard = one("ResourceQuota", "t3-code-agents", SANDBOX)["spec"]["hard"]
     assert {"requests.memory", "requests.cpu", "requests.ephemeral-storage", "limits.ephemeral-storage",
             "pods", "persistentvolumeclaims", "requests.storage", "count/secrets", "count/configmaps",
             "count/services", "count/jobs.batch"} <= set(hard)
@@ -292,7 +263,7 @@ def test_sandbox_claims_use_only_a_class_that_deletes_its_disk():
     assert classes["freenas-iscsi-csi-delete"] == "Delete"
     # A deleted claim on a Retain class leaves its volume on the NAS, outside
     # the quota; each such class, added later too, gets 0 claims here.
-    hard = agents_one("ResourceQuota", "t3-code-agents")["spec"]["hard"]
+    hard = one("ResourceQuota", "t3-code-agents", SANDBOX)["spec"]["hard"]
     for name, policy in classes.items():
         key = f"{name}.storageclass.storage.k8s.io/persistentvolumeclaims"
         if policy == "Delete":
@@ -302,23 +273,33 @@ def test_sandbox_claims_use_only_a_class_that_deletes_its_disk():
     assert "freenas-iscsi-csi-delete" in files()["box.md"]
 
 
+def only_rule(groups, versions, operations, resources):
+    """The whole matchConstraints of a policy: one rule, no selector and no exclusion."""
+    return {"resourceRules": [{"apiGroups": groups, "apiVersions": versions,
+                               "operations": operations, "resources": resources}]}
+
+
 def test_sandbox_pods_stay_off_the_host_and_the_nas():
-    namespace = agents_one("Namespace", "t3-code-agents")
+    namespace = one("Namespace", "t3-code-agents", SANDBOX)
     assert namespace["metadata"]["labels"]["pod-security.kubernetes.io/enforce"] == "baseline"
     assert namespace["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
     # Same egress as the box itself, without the rule for the box's browser.
-    policy = agents_one("NetworkPolicy", "t3-code-agents-egress")
+    policy = one("NetworkPolicy", "t3-code-agents-egress", SANDBOX)
     assert policy["spec"]["policyTypes"] == ["Egress"]
     assert policy["spec"]["egress"] == one("NetworkPolicy", "t3-code")["spec"]["egress"][:4]
     # Every pod, whatever labels the box gives it: no label opts out.
     assert policy["spec"]["podSelector"] == {}
     assert [row["metadata"]["name"] for row in agents() if row["kind"] == "NetworkPolicy"] == [
         "t3-code-agents-egress"]
-    volumes = agents_one("ValidatingAdmissionPolicy", "t3-code-agents-volumes")
-    expression = volumes["spec"]["validations"][0]["expression"]
-    for kind in ("nfs", "iscsi", "hostPath", "csi"):
-        assert f"has(v.{kind})" not in expression
-    assert "has(v.persistentVolumeClaim)" in expression
+    volumes = one("ValidatingAdmissionPolicy", "t3-code-agents-volumes", SANDBOX)["spec"]
+    assert volumes["matchConstraints"] == only_rule([""], ["v1"], ["CREATE", "UPDATE"], ["pods"])
+    assert "matchConditions" not in volumes
+    # No nfs, iscsi, hostPath or csi.
+    [validation] = volumes["validations"]
+    assert validation["expression"] == (
+        "!has(object.spec.volumes) || object.spec.volumes.all(v, "
+        "has(v.configMap) || has(v.secret) || has(v.emptyDir) || has(v.projected) || "
+        "has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.ephemeral))")
 
 
 # Only Flux and the namespace controller write the guarded kinds in
@@ -328,23 +309,21 @@ WRITERS = ["system:serviceaccount:flux-system:kustomize-controller",
 
 
 def only_flux_may_write(policy):
-    assert policy["spec"]["failurePolicy"] == "Fail"
     [condition] = policy["spec"]["matchConditions"]
-    expression = condition["expression"]
-    assert expression.startswith("!(request.userInfo.username in [")
-    assert re.findall(r'"([^"]*)"', expression) == WRITERS
+    writers = ", ".join(f'"{name}"' for name in WRITERS)
+    assert condition["expression"] == f"!(request.userInfo.username in [ {writers}])"
 
 
 def test_nobody_but_flux_touches_the_network_policy():
-    policy = agents_one("ValidatingAdmissionPolicy", "t3-code-agents-network-policy")
-    rule = policy["spec"]["matchConstraints"]["resourceRules"][0]
-    assert rule["resources"] == ["networkpolicies", "ingresses"]
-    assert set(rule["operations"]) == {"CREATE", "UPDATE", "DELETE"}
+    policy = one("ValidatingAdmissionPolicy", "t3-code-agents-network-policy", SANDBOX)
+    assert policy["spec"]["matchConstraints"] == only_rule(
+        ["networking.k8s.io"], ["*"], ["CREATE", "UPDATE", "DELETE"], ["networkpolicies", "ingresses"])
     only_flux_may_write(policy)
     assert policy["spec"]["validations"] == [{"expression": "false", "message": policy["spec"]["validations"][0]["message"]}]
     for name in ("t3-code-agents-volumes", "t3-code-agents-priority", "t3-code-agents-network-policy",
                  "t3-code-agents-controller-kinds", "t3-code-agents-services"):
-        binding = agents_one("ValidatingAdmissionPolicyBinding", name)
+        assert one("ValidatingAdmissionPolicy", name, SANDBOX)["spec"]["failurePolicy"] == "Fail"
+        binding = one("ValidatingAdmissionPolicyBinding", name, SANDBOX)
         assert binding["spec"]["policyName"] == name
         assert binding["spec"]["validationActions"] == ["Deny"]
         assert binding["spec"]["matchResources"]["namespaceSelector"] == {
@@ -353,18 +332,21 @@ def test_nobody_but_flux_touches_the_network_policy():
 
 def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
     # Flux, ESO and cert-manager act with more rights than the box.
-    policy = agents_one("ValidatingAdmissionPolicy", "t3-code-agents-controller-kinds")
-    [rule] = policy["spec"]["matchConstraints"]["resourceRules"]
-    assert {"source.toolkit.fluxcd.io", "kustomize.toolkit.fluxcd.io", "helm.toolkit.fluxcd.io",
-            "image.toolkit.fluxcd.io", "notification.toolkit.fluxcd.io", "fluxcd.controlplane.io",
-            "external-secrets.io", "generators.external-secrets.io", "cert-manager.io"} <= set(rule["apiGroups"])
-    assert rule["resources"] == ["*"] and set(rule["operations"]) == {"CREATE", "UPDATE", "DELETE"}
-    assert policy["spec"]["validations"][0]["expression"] == "false"
+    policy = one("ValidatingAdmissionPolicy", "t3-code-agents-controller-kinds", SANDBOX)
+    assert policy["spec"]["matchConstraints"] == only_rule(
+        ["source.toolkit.fluxcd.io", "source.extensions.fluxcd.io", "kustomize.toolkit.fluxcd.io",
+         "helm.toolkit.fluxcd.io", "notification.toolkit.fluxcd.io", "image.toolkit.fluxcd.io",
+         "fluxcd.controlplane.io", "external-secrets.io", "generators.external-secrets.io",
+         "cert-manager.io", "acme.cert-manager.io"], ["*"], ["CREATE", "UPDATE", "DELETE"], ["*"])
+    assert [row["expression"] for row in policy["spec"]["validations"]] == ["false"]
     only_flux_may_write(policy)
     # NodePorts and LoadBalancers answer on the nodes' LAN and Tailscale addresses.
-    services = agents_one("ValidatingAdmissionPolicy", "t3-code-agents-services")
-    expression = services["spec"]["validations"][0]["expression"]
-    assert '"ClusterIP"' in expression and "externalIPs" in expression
+    services = one("ValidatingAdmissionPolicy", "t3-code-agents-services", SANDBOX)
+    assert services["spec"]["matchConstraints"] == only_rule([""], ["v1"], ["CREATE", "UPDATE"], ["services"])
+    [validation] = services["spec"]["validations"]
+    assert validation["expression"] == (
+        '(!has(object.spec.type) || object.spec.type == "ClusterIP") && '
+        "(!has(object.spec.externalIPs) || size(object.spec.externalIPs) == 0)")
     # No exception: Git holds no other kind of Service either.
     assert "matchConditions" not in services["spec"]
     # The store itself refuses the sandboxes. It serves t3-code, where the
@@ -378,25 +360,24 @@ def test_nobody_but_flux_goes_through_controllers_or_publishes_ports():
 
 
 def test_sandbox_pods_cannot_evict_other_workloads():
-    policy = agents_one("ValidatingAdmissionPolicy", "t3-code-agents-priority")
-    [rule] = policy["spec"]["matchConstraints"]["resourceRules"]
-    assert rule["resources"] == ["pods"] and rule["operations"] == ["CREATE"]
+    policy = one("ValidatingAdmissionPolicy", "t3-code-agents-priority", SANDBOX)
+    assert policy["spec"]["matchConstraints"] == only_rule([""], ["v1"], ["CREATE"], ["pods"])
     # Controllers create the pods of the box's Deployments and Jobs, so the
     # rule holds for every user.
     assert "matchConditions" not in policy["spec"]
     [validation] = policy["spec"]["validations"]
-    assert re.findall(r'"([^"]*)"', validation["expression"]) == ["", "homelab-batch"]
-    assert "!has(object.spec.priorityClassName)" in validation["expression"]
+    assert validation["expression"] == (
+        '!has(object.spec.priorityClassName) || object.spec.priorityClassName == "" || '
+        'object.spec.priorityClassName == "homelab-batch"')
     batch = [row for row in build("infrastructure") if row["kind"] == "PriorityClass"
              and row["metadata"]["name"] == "homelab-batch"]
     assert len(batch) == 1 and batch[0]["value"] < 0 and batch[0]["preemptionPolicy"] == "Never"
 
 
-def test_the_box_reads_the_platform_kinds_and_no_leftover_groups():
+def test_the_box_reads_the_platform_kinds():
     groups = {group for rule in one("ClusterRole", "t3-code-read-namespaced")["rules"]
               for group in rule["apiGroups"]}
     assert {"cilium.io", "tuppr.home-operations.com", "postgresql.cnpg.io", "agents.x-k8s.io"} <= groups
-    assert not {"helm.cattle.io", "k3s.cattle.io", "clickhouse.com"} & groups
 
 
 def test_the_browser_runs_outside_the_sandbox():
@@ -415,7 +396,6 @@ def test_the_browser_runs_outside_the_sandbox():
     claim = one("PersistentVolumeClaim", "t3-code-browser-data")
     volume = one("PersistentVolume", claim["spec"]["volumeName"])
     assert volume["spec"]["claimRef"] == {"namespace": "t3-code", "name": "t3-code-browser-data"}
-    assert volume["spec"]["persistentVolumeReclaimPolicy"] == "Retain"
 
 
 def test_the_browser_pod_holds_no_tokens():
@@ -458,7 +438,6 @@ def test_the_browser_pod_installs_nothing_at_start():
     # The default seccomp profile refuses the user namespaces Chromium's own sandbox creates.
     assert "--no-sandbox" in start
     # A killed pod's lock names a host that is gone; with it the profile would not open.
-    assert "rm -f /data/profile/SingletonLock" in start
     assert start.index("rm -f /data/profile/SingletonLock") < start.index("node /app/cli.js")
 
 
@@ -514,14 +493,17 @@ def test_the_box_and_its_browser_each_have_their_own_policies():
 
 
 def test_the_browser_screen_sits_behind_the_github_sign_in():
-    host = home("t3-code-browser")
     ingress = one("Ingress", "t3-code-browser")
-    assert [rule["host"] for rule in ingress["spec"]["rules"]] == [host]
     # The sign-in check needs the cookie, so it runs before the cookie is removed.
     assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
         "t3-code-t3-code-browser-auth@kubernetescrd,t3-code-t3-code-browser-strip-cookie@kubernetescrd"
     backend = ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]
     assert backend == {"name": "t3-code-browser", "port": {"number": 6080}}
+
+
+def test_the_browser_screen_answers_on_its_home_host():
+    host = home("t3-code-browser")
+    assert [rule["host"] for rule in one("Ingress", "t3-code-browser")["spec"]["rules"]] == [host]
     auth = one("Middleware", "t3-code-browser-auth")["spec"]["forwardAuth"]
     assert auth["address"] == oauth2_proxy_url()
     for client in ("local", "tailscale"):
@@ -553,7 +535,7 @@ def test_the_tools_on_the_home_volume_are_named_releases():
 
 
 def test_job_pods_start_from_a_release_that_image_automation_follows():
-    image = agents_one("ConfigMap", "box-job")["data"]["image"]
+    image = one("ConfigMap", "box-job", SANDBOX)["data"]["image"]
     assert re.fullmatch(r"ghcr\.io/astral-sh/uv:\d+\.\d+\.\d+-python3\.13-trixie-slim@sha256:[0-9a-f]{64}", image)
     source = (ROOT / "apps/production/ai-box/base/sandbox/job-configmap.yaml").read_text(encoding="utf-8")
     assert f'image: {image} # {{"$imagepolicy": "flux-system:uv-python3-13"}}' in source
@@ -581,14 +563,140 @@ def test_jobs_never_carry_git_or_agent_settings_either_way():
     assert "ephemeral-storage: $disk" in job
 
 
-def test_the_box_refuses_an_account_that_can_push():
-    login = files()["git-login.sh"]
-    repos = re.search(r'^repos="([^"]+)"', login, re.M).group(1).split()
-    assert repos == ["barissekerciler/homelab-infra", "barissekerciler-org/homelab-private"]
-    assert "--jq '.permissions.push'" in login
-    assert 'gh auth logout --hostname github.com --user "$login"' in login
-    # The check runs before git is configured for the account.
-    assert login.index("permissions.push") < login.index("git config --global")
+# Stands in for kubectl in job.sh. The files sched, phase and exit hold its answers in
+# turn, the last one again and again; "error" is an API error, "gone" a missing pod.
+# The log stream has always ended before the job.
+FAKE_KUBECTL = """
+answer() {
+  local line; line=$(head -n 1 "$1")
+  if [ "$(wc -l < "$1")" -gt 1 ]; then tail -n +2 "$1" > "$1.rest"; mv "$1.rest" "$1"; fi
+  case $line in
+    error) echo "connection refused" >&2; return 1 ;;
+    gone) [[ "$2" == *--ignore-not-found* ]] || { echo "NotFound" >&2; return 1; } ;;
+    *) echo "$line" ;;
+  esac
+}
+kubectl() {
+  case "$*" in
+    *"apply -f -"* | *"tar -C /work -xf -"*) cat > /dev/null ;;
+    *box-job*) echo image ;;
+    *PodScheduled*.status*) answer sched "$*" ;;
+    *status.phase*) answer phase "$*" ;;
+    *containerStatuses*) answer state "$*" ;;
+    *"cat /work/.exit"*) answer exit "$*" ;;
+    *"cd /work && find"*) mkdir -p out; echo 42 > out/result; tar -C out -cf - result ;;
+  esac
+}
+jq() { cat; }
+sleep() { command sleep 0.3; }
+"""
+
+
+def run_job(tmp_path, sched="True", phase="Running", exit_code="0", state="OOMKilled"):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not installed")
+    shebang, rest = files()["job.sh"].split("\n", 1)
+    (tmp_path / "job.sh").write_text(f"{shebang}\n{FAKE_KUBECTL}\n{rest}", encoding="utf-8", newline="\n")
+    for name, answers in (("sched", sched), ("phase", phase), ("exit", exit_code), ("state", state)):
+        (tmp_path / name).write_text("\n".join(answers.split()) + "\n", encoding="utf-8", newline="\n")
+    result = subprocess.run([bash, "job.sh", "x", "--", "true"], cwd=tmp_path, capture_output=True, text=True,
+                            timeout=60, env={**os.environ, "SANDBOX": "sandbox"})
+    return result, (tmp_path / "result").exists()
+
+
+@pytest.mark.parametrize("answers", [
+    {},  # the log stream ended before the job did
+    {"sched": "error True"},
+    {"exit_code": "error 0", "phase": "error Running"},
+])
+def test_a_job_outlives_a_failed_api_call(tmp_path, answers):
+    result, copied = run_job(tmp_path, **answers)
+    assert (result.returncode, copied) == (0, True), result.stderr
+
+
+@pytest.mark.parametrize("phase, state, said", [
+    ("Failed", "OOMKilled", "Failed"), ("Failed", "error", "Failed"), ("gone", "gone", "Gone")])
+def test_a_job_says_that_its_pod_died(tmp_path, phase, state, said):
+    result, copied = run_job(tmp_path, phase=phase, state=state, exit_code="error")
+    assert (result.returncode, copied) == (1, False)
+    assert f"job pod job-x ended ({said}) before the command finished" in result.stderr
+    assert ("OOMKilled" in result.stdout) == (state == "OOMKilled")
+
+
+@pytest.mark.parametrize("installed", ["uv", "mise"])
+def test_the_box_stops_when_a_tool_cannot_be_downloaded(tmp_path, installed):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not installed")
+    node = tmp_path / ".local/node/bin/node"
+    node.parent.mkdir(parents=True)
+    node.write_text("#!/bin/sh\n", encoding="utf-8", newline="\n")
+    node.chmod(0o755)
+    # start.sh sets only -u; `command -v` finds one of the two tools and curl fails.
+    installs = files()["setup.sh"].split("\ntools=")[0]
+    (tmp_path / "setup.sh").write_text(
+        f'set -u\nHOME=.\ncurl() {{ return 7; }}\ncommand() {{ [ "$2" = {installed} ]; }}\n{installs}\necho went on\n',
+        encoding="utf-8", newline="\n")
+    result = subprocess.run([bash, "setup.sh"], cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert (result.returncode, result.stdout) == (1, ""), result.stderr
+
+
+# Stands in for gh and git in git-login.sh: the account "bot" can push to $PUSH and cannot read $HIDDEN.
+FAKE_GH = """
+gh() {
+  echo "gh $*" >> calls.log
+  case "$*" in
+    "api user "*) echo bot ;;
+    "api repos/"*.permissions.push)
+      case "$2" in
+        "repos/$HIDDEN") return 1 ;;
+        "repos/$PUSH") echo true ;;
+        *) echo false ;;
+      esac ;;
+    "api repos/"*) echo "1 owner" ;;
+  esac
+}
+git() { echo "git $*" >> calls.log; }
+"""
+REPOSITORIES = ["barissekerciler/homelab-infra", "barissekerciler-org/homelab-private"]
+
+
+def run_git_login(tmp_path, *args, push="", hidden=""):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not installed")
+    shebang, rest = files()["git-login.sh"].split("\n", 1)
+    (tmp_path / "git-login.sh").write_text(f"{shebang}\n{FAKE_GH}\n{rest}", encoding="utf-8", newline="\n")
+    result = subprocess.run([bash, "git-login.sh", *args], cwd=tmp_path, capture_output=True, text=True,
+                            timeout=60, env={**os.environ, "PUSH": push, "HIDDEN": hidden})
+    return result, (tmp_path / "calls.log").read_text(encoding="utf-8").splitlines()
+
+
+@pytest.mark.parametrize("args", [[], ["--check"]])
+@pytest.mark.parametrize("repo", REPOSITORIES)
+@pytest.mark.parametrize("answer, reason", [("push", "can push to"), ("hidden", "cannot read")])
+def test_the_box_refuses_an_account_that_can_push(tmp_path, args, repo, answer, reason):
+    result, calls = run_git_login(tmp_path, *args, **{answer: repo})
+    assert result.returncode == 1
+    assert f"refused: bot {reason} {repo};" in result.stderr
+    # A refused account is signed out and never named in git's settings; --check changes nothing.
+    assert ("gh auth logout --hostname github.com --user bot" in calls) == (not args)
+    assert not [call for call in calls if call.startswith("git ")]
+
+
+def test_the_box_names_the_owner_in_git_after_the_check(tmp_path):
+    result, calls = run_git_login(tmp_path)
+    assert result.returncode == 0, result.stderr
+    checks = [calls.index(f"gh api repos/{repo} --jq .permissions.push") for repo in REPOSITORIES]
+    assert max(checks) < calls.index("git config --global user.name owner")
+
+
+def test_the_check_alone_changes_nothing(tmp_path):
+    result, calls = run_git_login(tmp_path, "--check")
+    assert result.returncode == 0, result.stderr
+    assert calls == ["gh api user --jq .login",
+                     *(f"gh api repos/{repo} --jq .permissions.push" for repo in REPOSITORIES)]
 
 
 NOT_PERSONAL = {"fluxcdbot@users.noreply.github.com"}

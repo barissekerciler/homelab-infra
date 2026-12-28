@@ -9,7 +9,6 @@ spec:
   # A placeholder: each copy sets its own time.
   schedule: "@daily"
   concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:

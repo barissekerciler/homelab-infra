@@ -5,5 +5,5 @@ kind: ExtensionServiceConfig
 name: tailscale
 environment:
   - TS_AUTH_ONCE=true
-  # The nodes keep their own resolvers (machine.network.nameservers).
+  # The nodes keep their own resolvers (ResolverConfig in common.yaml).
   - TS_ACCEPT_DNS=false

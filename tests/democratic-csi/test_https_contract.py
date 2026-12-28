@@ -54,7 +54,3 @@ class DemocraticCsiHttpsContractTests(unittest.TestCase):
 
     def test_no_plaintext_sops_work_files_remain(self):
         self.assertEqual([], list(ROOT.rglob(".decrypted*")))
-
-
-if __name__ == "__main__":
-    unittest.main()

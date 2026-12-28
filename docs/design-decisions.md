@@ -53,17 +53,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   from Git on every start. Nothing in Grafana is state worth keeping; silences
   and the alerts' state are lost on restart, so an alert firing at the time
   sends once more.
-- **Prometheus keeps 65 days** (at most 54 GB on a 60 Gi iSCSI volume), so
-  two months of history, Home Assistant's included, are always there.
 - **Backups leave the cluster and the house.** SeaweedFS exists only because
   CloudNativePG's Barman Cloud plugin and OpenBao's snapshot agent write to S3,
   and it runs as a TrueNAS app, outside the cluster; MinIO's community edition
-  is archived upstream and ships no images. Every night the database backups
-  are copied out of it as plain files and uploaded, encrypted, to a Hetzner
-  Storage Box that keeps 10 daily snapshots; nothing else in SeaweedFS leaves
-  the NAS. Immich and Nextcloud are synced there too. The `postgres-pantry`
-  cluster is not backed up on purpose: its data is expendable. Failure
-  scenarios and what each one loses:
+  is archived upstream and ships no images. The database backups, Immich and
+  Nextcloud go to a Hetzner Storage Box every night. The `postgres-pantry`
+  cluster is not backed up on purpose: its data is expendable. The path of
+  each backup, failure scenarios and what each one loses:
   [Backups and disaster recovery](gitops.md#backups-and-disaster-recovery).
 - **Flux can push to Git, by choice.** Image automation commits new image tags
   to `main`, so the deploy key has write access, and whoever can read Secrets
@@ -131,7 +127,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **NetworkPolicies do not fence a pod's own node.** Cilium always admits
   traffic from the node a pod runs on (the kubelet's probes need it), so any
   process or host-network pod on that node gets past the pod's policy. Every
-  other pod, on either node, and the rest of the network are still filtered
+  other pod, on any node, and the rest of the network are still filtered
   ([talos/README.md](../talos/README.md#networkpolicies)).
 - **Coding agents in the cluster.** T3 Code runs five agents around the clock in
   one box. The box has

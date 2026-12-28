@@ -16,7 +16,7 @@ def test_pi_names_answer_only_the_pi(name, client):
 
 
 @pytest.mark.parametrize("client", CLIENTS)
-@pytest.mark.parametrize("name", ["grafana", "openbao", "tv", "any-new-ingress", "xraspi", "alpha"])
+@pytest.mark.parametrize("name", ["grafana", "openbao", "tv", "auth", "cam", "any-new-ingress", "xraspi", "alpha"])
 def test_every_other_name_answers_both_nodes(name, client):
     assert resolve(home(name), client) == CLUSTER[client]
 

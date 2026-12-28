@@ -1,9 +1,6 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  annotations:
-    configmap.reloader.stakater.com/reload: cloudflared
-    secret.reloader.stakater.com/reload: tunnel-credentials
   name: cloudflared
 spec:
   replicas: 1
@@ -30,7 +27,7 @@ spec:
             - run
           image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4 # {"$imagepolicy": "flux-system:cloudflared"}
           env:
-            - name: CLOUDFLARED_LOGLEVEL
+            - name: TUNNEL_LOGLEVEL
               # debug logs every request's headers (cookies, Authorization)
               # of all public traffic, readable by anyone with view rights.
               value: info

@@ -48,7 +48,7 @@
       "type": "stat",
       "id": 1,
       "title": "Nodes ready",
-      "description": "Nodes whose Ready condition is true (of 2).",
+      "description": "Nodes whose Ready condition is true (of 4).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -88,7 +88,7 @@
               },
               {
                 "color": "#0ca30c",
-                "value": 2
+                "value": 4
               }
             ]
           }
@@ -608,7 +608,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Per node: the Talos release (OS), Kubernetes and kernel version, whether it is Ready, time since boot, and CPU, memory and /var used now. `t -n <IP> version` shows the same.",
+      "description": "Per node: the Talos release (OS), Kubernetes and kernel version, whether it is Ready, time since boot, and CPU, memory and /var used now. `talosctl -n <IP> version` shows the same.",
       "gridPos": {
         "h": 5,
         "w": 24,
