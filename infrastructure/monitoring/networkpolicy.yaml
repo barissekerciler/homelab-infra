@@ -1,5 +1,5 @@
-# Prometheus, Alertmanager and Grafana: their own namespace, Traefik and the
-# AI box with its sandbox.
+# Prometheus and Grafana: their own namespace, Traefik and the AI box with its
+# sandbox.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -9,7 +9,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: [prometheus, alertmanager, grafana]
+        values: [prometheus, grafana]
   policyTypes:
     - Ingress
   ingress:

@@ -37,7 +37,7 @@ def test_the_tunnel_never_serves_home_hosts():
     deployment = one("infrastructure", "Deployment", "cloudflared")
     env = {row["name"]: row.get("value") for row in deployment["spec"]["template"]["spec"]["containers"][0]["env"]}
     # debug logs the headers of all public traffic.
-    assert env["CLOUDFLARED_LOGLEVEL"] == "info"
+    assert env["TUNNEL_LOGLEVEL"] == "info"
 
 
 def test_no_service_answers_on_node_ports():

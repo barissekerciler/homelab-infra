@@ -16,5 +16,4 @@ configMapGenerator:
       disableNameSuffixHash: true
 
 components:
-  # The AI box reads this namespace.
   - ../../apps/production/ai-box/read-access

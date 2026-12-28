@@ -32,8 +32,6 @@ spec:
         secretKeyRef:
           name: grafana-telegram
           key: chat-id
-    annotations:
-      reloader.stakater.com/auto: "true"
     resources:
       requests:
         cpu: 25m

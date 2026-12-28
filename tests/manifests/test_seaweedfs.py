@@ -1,12 +1,15 @@
 """SeaweedFS is a TrueNAS app that publishes only S3, each bucket key only reaches its own bucket, and the backup clients use it on the NAS."""
 
+import base64
 from functools import lru_cache
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import tomllib
 
+import pytest
 import yaml
 from private_values import need
 
@@ -94,6 +97,24 @@ def test_jwt_keys_sign_volume_and_filer_access():
     assert jwt["signing"]["read"]["key"] == "JWT_SIGNING_READ_KEY"
     assert jwt["filer_signing"]["key"] == "JWT_FILER_SIGNING_KEY"
     assert jwt["filer_signing"]["read"]["key"] == "JWT_FILER_SIGNING_READ_KEY"
+
+
+def test_a_failed_chown_still_gives_the_dataset_back(monkeypatch):
+    module = config()
+    owners = {}
+
+    def run(command, **_):
+        job = json.loads(command[-1])
+        if job["path"] == module.DATASET + "/config":
+            raise subprocess.CalledProcessError(1, command)
+        owners[job["path"]] = job["uid"]
+
+    monkeypatch.setattr(os, "getuid", lambda: 950, raising=False)
+    monkeypatch.setattr(os, "getgid", lambda: 950, raising=False)
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(subprocess.CalledProcessError):
+        exec(module.REMOTE, {"DATA": base64.b64encode(b"{}"), "ROOT": module.DATASET, "OWNER": module.OWNER})
+    assert owners == {module.DATASET: module.OWNER}
 
 
 def test_backup_clients_use_s3_on_the_nas():

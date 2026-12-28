@@ -17,7 +17,6 @@ DS = {"type": "prometheus", "uid": "prometheus"}
 SLOT = ["#3987e5", "#d95926", "#199e70", "#c98500"]
 NODE = {"homelab": SLOT[0], "homelab2": SLOT[1], "homelab3": SLOT[2], "homelab4": SLOT[3]}
 GOOD, WARN, SERIOUS, CRIT = "#0ca30c", "#fab219", "#ec835a", "#d03b3b"
-NEUTRAL = "#3987e5"
 
 # Cluster nodes only; the NAS has its own job and row.
 NODES = 'job="node-exporter"'
@@ -64,20 +63,20 @@ def row(title, y):
                    "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": []})
 
 
-def node_overrides(names, colours=None):
+def node_overrides(names):
     """Colour follows the entity; a second measure of the same entity is dashed."""
     out = []
     for name in names:
-        colour = (colours or NODE)[name.split(" ")[0]]
+        colour = NODE[name.split(" ")[0]]
         props = [{"id": "color", "value": {"mode": "fixed", "fixedColor": colour}}]
-        if any(word in name for word in ("NVMe", "out", "requested")):
+        if any(word in name for word in ("NVMe", "out")):
             props.append({"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 6]}})
         out.append({"matcher": {"id": "byName", "options": name}, "properties": props})
     return out
 
 
 def stat(title, expr, x, y, w=3, unit="none", thresholds=None, desc="", no_value="0", decimals=None,
-         link=None, mappings=None):
+         mappings=None):
     p = {
         "type": "stat", "id": nid(), "title": title, "description": desc, "datasource": DS,
         "gridPos": {"h": 4, "w": w, "x": x, "y": y},
@@ -93,8 +92,6 @@ def stat(title, expr, x, y, w=3, unit="none", thresholds=None, desc="", no_value
     }
     if decimals is not None:
         p["fieldConfig"]["defaults"]["decimals"] = decimals
-    if link:
-        p["fieldConfig"]["defaults"]["links"] = [{"title": link[0], "url": link[1], "targetBlank": True}]
     if mappings:
         p["fieldConfig"]["defaults"]["mappings"] = [{"type": "value", "options": {
             str(value): {"text": text, "index": i} for i, (value, text) in enumerate(mappings)}}]
@@ -128,7 +125,7 @@ def panel_link(title, panel):
 
 
 def bargauge(title, targets, x, y, w, h, unit="percentunit", thresholds=None, desc="", maximum=1,
-             min_size=16, overrides=None, decimals=1):
+             min_size=16, decimals=1):
     panels.append({
         "type": "bargauge", "id": nid(), "title": title, "description": desc, "datasource": DS,
         "gridPos": {"h": h, "w": w, "x": x, "y": y}, "targets": targets,
@@ -136,7 +133,7 @@ def bargauge(title, targets, x, y, w, h, unit="percentunit", thresholds=None, de
             "unit": unit, "min": 0, "max": maximum, "decimals": decimals,
             "color": {"mode": "thresholds"},
             "thresholds": thresholds or steps((None, GOOD), (0.7, WARN), (0.85, SERIOUS), (0.95, CRIT)),
-        }, "overrides": overrides or []},
+        }, "overrides": []},
         "options": {"orientation": "horizontal", "displayMode": "basic", "valueMode": "text",
                     "namePlacement": "left", "showUnfilled": True, "sizing": "manual",
                     "minVizHeight": min_size, "maxVizHeight": 28, "minVizWidth": 8,
@@ -146,16 +143,13 @@ def bargauge(title, targets, x, y, w, h, unit="percentunit", thresholds=None, de
 
 
 def timeseries(title, targets, x, y, w, h, unit, names=None, desc="", minimum=None, maximum=None,
-               stack=False, draw="line", extra_overrides=None, legend_calcs=("lastNotNull", "max"),
-               colours=None, decimals=None):
+               stack=False, draw="line", extra_overrides=None, legend_calcs=("lastNotNull", "max")):
     custom = {"drawStyle": draw, "lineWidth": 2, "fillOpacity": 12 if draw == "line" else 80,
               "gradientMode": "opacity" if draw == "line" else "none", "showPoints": "never",
               "spanNulls": True, "lineInterpolation": "smooth", "barAlignment": 0,
               "axisSoftMin": 0, "stacking": {"mode": "normal" if stack else "none", "group": "A"},
               "axisBorderShow": False, "axisPlacement": "auto"}
     defaults = {"unit": unit, "color": {"mode": "palette-classic"}, "custom": custom}
-    if decimals is not None:
-        defaults["decimals"] = decimals
     if minimum is not None:
         defaults["min"] = minimum
     if maximum is not None:
@@ -164,7 +158,7 @@ def timeseries(title, targets, x, y, w, h, unit, names=None, desc="", minimum=No
         "type": "timeseries", "id": nid(), "title": title, "description": desc, "datasource": DS,
         "gridPos": {"h": h, "w": w, "x": x, "y": y}, "targets": targets,
         "fieldConfig": {"defaults": defaults,
-                        "overrides": node_overrides(names or [], colours) + (extra_overrides or [])},
+                        "overrides": node_overrides(names or []) + (extra_overrides or [])},
         "options": {"legend": {"displayMode": "table", "placement": "right",
                                "calcs": list(legend_calcs), "showLegend": True},
                     "tooltip": {"mode": "multi", "sort": "desc"}},
@@ -174,7 +168,7 @@ def timeseries(title, targets, x, y, w, h, unit, names=None, desc="", minimum=No
 y = 0
 # ---- Headline tiles -------------------------------------------------------
 stat("Nodes ready", 'sum(kube_node_status_condition{condition="Ready",status="true"})', 0, y,
-     thresholds=steps((None, CRIT), (2, GOOD)), desc="Nodes whose Ready condition is true (of 2).")
+     thresholds=steps((None, CRIT), (len(NODE), GOOD)), desc=f"Nodes whose Ready condition is true (of {len(NODE)}).")
 stat("Pods running", 'sum(kube_pod_status_phase{phase="Running"})', 3, y,
      thresholds=steps((None, "#3987e5")))
 BAD_PHASE = 'phase=~"Pending|Failed|Unknown"'
@@ -253,7 +247,7 @@ usage = [{"id": "custom.cellOptions", "value": {"type": "color-text"}},
 panels.append({
     "type": "table", "id": nid(), "title": "Nodes", "datasource": DS,
     "description": "Per node: the Talos release (OS), Kubernetes and kernel version, whether it is Ready, "
-                   "time since boot, and CPU, memory and /var used now. `t -n <IP> version` shows the same.",
+                   "time since boot, and CPU, memory and /var used now. `talosctl -n <IP> version` shows the same.",
     "gridPos": {"h": 5, "w": 24, "x": 0, "y": y},
     "targets": [
         target("max by (node, internal_ip, os_image, kubelet_version, kernel_version) (kube_node_info)",
@@ -377,6 +371,13 @@ def disk_overrides(suffix=""):
     return out
 
 
+def fixed(colours):
+    """Overrides that pin each named series to its colour."""
+    return [{"matcher": {"id": "byName", "options": name},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": colour}}]}
+            for name, colour in colours.items()]
+
+
 disk_desc = ("pool1's two mirrors, its SSD read cache (L2ARC) and the NVMe boot disk, named by the SATA"
              " port they sit on.")
 timeseries("Disk temperature", [target(name_disks(
@@ -389,11 +390,7 @@ timeseries("CPU", [
     target(f'sum(rate(node_cpu_seconds_total{{{NAS},mode="iowait"}}[5m])) / {nas_cores}', "waiting on disk", "B"),
 ], 8, y, 8, 8, "percentunit", minimum=0, maximum=1, stack=True, legend_calcs=("mean", "max"),
     desc="All four cores. Waiting on disk (iowait) is idle time while the disks are busy, e.g. a Cloud Sync run.",
-    extra_overrides=[
-        {"matcher": {"id": "byName", "options": "busy"},
-         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": SLOT[0]}}]},
-        {"matcher": {"id": "byName", "options": "waiting on disk"},
-         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": SLOT[1]}}]}])
+    extra_overrides=fixed({"busy": SLOT[0], "waiting on disk": SLOT[1]}))
 timeseries("CPU temperature", [target(
     f'node_hwmon_temp_celsius{{{NAS},chip="platform_coretemp_0",sensor="temp1"}}', "package")],
     16, y, 8, 8, "celsius", desc="CPU package temperature (coretemp).")
@@ -407,13 +404,7 @@ timeseries("Memory", [
     target(mem_avail, "free", "C"),
 ], 0, y, 8, 8, "bytes", stack=True, legend_calcs=("lastNotNull",),
     desc="32 GB in total. ZFS keeps its read cache (ARC) in memory and gives it back under pressure.",
-    extra_overrides=[
-        {"matcher": {"id": "byName", "options": "system and apps"},
-         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": SLOT[0]}}]},
-        {"matcher": {"id": "byName", "options": "ZFS cache (ARC)"},
-         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": SLOT[1]}}]},
-        {"matcher": {"id": "byName", "options": "free"},
-         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#5f5e5a"}}]}])
+    extra_overrides=fixed({"system and apps": SLOT[0], "ZFS cache (ARC)": SLOT[1], "free": "#5f5e5a"}))
 
 
 def nas_disk_io(direction):
@@ -438,13 +429,6 @@ timeseries("Network", [
     extra_overrides=[{"matcher": {"id": "byName", "options": "out"},
                       "properties": [{"id": "custom.transform", "value": "negative-Y"}]}])
 y += 8
-
-
-def fixed(colours):
-    """Overrides that pin each named series to its colour."""
-    return [{"matcher": {"id": "byName", "options": name},
-             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": colour}}]}
-            for name, colour in colours.items()]
 
 
 # The SSD cache and the disks wear their Disk temperature colours, RAM the ARC colour of the Memory panel.
@@ -481,8 +465,6 @@ y += 8
 
 row("Workloads", y)
 y += 1
-# One row per pod (or waiting container) the "Pods in trouble" tile counts,
-# with the reason.
 bad_phase = f'max by (namespace, pod, phase) (kube_pod_status_phase{{{BAD_PHASE}}} == 1)'
 why = ('(max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason == 1)'
        ' or max by (namespace, pod, reason) (label_replace(kube_pod_status_unschedulable == 1, "reason", "Unschedulable", "", ""))'
@@ -519,7 +501,6 @@ bargauge("Reserved CPU left idle", [target(idle, "{{namespace}}/{{pod}}", "A", T
          thresholds=steps((None, GOOD), (0.25, WARN), (0.5, SERIOUS)),
          desc="CPU request minus CPU used: the first candidates for smaller requests.")
 y += 10
-ns_names = []
 timeseries("CPU by namespace", [target(
     'sum by (namespace) (rate(container_cpu_usage_seconds_total{container!="",image!=""}[5m]))', "{{namespace}}")],
     0, y, 12, 9, "suffix: cores", stack=True, legend_calcs=("mean", "max"))

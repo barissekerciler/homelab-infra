@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - priority-classes
   - cilium
-  - oauth2-proxy
+  - oauth2-proxy/home-bariss-dev
   - adguardhome
   - reloader
   - cloudflared

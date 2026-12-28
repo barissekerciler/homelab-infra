@@ -103,12 +103,10 @@ Adding a bucket:
 
 ## Offsite copy and restore
 
-The dataset has no Cloud Sync task: buckets stay on the NAS. The database
-backups reach the Hetzner Storage Box as plain files through
-`pool1/apps/db-dumps` instead: the CronJobs `postgresql-backup-copy` and
-`openbao-snapshot-copy` copy their buckets there every night, and the Cloud
-Sync task "Hetzner: database dumps" uploads it. Another bucket added here for
-other backups therefore stays local unless a copy job is added for it.
+The dataset has no Cloud Sync task: buckets stay on the NAS, and nightly copy
+jobs take the database backups offsite
+([docs/gitops.md](../../../docs/gitops.md#backups-and-disaster-recovery)).
+Another bucket added here stays local unless a copy job is added for it.
 
 Losing this dataset loses no backup older than the last nightly copy:
 rebuild it empty (above), take a new base backup and snapshot, and restore

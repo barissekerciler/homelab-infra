@@ -105,6 +105,17 @@ def test_node_panels_pick_their_job():
                 assert 'job="node-exporter"' in expr or 'job="truenas"' in expr, (panel["title"], expr)
 
 
+def test_node_tile_is_green_only_with_every_node_ready():
+    panels = {panel["title"]: panel for panel in json.loads(
+        resource("ConfigMap", "grafana-dashboards-homelab")["data"]["homelab.json"])["panels"]
+        if panel["type"] != "row"}
+    nodes = {target["legendFormat"].split()[0] for target in panels["Disk (/var)"]["targets"]}
+    tile = panels["Nodes ready"]
+    assert tile["fieldConfig"]["defaults"]["thresholds"]["steps"][-1]["value"] == len(nodes) == 4
+    assert f"(of {len(nodes)})" in tile["description"]
+    assert "`talosctl -n <IP> version`" in panels["Nodes"]["description"]
+
+
 def test_truenas_is_scraped_without_per_dataset_series():
     scrape = resource("ScrapeConfig", "truenas", path="infrastructure/configs")["spec"]
     assert scrape["jobName"] == "truenas"
