@@ -79,7 +79,9 @@ try {
     $env:RCLONE_CONFIG_CAM_PASSWORD2 = (& $rc obscure (Plain $s)).Trim()
     Remove-Variable p, s
 
-    $days = & $rc --config NUL lsf cam:recordings --dirs-only 2>$null
+    $days = & $rc --config NUL lsf cam:recordings --dirs-only
+    # A wrong password or salt gives exit 3, a folder not found; anything else is not about them.
+    if ($LASTEXITCODE -notin 0, 3) { throw "rclone could not list the recordings (exit $LASTEXITCODE): check the login and the network." }
     if (-not $days) { throw 'No readable folders: the password or the salt is wrong.' }
     if (-not $Day) {
         Write-Host 'Days on the Storage Box (UTC). Run again with -Day <day> [-Hour <HH>]:' -ForegroundColor Cyan

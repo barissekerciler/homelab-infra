@@ -71,9 +71,8 @@ spec:
 EOF
 trap 'kubectl -n "$ns" delete pod "$name" --ignore-not-found --wait=false >/dev/null 2>&1' EXIT
 # Fail fast when no node has room, instead of waiting for the image pull.
-sched=
 for _ in $(seq 1 12); do
-  sched=$(kubectl -n "$ns" get pod "$name" -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}' 2>/dev/null)
+  sched=$(kubectl -n "$ns" get pod "$name" -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}') || true
   [ "$sched" = True ] && break
   sleep 5
 done
@@ -89,15 +88,16 @@ kubectl -n "$ns" exec "$name" -- touch /work/.start
 kubectl -n "$ns" logs -f "$name" &
 logs=$!
 while ! status=$(kubectl -n "$ns" exec "$name" -- cat /work/.exit 2>/dev/null); do
-  phase=$(kubectl -n "$ns" get pod "$name" -o jsonpath='{.status.phase}' 2>/dev/null || echo Gone)
+  # Only an empty answer means that the pod is gone; an API error is tried again.
+  phase=$(kubectl -n "$ns" get pod "$name" --ignore-not-found -o jsonpath='{.status.phase}') || { sleep 5; continue; }
   case $phase in
     Running|Pending) sleep 5 ;;
-    *) kill "$logs" 2>/dev/null
-       kubectl -n "$ns" get pod "$name" -o jsonpath='{.status.containerStatuses[0].state}{"\n"}' 2>/dev/null
-       echo "job pod $name ended ($phase) before the command finished" >&2
+    *) kill "$logs" 2>/dev/null || true
+       kubectl -n "$ns" get pod "$name" -o jsonpath='{.status.containerStatuses[0].state}{"\n"}' 2>/dev/null || true
+       echo "job pod $name ended (${phase:-Gone}) before the command finished" >&2
        exit 1 ;;
   esac
 done
-sleep 1; kill "$logs" 2>/dev/null; wait "$logs" 2>/dev/null || true
+sleep 1; kill "$logs" 2>/dev/null || true; wait "$logs" 2>/dev/null || true
 kubectl -n "$ns" exec "$name" -- sh -c "cd /work && find . -mindepth 1 -maxdepth 1 -print0 | tar --exclude=./.start --exclude=./.exit $skip -cf - --null -T -" | tar -C "$dir" -xf -
 exit "$status"

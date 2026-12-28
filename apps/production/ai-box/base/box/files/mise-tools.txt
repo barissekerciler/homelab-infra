@@ -1,5 +1,5 @@
-kubectl@1.33
-flux2@2.9
+kubectl@1.36
+flux2@2.10
 helm@3
 kustomize@5
 kubeconform@0

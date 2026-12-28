@@ -18,8 +18,6 @@ spec:
             # keys the box runs, only without Tahta.
             - name: WAKE_AGENT
               value: claude@baris,codex@baris,antigravity@baris,grok-build@baris,opencode@baris
-            - name: TAHTA_KEY
-              $patch: delete
             - name: TAHTA_KEY_CLAUDE
               valueFrom:
                 secretKeyRef:

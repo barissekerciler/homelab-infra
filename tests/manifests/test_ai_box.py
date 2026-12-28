@@ -1,10 +1,13 @@
 """The AI box: its rights, its sandbox, its network and its browser; test_t3_code.py checks what runs in it."""
 
 from functools import lru_cache
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
+import pytest
 import yaml
 
 from adguard_rules import CLUSTER, resolve
@@ -579,6 +582,85 @@ def test_jobs_never_carry_git_or_agent_settings_either_way():
     assert {f"--exclude=./{name}" for name in (".git", ".claude", ".codex", ".gemini", ".agents", ".cursor", ".opencode")} <= set(skip.split())
     # The pod states its node disk, which the sandbox's quota counts.
     assert "ephemeral-storage: $disk" in job
+
+
+# Stands in for kubectl in job.sh. The files sched, phase and exit hold its answers in
+# turn, the last one again and again; "error" is an API error, "gone" a missing pod.
+# The log stream has always ended before the job.
+FAKE_KUBECTL = """
+answer() {
+  local line; line=$(head -n 1 "$1")
+  if [ "$(wc -l < "$1")" -gt 1 ]; then tail -n +2 "$1" > "$1.rest"; mv "$1.rest" "$1"; fi
+  case $line in
+    error) echo "connection refused" >&2; return 1 ;;
+    gone) [[ "$2" == *--ignore-not-found* ]] || { echo "NotFound" >&2; return 1; } ;;
+    *) echo "$line" ;;
+  esac
+}
+kubectl() {
+  case "$*" in
+    *"apply -f -"* | *"tar -C /work -xf -"*) cat > /dev/null ;;
+    *box-job*) echo image ;;
+    *PodScheduled*.status*) answer sched "$*" ;;
+    *status.phase*) answer phase "$*" ;;
+    *containerStatuses*) answer state "$*" ;;
+    *"cat /work/.exit"*) answer exit "$*" ;;
+    *"cd /work && find"*) mkdir -p out; echo 42 > out/result; tar -C out -cf - result ;;
+  esac
+}
+jq() { cat; }
+sleep() { command sleep 0.3; }
+"""
+
+
+def run_job(tmp_path, sched="True", phase="Running", exit_code="0", state="OOMKilled"):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not installed")
+    shebang, rest = files()["job.sh"].split("\n", 1)
+    (tmp_path / "job.sh").write_text(f"{shebang}\n{FAKE_KUBECTL}\n{rest}", encoding="utf-8", newline="\n")
+    for name, answers in (("sched", sched), ("phase", phase), ("exit", exit_code), ("state", state)):
+        (tmp_path / name).write_text("\n".join(answers.split()) + "\n", encoding="utf-8", newline="\n")
+    result = subprocess.run([bash, "job.sh", "x", "--", "true"], cwd=tmp_path, capture_output=True, text=True,
+                            timeout=60, env={**os.environ, "SANDBOX": "sandbox"})
+    return result, (tmp_path / "result").exists()
+
+
+@pytest.mark.parametrize("answers", [
+    {},  # the log stream ended before the job did
+    {"sched": "error True"},
+    {"exit_code": "error 0", "phase": "error Running"},
+])
+def test_a_job_outlives_a_failed_api_call(tmp_path, answers):
+    result, copied = run_job(tmp_path, **answers)
+    assert (result.returncode, copied) == (0, True), result.stderr
+
+
+@pytest.mark.parametrize("phase, state, said", [
+    ("Failed", "OOMKilled", "Failed"), ("Failed", "error", "Failed"), ("gone", "gone", "Gone")])
+def test_a_job_says_that_its_pod_died(tmp_path, phase, state, said):
+    result, copied = run_job(tmp_path, phase=phase, state=state, exit_code="error")
+    assert (result.returncode, copied) == (1, False)
+    assert f"job pod job-x ended ({said}) before the command finished" in result.stderr
+    assert ("OOMKilled" in result.stdout) == (state == "OOMKilled")
+
+
+@pytest.mark.parametrize("installed", ["uv", "mise"])
+def test_the_box_stops_when_a_tool_cannot_be_downloaded(tmp_path, installed):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not installed")
+    node = tmp_path / ".local/node/bin/node"
+    node.parent.mkdir(parents=True)
+    node.write_text("#!/bin/sh\n", encoding="utf-8", newline="\n")
+    node.chmod(0o755)
+    # start.sh sets only -u; `command -v` finds one of the two tools and curl fails.
+    installs = files()["setup.sh"].split("\ntools=")[0]
+    (tmp_path / "setup.sh").write_text(
+        f'set -u\nHOME=.\ncurl() {{ return 7; }}\ncommand() {{ [ "$2" = {installed} ]; }}\n{installs}\necho went on\n',
+        encoding="utf-8", newline="\n")
+    result = subprocess.run([bash, "setup.sh"], cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert (result.returncode, result.stdout) == (1, ""), result.stderr
 
 
 def test_the_box_refuses_an_account_that_can_push():

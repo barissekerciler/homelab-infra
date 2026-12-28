@@ -80,23 +80,11 @@ replacements:
         fieldPaths:
           - subjects.0.name
           - subjects.0.namespace
-      - select:
-          kind: ExternalSecret
-          name: tahta-key
-        fieldPaths:
-          - spec.data.0.remoteRef.key
-        options:
-          delimiter: "/"
   - source:
       kind: ConfigMap
       name: box-values
       fieldPath: data.agent
     targets:
-      - select:
-          kind: Deployment
-          name: box
-        fieldPaths:
-          - spec.template.spec.containers.0.env.[name=^WAKE_AGENT$].value
       - select:
           kind: Deployment
           name: box

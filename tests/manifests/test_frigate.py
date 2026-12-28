@@ -472,12 +472,12 @@ touch() { :; }
 """
 
 
-def upload_runs(tmp_path, results):
-    """Runs upload.sh until one copy after `results`; returns each copy's --max-age."""
+def upload_runs(tmp_path, results, script=None):
+    """Runs upload.sh (or `script`) until one copy after `results`; returns each copy's --max-age."""
     sh = shutil.which("sh")
     if not sh:
         pytest.skip("needs a POSIX sh")
-    script = uploader_files()["upload.sh"]
+    script = script or uploader_files()["upload.sh"]
     shebang, rest = script.split("\n", 1)
     (tmp_path / "upload.sh").write_text(f"{shebang}\n{FAKE_TOOLS}\n{rest}", encoding="utf-8", newline="\n")
     env = {**os.environ, "STOP_AFTER": str(len(results))}
@@ -693,6 +693,11 @@ def test_nas_push_backs_off_after_failed_runs():
     assert "delay=$((5 * (1 << failures)))" in failure
     assert re.search(r'if \[ "\$failures" -ge 5 \]; then\s+delay=120\s', failure)
     assert 'sleep "$delay"' in failure
+
+
+def test_nas_push_reconciles_after_a_failed_fast_run(tmp_path):
+    # As in upload.sh: after a long outage the next run catches up on the last 72 h.
+    assert upload_runs(tmp_path, [0, 1, 1, 0], push_script()) == ["72h", "15m", "72h", "72h", "15m"]
 
 
 def test_nas_mirror_serves_webdav_and_cleans_old_files():

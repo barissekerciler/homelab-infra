@@ -4,8 +4,6 @@ metadata:
   name: box
   labels:
     app: box
-  annotations:
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   # One writer for the RWO home volume.
@@ -23,7 +21,6 @@ spec:
       priorityClassName: box
       hostname: homelab-agent-agent
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 30
       initContainers:
         # The home volume hides the image's /home/vscode; copy it in once.
         - name: seed-home
@@ -81,13 +78,6 @@ spec:
               value: browser
             - name: BROWSER_HOST
               value: browser.box.svc.cluster.local:8931
-            - name: TAHTA_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: tahta-key
-                  key: TAHTA_KEY
-            - name: WAKE_AGENT
-              value: agent
             # The key tahta.home.bariss.dev/agents shows.
             - name: TAHTA_PUBLIC_KEY
               value: -9ZKxCwtI-rHBQtoRm7qH9g5B5qjqWAqS_k5QZsPL78

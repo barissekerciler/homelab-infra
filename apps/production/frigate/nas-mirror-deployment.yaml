@@ -6,9 +6,6 @@ metadata:
   name: frigate-nas-mirror
   labels:
     app: frigate-nas-mirror
-  annotations:
-    # The script is read only at start.
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   strategy:

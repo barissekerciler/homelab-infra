@@ -4,8 +4,6 @@ metadata:
   name: browser
   labels:
     app: browser
-  annotations:
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   # One Chromium per profile, and the volume is RWO.
@@ -61,7 +59,6 @@ spec:
           readinessProbe:
             tcpSocket:
               port: mcp
-            periodSeconds: 10
           resources:
             requests:
               cpu: 25m

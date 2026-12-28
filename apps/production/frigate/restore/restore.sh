@@ -3,7 +3,8 @@
 # Storage Box SSH key in an agent (or the main account's password) and the
 # crypt password and salt. Days and hours are UTC; see README.md.
 #
-#   STORAGE_BOX=u123456 ./restore.sh  # list the days
+#   export STORAGE_BOX=u123456        # the Storage Box main account
+#   ./restore.sh                      # list the days
 #   ./restore.sh 2026-10-16           # one day
 #   ./restore.sh 2026-10-16 08        # one hour
 #   BOX_PASSWORD=1 ./restore.sh ...   # log in with the main account's password instead
@@ -60,7 +61,13 @@ RCLONE_CONFIG_CAM_PASSWORD=$(rclone obscure "$crypt_pass"); export RCLONE_CONFIG
 RCLONE_CONFIG_CAM_PASSWORD2=$(rclone obscure "$crypt_salt"); export RCLONE_CONFIG_CAM_PASSWORD2
 unset crypt_pass crypt_salt
 
-days=$(rc lsf cam:recordings --dirs-only 2>/dev/null || true)
+status=0
+days=$(rc lsf cam:recordings --dirs-only) || status=$?
+# A wrong password or salt gives exit 3, a folder not found; anything else is not about them.
+if [[ $status -ne 0 && $status -ne 3 ]]; then
+  echo "rclone could not list the recordings (exit $status): check the login and the network." >&2
+  exit 1
+fi
 [[ -n $days ]] || { echo "No readable folders: the password or the salt is wrong." >&2; exit 1; }
 if [[ -z $day ]]; then
   echo "Days on the Storage Box (UTC). Run again with: $0 <day> [<HH>]"

@@ -4,12 +4,9 @@ metadata:
   name: frigate
   labels:
     app: frigate
-  annotations:
-    # The init container reads config.yml only at start.
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
-  # One writer for the SQLite database and the RWO volumes.
+  # Only one pod at a time may read the camera and hold hostPort 8554.
   strategy:
     type: Recreate
   selector:
