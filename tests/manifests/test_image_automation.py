@@ -18,7 +18,7 @@ AUTOMATION = ROOT / "infrastructure/image-update-automation"
 MARKER = re.compile(r'#\s*\{"\$imagepolicy":\s*"flux-system:([a-z0-9-]+)(?::(tag|name|digest))?"\}')
 IMAGE = re.compile(r"^\s*(?:- )?image:\s+(\S+)")
 CHART_VERSION = "{{ .Chart.AppVersion }}"
-TAG = re.compile(r"^\s+tag:\s+\S")
+TAG = re.compile(r"(?:^\s+|[{,]\s*)tag:\s+\S")
 LABEL = {"image-automation": "flux-system-apps"}
 TUPPR = {"talos", "kubelet"}
 
@@ -69,10 +69,10 @@ def test_every_image_line_has_a_marker():
 def test_helm_releases_set_no_image_tag():
     tagged = []
     for path in manifest_files():
-        if path.name != "release.yaml":
+        if not any(row.get("kind") == "HelmRelease" for row in documents(path)):
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if TAG.match(line):
+            if TAG.search(line):
                 tagged.append(f"{path.relative_to(ROOT)}:{number}")
     assert tagged == []
 

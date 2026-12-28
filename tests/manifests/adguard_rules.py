@@ -40,17 +40,13 @@ def rendered():
     return yaml.safe_load(text)
 
 
-def rules():
-    return rendered()["user_rules"]
-
-
 def _covers(domain, name):
     return name == domain or name.endswith("." + domain)
 
 
 def resolve(name, client):
     answers = set()
-    for rule in rules():
+    for rule in rendered()["user_rules"]:
         if rule.startswith(("!", "@@")) or "$" not in rule:
             continue
         pattern, _, modifiers = rule.partition("$")

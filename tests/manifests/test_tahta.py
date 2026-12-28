@@ -94,8 +94,8 @@ def test_people_sign_in_first_and_write_only_through_the_pages_forms():
     route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [_, rule] = route["routes"]
-    assert rule["match"] == (
-        f"Host(`{home('tahta')}`) && (Method(`GET`) || (Method(`POST`) && ("
+    assert rule["match"].partition(" && ")[2] == (
+        "(Method(`GET`) || (Method(`POST`) && ("
         "PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`) || "
         "PathPrefix(`/people`) || PathPrefix(`/work/`))))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
@@ -125,11 +125,22 @@ def test_an_agent_has_one_name_in_all_its_places():
 
 def test_agents_outside_the_cluster_need_only_a_key():
     [rule, _] = one("IngressRoute", "tahta")["spec"]["routes"]
-    assert rule["match"] == (f"Host(`{home('tahta')}`) && (Path(`/mcp`) || Path(`/mcp/`) || Path(`/waiting`)"
-                             " || (PathPrefix(`/shared/`) && (Method(`GET`) || Method(`PUT`))))")
+    assert rule["match"].partition(" && ")[2] == (
+        "(Path(`/mcp`) || Path(`/mcp/`) || Path(`/waiting`)"
+        " || (PathPrefix(`/shared/`) && (Method(`GET`) || Method(`PUT`))))")
     assert rule["priority"] == 1000
     assert rule["middlewares"] == [{"name": "tahta-strip-cookie"}]
     assert rule["services"] == [{"name": "tahta", "port": 8765}]
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value") for row in container["env"]}
-    assert home("tahta") in env["ALLOWED_HOSTS"].split(",") and "AGENTS" not in env
+    assert "AGENTS" not in env
+
+
+def test_both_routes_and_the_server_take_only_tahtas_host():
+    [host] = {rule["match"].partition(" && ")[0] for rule in one("IngressRoute", "tahta")["spec"]["routes"]}
+    assert re.fullmatch(r"Host\(`[a-z0-9.-]+`\)", host)
+    name = host.removeprefix("Host(`").removesuffix("`)")
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
+    env = {row["name"]: row.get("value") for row in container["env"]}
+    assert name in env["ALLOWED_HOSTS"].split(",")
+    assert name == home("tahta")

@@ -9,7 +9,6 @@ import sys
 import yaml
 
 from flux_build import rendered
-from private_values import home
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,11 +19,6 @@ def resource(kind, name, namespace="monitoring", path="infrastructure"):
             and row["metadata"].get("namespace") == namespace]
     assert len(rows) == 1, f"expected one {kind}/{namespace}/{name}, found {len(rows)}"
     return rows[0]
-
-
-def test_namespace_survives_prune():
-    assert resource("Namespace", "monitoring", None)["metadata"]["annotations"][
-        "kustomize.toolkit.fluxcd.io/prune"] == "disabled"
 
 
 def test_nothing_is_pinned_to_a_node():
@@ -48,25 +42,17 @@ def test_prometheus_keeps_control_plane_scrapes_off_and_data_on_iscsi():
 
 def test_grafana_uses_its_own_login():
     values = resource("HelmRelease", "grafana")["spec"]["values"]
-    assert "auth.proxy" not in values["grafana.ini"]
+    ini = values["grafana.ini"]
+    assert "auth.proxy" not in ini
+    assert ini.get("auth.anonymous", {}).get("enabled", False) is False
+    assert ini.get("auth", {}).get("disable_login_form", False) is False
     assert values["admin"]["existingSecret"] == "grafana-admin"
-
-
-def test_admin_secret_comes_from_openbao():
-    body = yaml.safe_load((ROOT / "infrastructure/monitoring/grafana/admin-secret.yaml").read_text(encoding="utf-8"))
-    assert body["kind"] == "ExternalSecret"
-    assert body["spec"]["secretStoreRef"]["name"] == "openbao"
-
-
-def test_grafana_host_resolves_on_lan_and_tailscale():
-    from adguard_rules import CLUSTER, resolve
-    for client in ("local", "tailscale"):
-        assert resolve(home("grafana"), client) == CLUSTER[client]
 
 
 def test_rules_that_never_fit_these_nodes_are_off():
     disabled = resource("HelmRelease", "kube-prometheus-stack")["spec"]["values"]["defaultRules"]["disabled"]
-    assert {"KubeCPUOvercommit", "KubeMemoryOvercommit", "PrometheusNotConnectedToAlertmanagers"} <= set(disabled)
+    assert {"KubeCPUOvercommit", "KubeMemoryOvercommit", "PrometheusNotConnectedToAlertmanagers"} <= {
+        name for name, off in disabled.items() if off is True}
 
 
 def test_homelab_dashboard_is_provisioned():
@@ -92,12 +78,12 @@ def test_dashboard_json_matches_its_generator(tmp_path):
 
 def test_node_panels_pick_their_job():
     dashboard = json.loads(resource("ConfigMap", "grafana-dashboards-homelab")["data"]["homelab.json"])
-    for panel in dashboard["panels"]:
-        for target in panel.get("targets", []):
-            expr = target["expr"]
-            if re.search(r"node_(cpu|memory|filesystem|network|hwmon|thermal|load1|disk|zfs)", expr):
-                # The NAS's node-exporter would otherwise show up as a third cluster node.
-                assert 'job="node-exporter"' in expr or 'job="truenas"' in expr, (panel["title"], expr)
+    found = [(panel["title"], target["expr"]) for panel in dashboard["panels"] for target in panel.get("targets", [])
+             if re.search(r"\bnode_(cpu|memory|filesystem|network|hwmon|thermal|load1|disk|zfs)", target["expr"])]
+    assert found
+    for title, expr in found:
+        # The NAS's node-exporter would otherwise show up as another cluster node.
+        assert 'job="node-exporter"' in expr or 'job="truenas"' in expr, (title, expr)
 
 
 def test_node_tile_is_green_only_with_every_node_ready():

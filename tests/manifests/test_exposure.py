@@ -2,7 +2,7 @@
 
 import yaml
 
-from flux_build import find as one, rendered
+from flux_build import PATHS, find as one, rendered
 
 
 def ingress_from(policy):
@@ -22,11 +22,30 @@ def test_the_tunnel_never_serves_home_hosts():
     assert env["TUNNEL_LOGLEVEL"] == "info"
 
 
-def test_no_service_answers_on_node_ports():
-    for path in ("infrastructure", "apps/production", "apps/dev"):
+def test_no_service_answers_on_the_nodes_addresses():
+    for path in PATHS:
         for row in rendered(path):
             if row["kind"] == "Service":
                 assert row["spec"].get("type", "ClusterIP") == "ClusterIP", row["metadata"]["name"]
+                assert not row["spec"].get("externalIPs"), row["metadata"]["name"]
+
+
+def exposing(value, where=""):
+    """The places in a HelmRelease's spec that open a Service on the nodes' addresses."""
+    if isinstance(value, dict):
+        return [found for key, item in value.items() for found in (
+            [f"{where}.{key}"] if key in {"externalIPs", "nodePort", "loadBalancerIP"} and item
+            else exposing(item, f"{where}.{key}"))]
+    if isinstance(value, list):
+        return [found for index, item in enumerate(value) for found in exposing(item, f"{where}[{index}]")]
+    return [where] if value in ("NodePort", "LoadBalancer") else []
+
+
+def test_no_helm_release_asks_for_an_exposed_service():
+    # A chart's own default does not show here; Traefik's is a LoadBalancer (test_no_node_pins.py).
+    releases = [row for path in PATHS for row in rendered(path) if row["kind"] == "HelmRelease"]
+    assert releases
+    assert {row["metadata"]["name"]: exposing(row["spec"]) for row in releases if exposing(row["spec"])} == {}
 
 
 def test_passwordless_services_admit_only_their_clients():

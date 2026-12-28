@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import pytest
 import yaml
 
 from flux_build import PATHS, rendered
@@ -55,17 +54,23 @@ def test_no_persistent_volume_is_tied_to_a_node():
                 assert not row["spec"].get("nodeAffinity"), row["metadata"]["name"]
 
 
-@pytest.mark.parametrize("release,path", [
-    ("apps/production/immich/release.yaml", ["server", "defaultPodOptions"]),
-    ("apps/production/media/jellyfin/release.yaml", []),
-    ("apps/production/nextcloud/release.yaml", []),
-])
-def test_helm_releases_name_no_node(release, path):
-    values = yaml.safe_load((ROOT / release).read_text())["spec"]["values"]
-    for key in path:
-        values = values[key]
-    assert "nodeSelector" not in values
-    assert "nodeAffinity" not in (values.get("affinity") or {})
+def keys(value):
+    """Every key at any depth of a release's values."""
+    if isinstance(value, dict):
+        yield from value
+        value = value.values()
+    elif not isinstance(value, list):
+        return
+    for item in value:
+        yield from keys(item)
+
+
+def test_helm_releases_name_no_node():
+    releases = [row for path in PATHS for row in rendered(path) if row["kind"] == "HelmRelease"]
+    assert releases
+    for release in releases:
+        found = {"nodeName", "nodeSelector", "nodeAffinity"} & set(keys(release["spec"].get("values")))
+        assert not found, release["metadata"]["name"]
 
 
 def test_no_workload_prefers_a_node():

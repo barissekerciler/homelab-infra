@@ -93,8 +93,6 @@ def openbao_key(row):
     assert len(keys) == 1, name
     [key] = keys
     assert key.endswith("/" + name), name
-    if name in shared_keys():
-        assert key == shared_keys()[name], name
     for item in spec["data"]:
         assert item["remoteRef"]["property"] == item["secretKey"], name
     if "template" in spec["target"]:

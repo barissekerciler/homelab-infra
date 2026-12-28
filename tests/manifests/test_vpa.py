@@ -39,6 +39,13 @@ def test_namespace_sets_the_vpa_mode(name):
                       "minAllowed": {"cpu": "10m", "memory": "32Mi"}}
 
 
+def test_flux_never_prunes_a_namespace():
+    # Deleting a Namespace deletes its claims.
+    for name, row in namespaces().items():
+        annotations = row["metadata"].get("annotations") or {}
+        assert annotations.get("kustomize.toolkit.fluxcd.io/prune") == "disabled", name
+
+
 def release(name, namespace):
     [row] = [row for row in rendered("infrastructure") if row["kind"] == "HelmRelease"
              and row["metadata"]["name"] == name and row["metadata"]["namespace"] == namespace]
@@ -56,7 +63,11 @@ def test_recommender_keeps_small_floors():
 
 def test_goldilocks_covers_every_namespace_behind_sign_in():
     values = release("goldilocks", "goldilocks")
-    assert values["controller"]["flags"]["on-by-default"] is True
+    flags = values["controller"]["flags"]
+    assert flags["on-by-default"] is True
+    # Only the system namespaces and VPA itself.
+    assert set(flags["exclude-namespaces"].split(",")) == {
+        "kube-system", "kube-public", "kube-node-lease", "default", "flux-system", "vpa"}
     ingress = values["dashboard"]["ingress"]
     assert ingress["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
         "goldilocks-goldilocks-auth@kubernetescrd"

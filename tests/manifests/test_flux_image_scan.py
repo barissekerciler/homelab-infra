@@ -6,6 +6,7 @@ import re
 import pytest
 import yaml
 
+import test_ai_box as ai_box
 from flux_build import rendered
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,12 +43,15 @@ def test_the_secret_holds_the_address_flux_gives_each_receiver():
 
 
 def test_build_pods_reach_flux_only_at_the_webhook_receiver():
-    egress = named("NetworkPolicy")["jenkins-agents"]["spec"]["egress"]
-    rules = [rule for rule in egress if "flux-system" in str(rule)]
-    assert rules == [{
-        "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "flux-system"}},
-                "podSelector": {"matchLabels": {"app": "notification-controller"}}}],
-        "ports": [{"protocol": "TCP", "port": 9292}]}]
+    # The whole list: a wider rule would open Flux's other ports without naming flux-system.
+    assert named("NetworkPolicy")["jenkins-agents"]["spec"]["egress"] == [
+        ai_box.INTERNET,
+        ai_box.DNS,
+        {"to": [{"podSelector": {"matchLabels": {"app.kubernetes.io/component": "jenkins-controller"}}}],
+         "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 50000}]},
+        {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "flux-system"}},
+                 "podSelector": {"matchLabels": {"app": "notification-controller"}}}],
+         "ports": [{"protocol": "TCP", "port": 9292}]}]
 
 
 @pytest.mark.parametrize("image, path", JENKINSFILES.items())

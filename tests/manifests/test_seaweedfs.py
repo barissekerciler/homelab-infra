@@ -49,15 +49,16 @@ def test_all_state_lives_on_the_dataset_as_its_owner():
     v = values()
     assert v["run_as"] == {"user": 1000, "group": 1000}
     storage = v["storage"]
+    [extra] = storage["additional_storage"]
+    assert extra["type"] == "host_path" and extra["read_only"] is True
+    assert extra["mount_path"] == "/etc/seaweedfs"
+    flags = {(flag["container"], flag["flag"]): flag["value"] for flag in v["seaweedfs"]["additional_flags"]}
+    assert flags[("s3", "config")] == "/etc/seaweedfs/s3.json"
     base = f"{need('NAS_POOL')}/apps/seaweedfs"
+    assert extra["host_path_config"]["path"] == f"{base}/config"
     for part in ("master", "volume", "filer", "admin", "worker"):
         assert storage[f"{part}_data"] == {"type": "host_path", "host_path_config": {
             "acl_enable": False, "path": f"{base}/data/{part}"}}, part
-    [extra] = storage["additional_storage"]
-    assert extra["type"] == "host_path" and extra["read_only"] is True
-    assert (extra["mount_path"], extra["host_path_config"]["path"]) == ("/etc/seaweedfs", f"{base}/config")
-    flags = {(flag["container"], flag["flag"]): flag["value"] for flag in v["seaweedfs"]["additional_flags"]}
-    assert flags[("s3", "config")] == "/etc/seaweedfs/s3.json"
 
 
 def test_no_secret_in_the_app_definition():
@@ -109,14 +110,16 @@ def test_a_failed_chown_still_gives_the_dataset_back(monkeypatch):
 
 
 def test_backup_clients_use_s3_on_the_nas():
+    copies = {job: find(path, "CronJob", job) for path, job in (
+        ("apps/production/postgresql", "postgresql-backup-copy"),
+        ("apps/production/openbao", "openbao-snapshot-copy"))}
+    for job, cron in copies.items():
+        assert not cron["spec"].get("suspend"), job
     store = find("apps/production/postgresql", "ObjectStore", "seaweedfs")["spec"]["configuration"]
     assert store["endpointURL"] == endpoint()
     agent = find("apps/production/openbao", "HelmRelease", "openbao")["spec"]["values"]["snapshotAgent"]
     assert agent["config"]["s3Host"] == f"{need('NAS_IP')}:8333"
-    for path, job in (("apps/production/postgresql", "postgresql-backup-copy"),
-                      ("apps/production/openbao", "openbao-snapshot-copy")):
-        cron = find(path, "CronJob", job)
-        assert not cron["spec"].get("suspend"), job
+    for job, cron in copies.items():
         [container] = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"]
         env = {item["name"]: item.get("value") for item in container["env"]}
         assert env["RCLONE_CONFIG_SEAWEEDFS_ENDPOINT"] == endpoint(), job

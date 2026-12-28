@@ -3,7 +3,6 @@
 import re
 
 from flux_build import find
-from private_values import need
 
 POSTGRESQL = "apps/production/postgresql"
 
@@ -43,12 +42,10 @@ def test_wal_is_archived_and_base_backups_run_nightly_for_14_days():
     assert store["retentionPolicy"] == "14d"
     config = store["configuration"]
     assert config["destinationPath"] == "s3://cnpg-backups/"
-    # SeaweedFS on the NAS (truenas/apps/seaweedfs).
-    assert config["endpointURL"] == f"http://{need('NAS_IP')}:8333"
     # A spread checkpoint would hold a base backup back for 27 minutes.
     assert config["data"]["immediateCheckpoint"] is True
     schedule = find(POSTGRESQL, "ScheduledBackup", "postgres-nightly")["spec"]
     assert schedule["method"] == "plugin" and schedule["cluster"] == {"name": "postgres"}
-    seconds, minute, hour, *rest = schedule["schedule"].split()
-    assert rest == ["*", "*", "*"] and hour.isdigit()
+    # Seconds first, in UTC.
+    assert schedule["schedule"] == "0 0 2 * * *"
     assert not schedule.get("suspend")

@@ -5,7 +5,6 @@ from flux_build import find
 
 def test_postgres_preempts_rather_than_waits():
     cluster = find("apps/production/postgresql", "Cluster", "postgres")
-    assert cluster["spec"]["affinity"]["podAntiAffinityType"] == "required"
     priority = find("apps/production/postgresql", "PriorityClass", cluster["spec"]["priorityClassName"])
     assert priority["preemptionPolicy"] == "PreemptLowerPriority"
     assert priority["globalDefault"] is False

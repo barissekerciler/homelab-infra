@@ -99,35 +99,12 @@ class MailPrivateAccessManifestTest(unittest.TestCase):
                 ],
             )
 
-    def test_traefik_defines_submission_and_imap_entrypoints(self):
-        values = yaml.safe_load((REPO_ROOT / "infrastructure/traefik/release.yaml").read_text())["spec"]["values"]
-        service_spec = values["service"]["spec"]
-        self.assertEqual(service_spec["ipFamilyPolicy"], "SingleStack")
-        self.assertEqual(service_spec["ipFamilies"], ["IPv4"])
-
-        ports = values["ports"]
-        for name, port in (("submissions", 465), ("imaps", 993)):
-            self.assertEqual(
-                ports[name],
-                {
-                    "port": port,
-                    "exposedPort": port,
-                    "hostPort": port,
-                    "protocol": "TCP",
-                    "expose": {"default": True},
-                },
-            )
-
     def test_split_dns_uses_private_home_name_for_mail_clients(self):
-        from adguard_rules import CLUSTER, resolve, rules
+        from adguard_rules import CLUSTER, rendered as adguard, resolve
 
         for client in ("local", "tailscale"):
             self.assertEqual(resolve(home("mx"), client), CLUSTER[client])
         # The public mx.<domain> is not rewritten.
         public = f"mx.{need('DOMAIN')}"
-        self.assertFalse([rule for rule in rules() if public in rule])
+        self.assertFalse([rule for rule in adguard()["user_rules"] if public in rule])
         self.assertEqual(resolve(public, "local"), set())
-
-
-if __name__ == "__main__":
-    unittest.main()

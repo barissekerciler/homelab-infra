@@ -38,10 +38,11 @@ def test_scripts_keep_secrets_off_disk(name):
     # The box name comes from the caller, never from the script.
     assert ".your-storagebox.de" in script
     assert set(re.findall(r"\bu\d{6}\b", script)) == {"u123456"}  # only the usage example
-    assert "obscure" in script
-    # Hidden prompts for the crypt password and salt.
-    hidden = "-AsSecureString" if name.endswith(".ps1") else "read -rs"
-    assert script.count(hidden) >= 2
+    # The box password, the crypt password and the salt: asked for hidden, handed over obscured.
+    hidden, obscured = (("-AsSecureString", "& $rc obscure (Plain $") if name.endswith(".ps1")
+                        else ("read -rsp ", '$(rclone obscure "$'))
+    assert script.count(hidden) == 3
+    assert script.count(obscured) == 3
     assert "ENC[" not in script and "PRIVATE KEY" not in script
 
 
