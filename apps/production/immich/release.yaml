@@ -2,8 +2,6 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: immich
-  annotations:
-    reloader.stakater.com/auto: 'true'
 spec:
   releaseName: immich
   chart:
@@ -35,9 +33,6 @@ spec:
                   secretKeyRef:
                     name: immich-db
                     key: password
-              IMMICH_MACHINE_LEARNING_CLIP_MODEL_NAME: immich-app/ViT-SO400M-16-SigLIP2-384__webli
-              IMMICH_MACHINE_LEARNING_FACIAL_RECOGNITION_MODEL_NAME: immich-app/antelopev2
-              IMMICH_MACHINE_LEARNING_CLASSIFICATION_MODEL_NAME: immich-app/antelopev2
     immich:
       persistence:
         library:

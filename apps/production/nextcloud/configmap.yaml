@@ -5,7 +5,6 @@ metadata:
 data:
   install-packages.sh: |
     #!/bin/sh
-    # The TrueNAS app built its image with these apt packages.
     set -eu
     apt-get update -o APT::Update::Error-Mode=any
     apt-get install -y --no-install-recommends ffmpeg ocrmypdf libreoffice
@@ -14,13 +13,10 @@ data:
   occ: |
     #!/bin/bash
     uid="$(id -u)"
-    gid="$(id -g)"
     if [ "$uid" = "0" ]; then
       user='www-data'
-      group='www-data'
     else
       user="$uid"
-      group="$gid"
     fi
     run_as() {
       if [ "$(id -u)" = "0" ]; then

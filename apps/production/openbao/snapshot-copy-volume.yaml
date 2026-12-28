@@ -6,8 +6,6 @@ metadata:
   name: openbao-db-dumps-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: openbao
 spec:
   capacity:
     storage: 20Gi

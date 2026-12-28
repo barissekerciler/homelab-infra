@@ -8,9 +8,11 @@ its own volume needs) and the token of Jenkins' scan requests to Flux, which is
 generated in the cluster (`apps/production/jenkins/flux-image-scan-secret.yaml`). The External Secrets Operator copies them into the
 cluster (`infrastructure/external-secrets`, role `external-secrets`: read on
 `secret/*`). ESO writes only generated values, once each, through a role per
-writer: `postgresql-passwords` (create and read on `secret/postgresql/*`,
-`apps/base/postgresql/passwords.yaml`) and `umami-secrets` (`secret/umami/*`,
-Umami's `APP_SECRET`, `apps/production/umami/generated-secrets.yaml`). Another
+writer: `postgresql-passwords` (create, read and update on
+`secret/postgresql/*`, `apps/base/postgresql/passwords.yaml`) and
+`umami-secrets` (the same on `secret/umami/*`, Umami's `APP_SECRET`,
+`apps/production/umami/generated-secrets.yaml`). Only `updatePolicy:
+IfNotExists` on the PushSecrets prevents an overwrite. Another
 app's generated secrets get their own policy and role like these, written
 with the root token (bootstrap below).
 

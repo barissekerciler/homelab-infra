@@ -4,8 +4,6 @@ metadata:
   name: tahta
   labels:
     app: tahta
-  annotations:
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   # All state is in PostgreSQL, so the old pod serves until the new one is ready.

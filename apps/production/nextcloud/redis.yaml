@@ -4,8 +4,6 @@ metadata:
   name: nextcloud-redis
   labels:
     app: nextcloud-redis
-  annotations:
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   strategy:

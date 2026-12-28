@@ -37,9 +37,6 @@ A role and its database go next to the app that uses them. Tenants
   plenty. `postgres-ro` reaches the replica.
 - The pantry: one instance (no PDB, so node drains are never blocked),
   `postgres-pantry-rw.postgresql.svc:5432`, 100Gi.
-- Settings for the NAS's HDD mirror: 30-minute checkpoints, `max_wal_size`
-  16GB, WAL compression. `shared_buffers` is 512MB, the memory request
-  752Mi (the pantry's 1312Mi) and the limit 3Gi.
 
 ## Roles, databases, passwords
 
@@ -62,8 +59,9 @@ Nobody types a password. For each role a `PushSecret` takes a fresh
 it to OpenBao at `secret/postgresql/<role>-db`, only if that key does not exist
 (`updatePolicy: IfNotExists`). It writes through the namespace's own
 `SecretStore` `openbao-passwords` (`passwords.yaml`), signed in as the
-ServiceAccount `postgresql-passwords`; OpenBao's role of that name may only
-create and read `secret/postgresql/*` (`apps/production/openbao/README.md`).
+ServiceAccount `postgresql-passwords`. OpenBao's role of that name can create,
+read and update `secret/postgresql/*` (`apps/production/openbao/README.md`), so
+only `IfNotExists` prevents an overwrite.
 The ExternalSecret `<role>-db` reads it back twice: here, as the
 `DatabaseRole`'s `passwordSecret`, and in the app's namespace, where the
 template builds a `DATABASE_URL` if the app wants one. The superuser's
@@ -73,8 +71,8 @@ Adding a database:
 
 1. Copy `databases/vikunja` to `databases/<app>`. In `database.yaml`, set
    `metadata.name`, `spec.name` and `spec.owner`. List the directory in
-   `databases/kustomization.yaml`. For the pantry use the dev overlay and
-   set `spec.cluster.name` to `postgres-pantry`.
+   `databases/kustomization.yaml`. A pantry database belongs in a tenant's
+   repository, with `spec.cluster.name` set to `postgres-pantry`.
 2. In the app's namespace add an ExternalSecret `<role>-db` reading
    `postgresql/<role>-db` (copy `apps/production/vikunja/vikunja-db-secret.yaml`) and
    point the app at `postgres-rw.postgresql.svc.cluster.local` (pantry:

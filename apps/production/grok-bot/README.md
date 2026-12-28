@@ -9,9 +9,6 @@ The guards are the ones the AI box's sandbox has
 ([guards](../ai-box/base/guards/README.md)), with patches in
 `kustomization.yaml`:
 
-- Admission: no NFS, iSCSI or hostPath volumes, no PriorityClass above
-  the default, ClusterIP Services only, and no changes to NetworkPolicies,
-  Ingresses or Flux, External Secrets and cert-manager objects.
 - Limits: the same LimitRange and ResourceQuota, with 6Gi of requested
   memory. Claims only on `freenas-iscsi-csi-delete`.
 - Egress: pods reach the internet, cluster DNS, the nodes on the

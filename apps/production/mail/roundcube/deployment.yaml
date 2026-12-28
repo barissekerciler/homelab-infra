@@ -35,8 +35,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: roundcube
-  annotations:
-    reloader.stakater.com/auto: "true"
   labels:
     app: roundcube
 spec:
@@ -46,8 +44,6 @@ spec:
       app: roundcube
   template:
     metadata:
-      annotations:
-        mail.home.bariss.dev/credentials-revision: "2"
       labels:
         app: roundcube
     spec:

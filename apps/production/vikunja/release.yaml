@@ -23,9 +23,6 @@ spec:
       retries: 3
   values:
     vikunja:
-      controller:
-        annotations:
-          reloader.stakater.com/auto: "true"
       persistence:
         data:
           enabled: true

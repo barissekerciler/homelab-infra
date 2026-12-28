@@ -4,9 +4,6 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: postgresql-backup-copy
-  labels:
-    app: postgresql
-    task: backup-copy
 spec:
   # Before the 00:45 upload; the base backup runs at 02:00 UTC (backups.yaml).
   schedule: "30 0 * * *"

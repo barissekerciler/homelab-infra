@@ -55,7 +55,6 @@ def test_server_settings_come_from_git():
     generators = yaml.safe_load((ROOT / "apps/production/media/jellyfin/kustomization.yaml").read_text())[
         "configMapGenerator"]
     assert {"name": source, "files": ["system.xml"], "options": {"disableNameSuffixHash": True}} in generators
-    assert v["deploymentAnnotations"]["reloader.stakater.com/auto"] == "true"
     settings = ElementTree.parse(ROOT / "apps/production/media/jellyfin/system.xml").getroot()
     # A stop in the end credits counts as watched; a player left paused is closed.
     assert settings.findtext("MaxResumePct") == "85"

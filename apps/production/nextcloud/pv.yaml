@@ -5,8 +5,6 @@ metadata:
   name: nextcloud-html-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: nextcloud
 spec:
   capacity:
     storage: 10Gi
@@ -29,8 +27,6 @@ metadata:
   name: nextcloud-data-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: nextcloud
 spec:
   capacity:
     storage: 1Ti

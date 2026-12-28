@@ -2,9 +2,6 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: openbao-snapshot-copy
-  labels:
-    app: openbao
-    task: snapshot-copy
 spec:
   # 20 minutes after the chart's snapshot at 23:05 UTC (release.yaml).
   schedule: "25 23 * * *"

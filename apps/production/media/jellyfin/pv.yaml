@@ -80,8 +80,6 @@ metadata:
   name: jellyfin-tv-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: jellyfin
 spec:
   capacity:
     storage: 10Gi
@@ -104,8 +102,6 @@ metadata:
   name: jellyfin-movies-nfs-pv
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-  labels:
-    app: jellyfin
 spec:
   capacity:
     storage: 10Gi
