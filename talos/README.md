@@ -152,8 +152,8 @@ within an hour of its release, so minors arrive one at a time. The
 [upgrade guide](https://docs.cilium.io/en/stable/operations/upgrade/) lists
 what each minor changes; if a minor's compatibility table drops the cluster's
 Kubernetes minor, pin the range to the last working minor (`~1.20`) until
-Kubernetes moves. `test_cilium.py` and `test_helm_chart_ranges.py` in
-`tests/manifests` refuse a minor pin, so change them in the same commit.
+Kubernetes moves. `tests/manifests/test_helm_chart_ranges.py` refuses a minor
+pin, so change it in the same commit.
 
 ## Reinstalling a node
 

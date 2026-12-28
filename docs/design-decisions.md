@@ -127,7 +127,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **NetworkPolicies do not fence a pod's own node.** Cilium always admits
   traffic from the node a pod runs on (the kubelet's probes need it), so any
   process or host-network pod on that node gets past the pod's policy. Every
-  other pod, on either node, and the rest of the network are still filtered
+  other pod, on any node, and the rest of the network are still filtered
   ([talos/README.md](../talos/README.md#networkpolicies)).
 - **Coding agents in the cluster.** T3 Code runs five agents around the clock in
   one box. The box has
