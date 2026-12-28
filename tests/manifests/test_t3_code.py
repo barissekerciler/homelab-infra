@@ -111,12 +111,12 @@ def test_looking_at_tahta_never_holds_a_thread_up(tmp_path):
     script.write_text(ai_box.files()["tahta-waiting.sh"], encoding="utf-8")
     curl = tmp_path / "curl"
 
-    def look(answer, **env):
+    def look(answer, hears='{"source": "startup"}', **env):
         curl.write_text(f'#!/bin/bash\necho "$@" > {tmp_path}/asked\ncat > {tmp_path}/sent\n{answer}\n', encoding="utf-8")
         curl.chmod(0o755)
         (tmp_path / "asked").unlink(missing_ok=True)
         result = subprocess.run(["bash", str(script), "TAHTA_KEY_CLAUDE"], cwd=tmp_path, capture_output=True,
-                                text=True, timeout=20, env={"PATH": f"{tmp_path}:{os.environ['PATH']}", **env})
+                                input=hears, text=True, timeout=20, env={"PATH": f"{tmp_path}:{os.environ['PATH']}", **env})
         assert (result.returncode, result.stderr) == (0, "")
         return result.stdout, (tmp_path / "asked").read_text() if (tmp_path / "asked").exists() else ""
 
@@ -128,6 +128,14 @@ def test_looking_at_tahta_never_holds_a_thread_up(tmp_path):
         assert f"folder={tmp_path}" in asked and asked.strip().endswith(URL.replace("/mcp/", "/waiting"))
         # Other programs on the box can read a command line.
         assert "hand" not in asked and (tmp_path / "sent").read_text() == "Authorization: Bearer hand\n"
+
+    # Codex does not tell its model which one it is, but tells the hook.
+    on = '{"source": "startup", "model": "gpt-6.3-astra"}'
+    assert look("echo news", on, TAHTA_API_KEY="hand")[0] == "You run on the model gpt-6.3-astra.\nnews\n"
+    # Without Tahta nobody asks for it, and what is no JSON is no reason to say nothing.
+    assert look("exit 28", on, TAHTA_API_KEY="hand")[0] == ""
+    for hears in ("", "no JSON", '{"model": null}', '{"model": ""}'):
+        assert look("echo news", hears, TAHTA_API_KEY="hand")[0] == "news\n", hears
 
 
 def test_a_restart_keeps_tahta_servers_added_by_hand():
