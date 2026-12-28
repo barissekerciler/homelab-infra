@@ -29,7 +29,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: report
-              image: ghcr.io/mailu/rspamd:2024.06.82@sha256:422fe9a3c5b19b2e070348618e94ad18c9d14875c3fca2f5a136de90dcc9daa4 # {"$imagepolicy": "flux-system:mailu-rspamd"}
+              image: ghcr.io/mailu/rspamd:2024.06.83@sha256:709fc47054dea1b3e90aebdc77a357f7032da609975f69568506679ba13621bb # {"$imagepolicy": "flux-system:mailu-rspamd"}
               imagePullPolicy: IfNotPresent
               command:
                 - rspamadm
