@@ -69,7 +69,7 @@ def test_helm_releases_name_no_node():
     releases = [row for path in PATHS for row in rendered(path) if row["kind"] == "HelmRelease"]
     assert releases
     for release in releases:
-        found = {"nodeName", "nodeSelector", "nodeAffinity"} & set(keys(release["spec"].get("values")))
+        found = {"nodeName", "nodeSelector", "nodeAffinity", "podAffinity"} & set(keys(release["spec"].get("values")))
         assert not found, release["metadata"]["name"]
 
 

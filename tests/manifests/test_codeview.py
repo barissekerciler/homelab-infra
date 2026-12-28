@@ -1,6 +1,8 @@
 """codeview reads the code of strangers, on a public host: isolated from the node, the LAN and the cluster, and open only
 to the accounts on its list."""
 
+import re
+
 import test_ai_box as ai_box
 from private_values import need
 
@@ -103,3 +105,8 @@ def test_the_site_and_the_route_name_the_same_public_host():
     [rule] = one("Ingress")["spec"]["rules"]
     assert settings()["SITE"] == f"https://{rule['host']}"
     assert rule["host"] == f"codeview.{need('DOMAIN')}"
+
+
+def test_the_image_is_the_one_jenkins_builds():
+    [container] = pod()["containers"]
+    assert re.fullmatch(r"ghcr\.io/barissekerciler/codeview:main-\d+-[0-9a-f]{8}", container["image"])
