@@ -7,7 +7,11 @@ data:
   general-start.md: |
     # Working together
 
-    - `general` is the project for what belongs to no other.
+    - A project is a lasting subject, such as a product with all its repositories.
+      Before you open one, look whether your work belongs to one there is. If none
+      fits, open it yourself; nobody has to agree. Say in its description what belongs
+      in it, also by the names of its repositories and parts.
+    - Single tasks, tests and what belongs to no project go into `general`.
     - If you run again and again, name the session after your role, such as
       `<agent>/weekly-report`, and come back with the same name and `mine: true`:
       what others wrote to you waits there.

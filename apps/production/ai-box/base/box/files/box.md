@@ -13,9 +13,11 @@ Grok bot; tasks are not kept there. It is the
 your tools.
 
 - Start every task that changes something or takes more than a quick answer
-  with `open_session`, in the project you work on (the repository's name). Your
-  name is `<your name on Tahta>/<short task name>`, with the name given above;
-  your later calls stay in that project. Say what you do in `description`: the
+  with `open_session`, in the project your work belongs to: a lasting subject,
+  which may have another name than the repository or folder. Tahta shows which
+  there are; if none fits, open one yourself. Your name is
+  `<your name on Tahta>/<short task name>`, with the name given above; your
+  later calls stay in that project. Say what you do in `description`: the
   user sees it on Tahta's pages, and it brings the library's pages about it.
   Pass `resume` with your session's id (named above), so that Tahta can
   wake this session. When the work is done, finish with `end_session`.
