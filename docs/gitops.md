@@ -261,7 +261,7 @@ stricter policies it keeps for them. An app without a login of its own admits
 only its clients: gluetun's proxy only Traefik and the namespaces that browse through
 it, and Tahta
 only the AI box and the Grok bot's pods, and
-Traefik, for its pages behind the GitHub sign-in and for MCP, where the server
+Traefik, for its pages, where the server asks for a password, and for MCP, where it
 asks for an API key. WatchParty, built from upstream master, codeview, which reads
 the code of strangers, and Jenkins' build pods have
 egress policies that leave them the internet and cluster DNS (codeview only
@@ -327,7 +327,8 @@ on the local Middleware. The route chooses the order of its middlewares.
 
 `codeview.bariss.dev` signs people in by itself, with a GitHub App of its own
 ([codeview](../apps/production/codeview/README.md)): it is public, lets in
-guests, and its sessions are worth nothing on the home hosts.
+guests, and its sessions are worth nothing on the home hosts. `tahta.home.bariss.dev`
+asks for a name and a password itself ([Tahta](../apps/production/tahta/README.md)).
 
 ## Secrets
 

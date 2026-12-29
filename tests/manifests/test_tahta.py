@@ -1,9 +1,9 @@
-"""Tahta: only the AI box and the Grok bot write, under their own names; people read and give out keys behind the GitHub sign-in."""
+"""Tahta: only the AI box and the Grok bot write, under their own names; people sign in to it with a password."""
 
 import re
 
 import test_ai_box as ai_box
-from private_values import home, need, oauth2_proxy_url
+from private_values import home
 
 
 APP = "apps/production/tahta"
@@ -59,7 +59,6 @@ def test_the_server_follows_only_this_public_repository():
 def test_people_make_every_key_and_the_box_has_only_its_agents_own():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
-    assert env["MANAGE_KEYS"] == "true"
     assert "AGENTS" not in env
     assert not [row for row in ai_box.build(APP) if row["metadata"]["name"].startswith("tahta-key")]
     [container] = ai_box.pod()["containers"]
@@ -90,25 +89,25 @@ def test_no_agent_has_rights_in_the_namespace():
     assert not [row for row in ai_box.build(APP) if row["kind"] == "RoleBinding"]
 
 
-def test_people_sign_in_first_and_write_only_through_the_pages_forms():
+def test_people_sign_in_to_the_server_itself():
     route = one("IngressRoute", "tahta")["spec"]
     assert route["entryPoints"] == ["websecure"]
     [_, rule] = route["routes"]
-    assert rule["match"].partition(" && ")[2] == (
-        "(Method(`GET`) || (Method(`POST`) && ("
-        "PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`) || "
-        "PathPrefix(`/projects/`) || PathPrefix(`/people`) || PathPrefix(`/work/`))))")
-    assert rule["middlewares"][0] == {"name": "tahta-auth"}
+    assert re.fullmatch(r"Host\(`[a-z0-9.-]+`\)", rule["match"])
+    assert "priority" not in rule
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
-    assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()
-
-
-def test_only_the_sign_in_says_who_came():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
-    env = {row["name"]: row.get("value") for row in container["env"]}
-    # Traefik drops a browser's header of this name only if the middleware lists it.
-    assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["authResponseHeaders"] == [env["USER_HEADER"]]
-    assert env["OWNER_LOGIN"] == need("GITHUB_USER")
+    # With AGENTS or USER_HEADER it would ask nobody for a password.
+    assert not {"AGENTS", "USER_HEADER"} & {row["name"] for row in container["env"]}
+
+
+def test_no_browser_says_who_came():
+    """The server before this one, which a rollout or a revert leaves running, believes the header."""
+    [_, rule] = one("IngressRoute", "tahta")["spec"]["routes"]
+    assert rule["middlewares"] == [{"name": "tahta-drop-user"}]
+    # Traefik takes a header out whose value is empty.
+    assert one("Middleware", "tahta-drop-user")["spec"] == {
+        "headers": {"customRequestHeaders": {"X-Auth-Request-User": ""}}}
 
 
 def test_an_agent_has_one_name_in_all_its_places():
