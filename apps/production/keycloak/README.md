@@ -1,0 +1,66 @@
+# Keycloak
+
+One account for the homelab's apps, at https://keycloak.home.bariss.dev (LAN and
+Tailscale). Apps sign people in through it with OpenID Connect.
+
+- `infrastructure/keycloak-operator`: Keycloak's own Helm chart. It installs the
+  operator, which watches only this namespace, and makes the Namespace.
+- `keycloak.yaml`: the server, one pod. Its data is in the database `keycloak` of the
+  main PostgreSQL cluster and is backed up with it; the pod keeps nothing.
+- `realm.yaml`: the realm `home`, with the role `admin` and the first user, `baris`.
+  Imported once. Later changes to the realm are made in Keycloak.
+- `<app>-client.yaml`: one client per app. The operator makes it, and takes back
+  changes made in Keycloak's pages.
+
+The server runs the operator's version, so a chart release upgrades both. The
+database cannot go back to an older version: undoing an upgrade means restoring it
+([PostgreSQL](../postgresql/README.md)).
+
+## First sign-in
+
+```sh
+kubectl -n keycloak get secret keycloak-first-password -o jsonpath='{.data.password}' | base64 -d
+```
+
+Sign in as `baris` with it at https://keycloak.home.bariss.dev/realms/home/account.
+Keycloak asks for a new password (12 characters or more), the email address and the
+name. The first password is worth nothing after that.
+
+## People
+
+`baris` manages the realm at https://keycloak.home.bariss.dev/admin/home/console/:
+Users, Add user. The role `admin` is for the admin pages behind the shared sign-in;
+do not give it to guests.
+
+## Connect an app
+
+1. Generate its secret: a PushSecret in
+   `../postgresql/databases/keycloak/generated-secrets.yaml`.
+2. Here, an ExternalSecret with the label
+   `operator.keycloak.org/kind: KeycloakOIDCClient`, and a `KeycloakOIDCClient` with
+   the app's redirect address, like the two files for `oauth2-proxy`.
+3. In the app's namespace, an ExternalSecret for the same OpenBao key. The issuer is
+   `https://keycloak.home.bariss.dev/realms/home`, the client ID the object's name.
+
+```sh
+kubectl -n keycloak get keycloaks,keycloakrealmimports,keycloakoidcclients
+kubectl -n keycloak get keycloakoidcclient <app> -o jsonpath='{.status.conditions}'
+```
+
+## Secrets
+
+All are generated (`../postgresql/databases/keycloak`); nobody types one in.
+
+| OpenBao key | What |
+| --- | --- |
+| `secret/postgresql/keycloak-db` | The database role's password |
+| `secret/postgresql/keycloak-admin` | The operator's account in the realm `master`. Read only when the database is empty: a new value locks the operator out |
+| `secret/postgresql/keycloak-first-password` | `baris`'s password until the first sign-in |
+| `secret/postgresql/keycloak-oauth2-proxy` | The shared sign-in's client secret |
+
+## Lost access
+
+The operator also makes `temp-admin`, who may do everything in every realm, with the
+password in the Secret `keycloak-initial-admin`. Sign in with it at
+https://keycloak.home.bariss.dev/admin/ and set a new password for `baris` in the
+realm `home`.

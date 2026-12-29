@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The namespace is made here, not in apps/production/keycloak: the chart binds the
+# operator's rights in it.
+namespace: keycloak
+resources:
+  - ../../components/namespace
+  - release.yaml
+
+components:
+  # The AI box reads this namespace.
+  - ../../apps/production/ai-box/read-access

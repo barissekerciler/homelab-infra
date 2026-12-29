@@ -73,6 +73,10 @@ comment above `version:` saying why
   metrics (`flux_resource_info`), without a FluxInstance or its Web UI
 - `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): GitHub
   sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
+- `keycloak`: the account server on `keycloak.home.bariss.dev`, realm `home`.
+  Keycloak's own chart (`infrastructure/keycloak-operator`) installs the operator;
+  server, realm and one client per app are objects in `apps/production/keycloak`,
+  the database is in the main PostgreSQL cluster
 - `jenkins`: CI, including this repository's checks and the AI
   box's browser image (`Jenkinsfile`), the tenant's job (`homelab-private`),
   WatchParty's image (`watchparty`), Tahta's (`tahta`) and codeview's

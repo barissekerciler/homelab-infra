@@ -1,0 +1,61 @@
+# The server. The operator (infrastructure/keycloak-operator) makes a StatefulSet
+# and the Service keycloak-service of it, in its own Keycloak version.
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: keycloak
+spec:
+  instances: 1
+  automountServiceAccountToken: false
+  db:
+    vendor: postgres
+    host: postgres-rw.postgresql.svc.cluster.local
+    port: 5432
+    database: keycloak
+    usernameSecret:
+      name: keycloak-db
+      key: username
+    passwordSecret:
+      name: keycloak-db
+      key: password
+    # The default is 100 of the 200 connections that all apps share.
+    poolInitialSize: 1
+    poolMinSize: 1
+    poolMaxSize: 15
+  hostname:
+    hostname: https://keycloak.home.bariss.dev
+  # Traefik ends TLS and sets the X-Forwarded headers itself.
+  http:
+    httpEnabled: true
+  proxy:
+    headers: xforwarded
+  # ingress.yaml
+  ingress:
+    enabled: false
+  networkPolicy:
+    enabled: true
+    http:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: traefik
+      # The operator makes the clients (oauth2-proxy-client.yaml).
+      - podSelector: {}
+    management:
+      - podSelector: {}
+  features:
+    enabled:
+      # The operator makes the clients through it.
+      - client-admin-api:v2
+  # Only read when the database is empty.
+  bootstrapAdmin:
+    service:
+      secret: keycloak-admin
+  scheduling:
+    priorityClassName: homelab-critical
+  resources:
+    requests:
+      cpu: 50m
+      memory: 768Mi
+    limits:
+      cpu: "2"
+      memory: 1360Mi

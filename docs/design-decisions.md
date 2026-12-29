@@ -117,6 +117,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   so a new UI needs only the forwardAuth middleware. GitHub's wildcard
   matching for callback URLs would do the same, but GitHub warns against it
   and it stays off ([Sign-in](gitops.md#sign-in)).
+- **Keycloak comes from its operator.** Keycloak's one official chart installs the
+  operator, not the server, and Keycloak calls it experimental. In exchange the
+  realm's clients are objects in Git, through an API that is still a preview. The
+  operator watches only its own namespace, so it reads no other app's Secrets.
+  Keycloak advises to approve each upgrade by hand, as its database does not go
+  back; here it takes the minors of its major like every chart, and the way back is
+  the nightly database backup ([Keycloak](../apps/production/keycloak/README.md)).
 - **Guests sign in at codeview alone.** One session opens every home host, so
   somebody who may only read codeview must not get one. Its site has a sign-in
   with a GitHub App, a cookie and a list of accounts of its own, and not a proxy in

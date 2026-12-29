@@ -1,0 +1,55 @@
+# The realm "home" with its first user. The operator imports it once, when the
+# realm does not exist; from then on it is changed in Keycloak, not here.
+apiVersion: k8s.keycloak.org/v2beta1
+kind: KeycloakRealmImport
+metadata:
+  name: home
+spec:
+  keycloakCRName: keycloak
+  placeholders:
+    FIRST_PASSWORD:
+      secret:
+        name: keycloak-first-password
+        key: password
+  realm:
+    realm: home
+    displayName: Homelab
+    enabled: true
+    sslRequired: external
+    # Accounts are made by an admin.
+    registrationAllowed: false
+    loginWithEmailAllowed: true
+    bruteForceProtected: true
+    passwordPolicy: length(12) and notUsername
+    # With "Remember me", signed in for 30 days, or until 14 without a visit.
+    rememberMe: true
+    ssoSessionIdleTimeoutRememberMe: 1209600
+    ssoSessionMaxLifespanRememberMe: 2592000
+    roles:
+      realm:
+        - name: admin
+          description: May open the admin pages behind the shared sign-in.
+    # The operator's clients see no realm role without this. A scope with roles
+    # counts only for people who have one of them, so everybody's is listed too.
+    scopeMappings:
+      - clientScope: roles
+        roles:
+          - admin
+          - default-roles-home
+    users:
+      - username: baris
+        enabled: true
+        credentials:
+          - type: password
+            value: ${FIRST_PASSWORD}
+        # At the first sign-in; the import ignores `temporary` on a password.
+        # Keycloak then also asks for the email address and the name.
+        requiredActions:
+          - UPDATE_PASSWORD
+        realmRoles:
+          - default-roles-home
+          - admin
+        clientRoles:
+          # Manages this realm at /admin/home/console.
+          realm-management:
+            - realm-admin
