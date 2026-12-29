@@ -11,7 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENT = "apps/base/postgresql/database"
 DATABASES = "apps/production/postgresql/databases"
-APPS = ["immich", "mailu", "nextcloud", "roundcube", "tahta", "umami", "vikunja"]
+APPS = ["immich", "keycloak", "mailu", "nextcloud", "roundcube", "tahta", "umami", "vikunja"]
 # What an app's Database has beside its cluster, name and owner.
 EXTRAS = {
     # The superuser creates them: Immich's role may not.
@@ -77,6 +77,10 @@ def test_every_app_has_its_database_role_and_password():
     # Tahta's web page reads as a role of its own; its signing key is generated here too.
     expected |= role("tahta-web", "tahta_web", "postgresql")
     expected |= pushed("tahta-signing-key", "postgresql", "SIGNING_KEY")
+    # Keycloak's: the operator's account, the first user's password, the shared sign-in's client.
+    expected |= pushed("keycloak-admin", "postgresql", "client-secret")
+    expected |= pushed("keycloak-first-password", "postgresql")
+    expected |= pushed("keycloak-oauth2-proxy", "postgresql", "client-secret")
     assert build(DATABASES) == expected
 
 

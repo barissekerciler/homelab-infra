@@ -158,10 +158,10 @@ Only `prod` includes the application databases built from
 ## CRDs from charts
 
 Flux dry-runs a Kustomization's whole path before it applies any of it, and an
-unknown kind fails that dry-run. The Traefik, kube-prometheus-stack, tuppr and
-CloudNativePG HelmReleases in `infrastructure` install the `traefik.io`,
-`monitoring.coreos.com`, `tuppr.home-operations.com`, `postgresql.cnpg.io` and
-`barmancloud.cnpg.io` CRDs, so:
+unknown kind fails that dry-run. The Traefik, kube-prometheus-stack, tuppr,
+CloudNativePG and Keycloak HelmReleases in `infrastructure` install the `traefik.io`,
+`monitoring.coreos.com`, `tuppr.home-operations.com`, `postgresql.cnpg.io`,
+`barmancloud.cnpg.io` and `k8s.keycloak.org` CRDs, so:
 
 - `infrastructure` itself holds no objects of those kinds. Custom resources for
   its charts live in subdirectories that `infrastructure/configs/` lists:
@@ -250,7 +250,8 @@ OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
 only from their own pods and Traefik, plus the clients a policy beside them
 names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
 Prometheus and Grafana admit their namespace, Traefik and the
-AI box. `postgresql` admits its own pods, the CloudNativePG
+AI box; Keycloak its namespace and Traefik, in a policy that its operator
+writes. `postgresql` admits its own pods, the CloudNativePG
 operator, Prometheus on the metrics port and, on 5432, the namespaces with a
 database: the platform's by name, a tenant's by the label
 `home.bariss.dev/postgres-client: "true"`
@@ -325,6 +326,10 @@ List `components/github-sign-in` under `components` to set the proxy address
 (see `infrastructure/goldilocks/web-auth/`). Specify any response headers
 on the local Middleware. The route chooses the order of its middlewares.
 
+Keycloak (`keycloak.home.bariss.dev`) holds the accounts for the apps that
+speak OpenID Connect; an app gets a client there, one object in Git
+([Keycloak](../apps/production/keycloak/README.md)).
+
 `codeview.bariss.dev` signs people in by itself, with a GitHub App of its own
 ([codeview](../apps/production/codeview/README.md)): it is public, lets in
 guests, and its sessions are worth nothing on the home hosts. `tahta.home.bariss.dev`
@@ -352,8 +357,8 @@ Generated values need no `bao kv put`: a PushSecret writes a fresh one into
 OpenBao once, if the key does not exist yet, and ExternalSecrets read it back
 like any other. PostgreSQL role passwords go to `secret/postgresql/` through
 the OpenBao role `postgresql-passwords`
-([PostgreSQL](../apps/production/postgresql/README.md)); an app's own, like
-Umami's `APP_SECRET`, go to `secret/<its namespace>/` through a role of its
+([PostgreSQL](../apps/production/postgresql/README.md)), Keycloak's secrets with
+them; an app's own, like Umami's `APP_SECRET`, go to `secret/<its namespace>/` through a role of its
 own ([OpenBao](../apps/production/openbao/README.md)). One generated value stays
 out of OpenBao: the token with which Jenkins asks Flux for a scan
 (`apps/production/jenkins/flux-image-scan-secret.yaml`, [CI](#ci)). Only the

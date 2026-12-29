@@ -36,8 +36,8 @@ if [[ "${CLUSTER:-}" ]]; then
   kubeconform -ignore-filename-pattern '.*[/\\]flux-system[/\\].*' -ignore-filename-pattern kustomization.yaml -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' -summary ./clusters
 fi
 
-# kubeconform skips CRDs: the catalogs publish no schema for them.
-SKIP_KINDS="CustomResourceDefinition,TalosUpgrade,KubernetesUpgrade"
+# kubeconform skips these kinds: the catalogs publish no schema for them.
+SKIP_KINDS="CustomResourceDefinition,TalosUpgrade,KubernetesUpgrade,KeycloakOIDCClient"
 
 kustomize_config="kustomization.yaml"
 

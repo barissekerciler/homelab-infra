@@ -16,6 +16,7 @@ Runbooks sit next to what they describe:
 | [Talos](../talos/README.md) | Machine configs, Cilium and the NetworkPolicies, reinstalling a node, Tailscale, upgrades |
 | [PostgreSQL](../apps/production/postgresql/README.md) | The two CloudNativePG clusters, roles and passwords, failover, backups, restore |
 | [OpenBao](../apps/production/openbao/README.md) | Adding secrets, keys kept outside the cluster, bootstrap, snapshots, restore |
+| [Keycloak](../apps/production/keycloak/README.md) | The account server: first sign-in, people and roles, connecting an app, secrets, lost access |
 | [SeaweedFS](../truenas/apps/seaweedfs/README.md) | The S3 staging area for backups on TrueNAS: buckets, keys, install, offsite copy |
 | [node-exporter](../truenas/apps/node-exporter/README.md) | The NAS's metrics for Prometheus |
 | [Mailu](../apps/production/mail/mailu/README.md) | The mail server: components, volumes, access, secrets |

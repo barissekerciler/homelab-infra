@@ -15,6 +15,7 @@ resources:
   - jellyfin.yaml
   - jenkins.yaml
   - jetstack.yaml
+  - keycloak.yaml
   - mailu.yaml
   - metrics-server.yaml
   - nextcloud.yaml

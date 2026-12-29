@@ -56,6 +56,7 @@ HELM_RESOURCES = [
     ("infrastructure/monitoring/grafana/release.yaml", "sidecar"),
     ("infrastructure/cloudnative-pg/release.yaml", ""),
     ("infrastructure/cloudnative-pg/barman-cloud.yaml", ""),
+    ("infrastructure/keycloak-operator/release.yaml", "operator"),
     ("infrastructure/metrics-server/release.yaml", ""),
     ("infrastructure/vpa/release.yaml", "recommender"),
     ("infrastructure/vpa/release.yaml", "admissionController"),
