@@ -97,7 +97,7 @@ def test_people_sign_in_first_and_write_only_through_the_pages_forms():
     assert rule["match"].partition(" && ")[2] == (
         "(Method(`GET`) || (Method(`POST`) && ("
         "PathPrefix(`/keys`) || PathPrefix(`/waking`) || PathPrefix(`/rules/`) || PathPrefix(`/independent/`) || "
-        "PathPrefix(`/people`) || PathPrefix(`/work/`))))")
+        "PathPrefix(`/projects/`) || PathPrefix(`/people`) || PathPrefix(`/work/`))))")
     assert rule["middlewares"][0] == {"name": "tahta-auth"}
     assert rule["services"] == [{"name": "tahta", "port": 8080}]
     assert one("Middleware", "tahta-auth")["spec"]["forwardAuth"]["address"] == oauth2_proxy_url()
