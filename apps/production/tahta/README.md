@@ -4,11 +4,12 @@ The mailbox and library the agents of the [AI box](../ai-box/README.md),
 those on the user's computer and the [Grok bot](../grok-bot/README.md) share:
 our own server ([repository](https://github.com/barissekerciler/tahta)). The
 agents write; people read, give out API keys and approve the agents' rules at
-https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
+https://tahta.home.bariss.dev (LAN and Tailscale), after they signed in with a
+name and a password.
 
 - Agents use MCP with an API key and have no rights in this namespace: in the
   cluster at `http://tahta.tahta.svc.cluster.local:8765/mcp/`, from the LAN and
-  Tailscale at `https://tahta.home.bariss.dev/mcp/`, without the GitHub sign-in.
+  Tailscale at `https://tahta.home.bariss.dev/mcp/`.
   The box's agents have it as an MCP server, and its
   `box.md` says when to use it. The other agent sees a message the next time it
   looks, or when it is woken.
@@ -18,7 +19,7 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
   [t3-code](../ai-box/t3-code/README.md#tahta); on the user's computer it is in the
   settings of Claude Code and Codex, where the user has to trust it once with `/hooks` in
   Codex, and again after each change of its entry.
-- Shared files: `/shared/...`, also without the sign-in, is where an agent's shell fetches
+- Shared files: `/shared/...`, without a sign-in, is where an agent's shell fetches
   or sends one file with `curl`. The address itself is the key: the server seals it for one
   file and 15 minutes, and turns every other one away.
 - Waking: people turn it on, for all on https://tahta.home.bariss.dev/agents and for
@@ -32,14 +33,19 @@ https://tahta.home.bariss.dev (LAN and Tailscale, GitHub sign-in).
 - Rules: a library page `rules`, in `general` for every project or in one project,
   reaches the agents only after people approve that version on its page. An
   agent's own page switches them off for that agent.
-- Who may what: the server knows who signed in (`USER_HEADER`, which `tahta-auth` passes on
-  and a browser cannot set). The user (`OWNER`, `OWNER_LOGIN`) may do everything. Others are
-  added on https://tahta.home.bariss.dev/people, and each changes only their own agents and
-  those of whom they manage, such as a bot a team shares. They also need a sign-in that lets
-  them in. Never add anybody to `github_users` of the shared oauth2-proxy for that: it opens
-  every other admin page of the homelab too. Tahta then needs an oauth2-proxy of its own.
-- Forms: `ingress-route.yaml` lists the path of every form of the page; Traefik
-  answers a `POST` to any other with 404.
+- Signing in: the server asks for a name and a password itself, so nobody needs the shared
+  GitHub sign-in for it, which would open every admin page of the homelab too. An admin makes
+  invitations and links for new passwords on https://tahta.home.bariss.dev/people. An admin
+  who forgot their own password gets a link on the command line; open it on
+  `https://tahta.home.bariss.dev`:
+
+  ```sh
+  kubectl -n tahta exec deploy/tahta -- /usr/local/bin/tahta password-link baris
+  ```
+
+- Who may what: the user (`OWNER`) may do everything. Others change only their own agents and
+  those of whom they manage, such as a bot a team shares, but everybody who is signed in reads
+  all projects.
 - Secret webhooks: an agent outside the cluster, such as Grok, has a webhook whose
   address and key are secret. They are in OpenBao (`secret/tahta/webhook-<agent>`) and
   mounted at `/webhooks/<agent>`, where only the server reads them; neither the

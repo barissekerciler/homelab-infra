@@ -55,17 +55,9 @@ spec:
               value: 0.0.0.0:8765
             - name: WEB_LISTEN
               value: 0.0.0.0:8080
-            # The pages are behind the GitHub sign-in, which says who came. The middleware
-            # tahta-auth drops this header from what browsers send.
-            - name: MANAGE_KEYS
-              value: "true"
-            - name: USER_HEADER
-              value: X-Auth-Request-User
             # Whose agents these are. A part of their names, so it never changes.
             - name: OWNER
               value: baris
-            - name: OWNER_LOGIN
-              value: barissekerciler
             # Names that are one agent, and where each ran. Done at the first start with it.
             - name: SAME_AGENTS
               value: >-

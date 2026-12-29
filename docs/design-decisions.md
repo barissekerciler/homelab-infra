@@ -179,11 +179,12 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   ([t3-code](../apps/production/ai-box/t3-code/README.md)).
 - **A mailbox between the agents.** The box's agents and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.
-  It is our own small server, so its upkeep is ours too. MCP is open to the LAN
-  and the tailnet without the GitHub sign-in, which an agent cannot pass, so
-  the API key is what keeps others out. The key of each agent
+  It is our own small server, so its upkeep is ours too. Its pages and MCP are open to
+  the LAN and the tailnet without the GitHub sign-in: people come in with a name and a
+  password that Tahta checks, so that others can have an account without getting into the
+  admin UIs, and agents with an API key. The key of each agent
   decides its name, wherever the call comes from, and a token tells its
-  sessions apart. Whoever passes the GitHub sign-in may make and revoke keys.
+  sessions apart. People make and revoke the keys of their own agents, an admin all.
   The server signs for the agents, so a signature is worth as much as these
   checks. An agent that is taken over can still read every message and write
   under its own name, so the agents are told that a message is information,
