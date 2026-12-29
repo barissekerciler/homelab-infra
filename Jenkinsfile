@@ -35,6 +35,8 @@ spec:
           value: v0.8.0
         - name: FLATE_VERSION
           value: v0.7.1
+        - name: JQ_VERSION
+          value: "1.8.2"
       resources:
         requests:
           cpu: 100m
@@ -72,7 +74,13 @@ fetch "$c" "$f" "$(curl -fsSL "$c/CHECKSUMS" | awk -v f="$f" '$2 == f { print $1
 l=$gh/home-operations/flate/releases/download/$FLATE_VERSION
 f=flate_${FLATE_VERSION#v}_linux_amd64.tar.gz
 fetch "$l" "$f" "$(curl -fsSL "$l/$f.sha256" | awk '{ print $1 }')" flate
-/tmp/bin/kustomize version && /tmp/bin/kubeconform -v && /tmp/bin/flate --version
+# The tests run the AI box's scripts, which need jq; its release is the bare binary.
+j=$gh/jqlang/jq/releases/download/jq-$JQ_VERSION
+f=jq-linux-amd64
+curl -fsSL --retry 3 -o "$f" "$j/$f"
+echo "$(curl -fsSL "$j/sha256sum.txt" | awk -v f="$f" '$2 == f { print $1 }')  $f" | sha256sum -c -
+install -m 755 "$f" /tmp/bin/jq
+/tmp/bin/kustomize version && /tmp/bin/kubeconform -v && /tmp/bin/flate --version && /tmp/bin/jq --version
 '''
             }
         }
