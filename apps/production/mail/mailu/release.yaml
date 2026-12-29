@@ -167,7 +167,7 @@ spec:
               memory: 128Mi
       extraContainers:
         - name: smtp-proxy
-          image: docker.io/library/haproxy:3.5.1-alpine@sha256:b3655cd258dd979783745f9b58f9779c6943775a8c6846d84f5cb1308b8ccab2 # {"$imagepolicy": "flux-system:haproxy"}
+          image: docker.io/library/haproxy:3.5.2-alpine@sha256:18fa3042158162bc4864a6bd2a2f21e39eb3f3bf612ecc0733c9727c05aff3ca # {"$imagepolicy": "flux-system:haproxy"}
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
