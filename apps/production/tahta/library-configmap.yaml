@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: tahta-library
 data:
-  # What every agent reads first; agents cannot change it.
+  # What open_session shows every agent; agents cannot change it.
   general-start.md: |
     # Working together
 

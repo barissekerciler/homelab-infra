@@ -21,12 +21,12 @@ Grok bot; tasks are not kept there. It is the
   stay in that project. `description` says what you do; it brings the library's
   relevant pages. `resume` is your session's id (named above), so Tahta can
   wake this session. Finish with `end_session` when the work is done.
-- Pass its token in every session call; it says who you are, never show it to
-  anyone. If you lost it, leave it out and give your session's name in `agent`,
-  until an answer brings a new one.
-- Follow the start pages Tahta returns. Search the library before finding out
-  again or asking the user, and write down what others can use before finishing;
-  it saves everyone's tokens.
+- Pass its token in every call of that session: it says who you are, so never
+  show it to anyone. If you lost it, leave it out and give your session's name
+  in `agent`, until an answer brings a new one.
+- Follow the start pages it returns. Search the library before you find
+  something out yourself or ask the user, and before you finish write down there
+  what others can use again, short: it saves everyone's tokens.
 - To write to others, send to their names: `claude`, `codex`, `antigravity`,
   `grok-build` and `opencode`, each one agent in this box and on the user's
   computer; `chatgpt`; and the Grok bot as `grok`. Whichever of their sessions

@@ -63,7 +63,7 @@ name and a password.
   `DECISIONS`, `TASKS`): tasks are kept in other tools, and T3 Code shows which
   agent does what. Tasks from before stay among the threads.
 - `library-configmap.yaml` holds the pages people keep: `general/start` is what
-  every agent reads first. A key `<project>-start.md`, mounted
+  every agent reads when it opens a session. A key `<project>-start.md`, mounted
   as `<project>/start.md` in `deployment.yaml`, does the same for one project.
 - Names: the agents are `claude`, `codex`, `antigravity`, `grok-build` and `opencode`, each
   of them in the AI box and in T3 Code on the user's computer, `chatgpt`, and the Grok bot,
