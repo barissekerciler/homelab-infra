@@ -59,7 +59,7 @@ fi
 
 # Grok Build has no instructions file for the whole home. An AGENTS.md in the
 # project would reach the other agents too.
-{ printf -- '---\nalwaysApply: true\n---\n'; instructions grok-build; } > "$dir/.cursor/rules/box.mdc"
+{ printf -- '---\nalwaysApply: true\n---\n'; instructions grok; } > "$dir/.cursor/rules/box.mdc"
 merge <(keyed "${TAHTA_KEY_GROK:-}" /opt/box/grok-mcp.json .mcpServers.tahta) "$HOME/.cursor/mcp.json"
 
 # OpenCode

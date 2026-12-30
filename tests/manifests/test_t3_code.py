@@ -15,7 +15,7 @@ from test_tahta import URL
 
 
 # The agents' names on Tahta, and with the person they belong to, as a wake names them.
-AGENTS = ("claude", "codex", "antigravity", "grok-build", "opencode")
+AGENTS = ("claude", "codex", "antigravity", "grok", "opencode")
 WHOLE = tuple(f"{agent}@baris" for agent in AGENTS)
 BROWSER = "http://t3-code-browser.t3-code.svc.cluster.local:8931/mcp"
 # T3 Code's id of each agent; Grok Build kept the one of the Cursor SDK.
@@ -184,9 +184,9 @@ const ask = (agent, resume = "") => {
   const signature = "v1a," + sign(null, Buffer.from(`1.${at}.${body}`), pair.privateKey).toString("base64");
   return check({ "webhook-id": "1", "webhook-timestamp": at, "webhook-signature": signature }, body)?.name ?? null;
 };
-console.log(JSON.stringify([ask("grok-build@baris/task"), ask("codex@baris"), ask("codex@ann"), ask("codex@baris", "../x")]));
+console.log(JSON.stringify([ask("grok@baris/task"), ask("codex@baris"), ask("codex@ann"), ask("codex@baris", "../x")]));
 """, encoding="utf-8")
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=60,
                             env={**os.environ, "WAKE_AGENT": ",".join(WHOLE)})
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == ["grok-build@baris", "codex@baris", None, None]
+    assert json.loads(result.stdout) == ["grok@baris", "codex@baris", None, None]
