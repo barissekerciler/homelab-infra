@@ -66,6 +66,9 @@ merge <(keyed "${TAHTA_KEY_GROK:-}" /opt/box/grok-mcp.json .mcpServers.tahta) "$
 instructions opencode > "$HOME/.config/opencode/AGENTS.md"
 merge <(keyed "${TAHTA_KEY_OPENCODE:-}" /opt/box/opencode.json .mcp.servers.tahta) "$HOME/.config/opencode/opencode.json"
 
+# The agents' skills follow their makers, looked at once a day.
+while true; do /opt/box/skills.sh && sleep 1d || sleep 30m; done &
+
 # First start only: later the settings belong to the user.
 [ -e "$HOME/.t3/userdata/settings.json" ] || cp --no-preserve=mode /opt/box/t3-settings.json "$HOME/.t3/userdata/settings.json"
 # Fails when the project is already there.

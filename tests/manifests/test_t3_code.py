@@ -65,6 +65,58 @@ def test_the_agents_come_from_their_vendors():
         assert install in start, install
 
 
+@pytest.mark.skipif(os.name == "nt", reason="needs a Linux shell")
+def test_skills_follow_their_makers_while_nobody_works(tmp_path):
+    """Every agent gets the newest version, never in the middle of a thread, and keeps the old one if there is none."""
+    files = ai_box.files()
+    assert "/opt/box/skills.sh" in files["start.sh"]
+    home, repo, programs = tmp_path / "home", tmp_path / "repo", tmp_path / "bin"
+    skill = repo / "skills/security-audit"
+    for folder in (home / "box", skill, programs):
+        folder.mkdir(parents=True)
+    script = tmp_path / "skills.sh"
+    script.write_text(files["skills.sh"], encoding="utf-8")
+    copies = [home / folder / "security-audit" for folder in
+              (".claude/skills", ".codex/skills", ".gemini/config/skills", ".config/opencode/skills")]
+    # Git takes the test's repository for the maker's and reads no settings from outside.
+    env = {"PATH": f"{programs}:{os.environ['PATH']}", "HOME": str(home), "HOSTNAME": "box",
+           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.file://{repo}.insteadOf",
+           "GIT_CONFIG_VALUE_0": "https://github.com/cloudflare/security-audit-skill"}
+
+    def publish(**content):
+        for old in skill.iterdir():
+            old.unlink()
+        for name, text in content.items():
+            (skill / f"{name}.md").write_text(text, encoding="utf-8")
+        for command in (["init", "-q"], ["add", "-A"],
+                        ["-c", "user.name=x", "-c", "user.email=x", "commit", "-qm", "x"]):
+            subprocess.run(["git", *command], cwd=repo, env=env, check=True)
+
+    def update(threads):
+        t3 = programs / "t3"
+        t3.write_text(f"#!/bin/bash\n{threads}\n", encoding="utf-8")
+        t3.chmod(0o755)
+        result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=60)
+        assert list((home / ".cache").glob("skills.*")) == []
+        found = [{file.stem: file.read_text(encoding="utf-8") for file in copy.iterdir()} for copy in copies]
+        assert all(copy == found[0] for copy in found)
+        return result.returncode, found[0]
+
+    idle, busy = ("echo '[{\"status\": \"completed\"}, {\"status\": \"%s\"}]'" % status for status in ("failed", "running"))
+    first = {"SKILL": "name: security-audit\n", "gone": "1"}
+    publish(**first)
+    # While the box starts, T3 Code does not answer.
+    assert update("echo 'No running T3 Code server'; exit 1") == (0, first)
+    second = {"SKILL": "name: security-audit\nnew\n"}
+    publish(**second)
+    assert update(busy) == (1, first)
+    assert update(idle) == (0, second)
+    publish(README="moved")
+    assert update(idle) == (1, second)
+    repo.rename(tmp_path / "away")
+    assert update(idle) == (1, second)
+
+
 def test_every_agent_has_the_browser_and_its_own_mailbox():
     files = ai_box.files()
     codex = tomllib.loads(files["codex.toml"])

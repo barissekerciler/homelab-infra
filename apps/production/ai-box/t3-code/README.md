@@ -25,6 +25,11 @@ browser are in [ai-box](../README.md).
 - `start.sh` installs T3 Code and the CLIs from their vendors when they are
   missing and updates T3 Code at every start. T3 Code updates the CLIs while no
   agent works (`autoUpdateProviders`). Grok Build is part of T3 Code.
+- `skills.sh` gives all five agents the skills it lists, such as Cloudflare's
+  `security-audit`, from the main branch of their repositories: at every start and
+  once a day, while no thread runs. If a skill cannot be fetched, the agents keep the
+  one they have. A skill is text the agents follow with full access, so list only
+  makers you trust as much as the agents' own vendors.
 - `t3-settings.json` is copied to `~/.t3/userdata/settings.json` on the first
   start only. It turns on the agents that are off by default.
 

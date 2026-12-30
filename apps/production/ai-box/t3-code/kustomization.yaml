@@ -33,6 +33,7 @@ configMapGenerator:
       - codex.toml
       - grok-mcp.json
       - opencode.json
+      - skills.sh
       - start.sh
       - t3-settings.json
       - tahta-waiting.sh
