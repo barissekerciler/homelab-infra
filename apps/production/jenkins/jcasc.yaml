@@ -45,11 +45,13 @@ unclassified:
                 traits:
                   - "gitBranchDiscovery"
 # One job per repository, which runs its Jenkinsfile for its branches and their
-# pull requests, never for forks, whose Jenkinsfile would run in the cluster.
+# pull requests. A fork's Jenkinsfile never runs.
 jobs:
   - script: |
       def repositories = [
-        [name: 'homelab-infra', owner: 'barissekerciler', credentials: 'github-app',
+        // "forks": also pull requests from forks, with the target branch's
+        // Jenkinsfile, which refuses every account but the agents'.
+        [name: 'homelab-infra', owner: 'barissekerciler', credentials: 'github-app', forks: 'yes',
          description: 'Checks for homelab-infra (Jenkinsfile).'],
         // The tenant repository, through the organization's App.
         [name: 'homelab-private', owner: 'barissekerciler-org', credentials: 'github-app-org',
@@ -84,6 +86,15 @@ jobs:
                     // Pull requests from this repository, merged with their target.
                     gitHubPullRequestDiscovery {
                       strategyId(1)
+                    }
+                    if (repo.forks) {
+                      gitHubForkDiscovery {
+                        strategyId(1)
+                        trust {
+                          // Takes the Jenkinsfile from the target branch.
+                          gitHubTrustNobody()
+                        }
+                      }
                     }
                     if (repo.builds) {
                       headWildcardFilter {

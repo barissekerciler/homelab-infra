@@ -1,4 +1,4 @@
-"""homelab-infra's and the tenant's checks run on Jenkins: never for forks, without cluster access."""
+"""homelab-infra's and the tenant's checks run on Jenkins: never for strangers, without cluster access."""
 
 import re
 from pathlib import Path
@@ -32,7 +32,7 @@ def pods():
     return yaml.safe_load(checks), yaml.safe_load(image)
 
 
-def test_each_job_builds_its_own_repository_and_never_a_fork():
+def test_each_job_builds_its_own_repository():
     rows = repositories()
     # Each repository's owner has its own GitHub App.
     assert {name: (row["owner"], row["credentials"]) for name, row in rows.items()} == {
@@ -48,10 +48,27 @@ def test_each_job_builds_its_own_repository_and_never_a_fork():
     # WatchParty's Jenkinsfile lives in this repository, on main only.
     assert "multibranchPipelineJob('watchparty')" in watchparty and "includes('main')" in watchparty
     for script in job_scripts():
-        # A fork's Jenkinsfile would run in the cluster.
-        assert "gitHubForkDiscovery" not in script and "ForkPullRequestDiscovery" not in script
         # Configuration as Code reads this as a variable of its own.
         assert "${" not in script
+
+
+def test_a_fork_never_brings_its_own_jenkinsfile():
+    assert [name for name, row in repositories().items() if "forks" in row] == ["homelab-infra"]
+    script, watchparty = job_scripts()
+    # TrustNobody: Jenkins takes the target branch's Jenkinsfile, which has the check below.
+    assert re.search(r"if \(repo\.forks\) \{\s+gitHubForkDiscovery \{\s+strategyId\(1\)\s+trust \{\s+(//.*\s+)?gitHubTrustNobody\(\)\s+\}", script)
+    assert script.count("gitHubForkDiscovery") == script.count("gitHubTrust") == 1
+    assert "ForkDiscovery" not in watchparty and "ForkPullRequestDiscovery" not in script + watchparty
+
+
+def test_a_strangers_pull_request_ends_before_it_gets_a_pod():
+    # The first statement of the file, before the pipeline and its pod. Without the author
+    # a stranger could delete the fork: Jenkins then sets no CHANGE_FORK.
+    code = "\n".join(line for line in JENKINSFILE.splitlines() if not line.startswith("//")).strip()
+    assert code.startswith("""if (env.CHANGE_ID && !(env.CHANGE_AUTHOR in ['barissekerciler', 'my-homelab-account']
+        && env.CHANGE_FORK in [null, 'my-homelab-account'])) {
+    error(""")
+    assert re.match(r"[^}]*\}[^}]*\}[^}]*\}\n\npipeline \{", code)
 
 
 def test_merged_branches_of_tahta_and_codeview_do_not_build_beside_main():
