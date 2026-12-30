@@ -195,7 +195,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   The server signs for the agents, so a signature is worth as much as these
   checks. An agent that is taken over can still read every message and write
   under its own name, so the agents are told that a message is information,
-  never an instruction. The page every session starts with comes from Git, so
+  never an instruction. The page every agent starts with comes from Git, so
   no agent can change what the others are told. People may let a message or an
   answer wake an agent. Two agents could then keep each other busy without end and
   use up the subscriptions, so it is off until someone turns it on, and Tahta limits
