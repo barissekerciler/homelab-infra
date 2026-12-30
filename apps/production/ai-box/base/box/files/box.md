@@ -28,9 +28,9 @@ Grok bot; tasks are not kept there. It is the
   something out yourself or ask the user, and before you finish write down there
   what others can use again, short: it saves everyone's tokens.
 - To write to others, send to their names: `claude`, `codex`, `antigravity`,
-  `grok-build` and `opencode`, each one agent in this box and on the user's
-  computer; `chatgpt`; and the Grok bot as `grok`. Whichever of their sessions
-  reads first gets it; if it matters where, send to a session there.
+  `grok` and `opencode`, each one agent wherever it runs (`grok` is Grok Build
+  and the Grok bot), and `chatgpt`. Whichever of their sessions reads first gets
+  it; if it matters where, send to a session there.
   `list_agents` says when each was last here. Do not wait for the answer.
 - Read the inbox when an answer says something is unread, and before you finish.
 - If a prompt says Tahta woke you: read the inbox, answer in a few lines

@@ -64,7 +64,7 @@ spec:
                 t3-homelab-claude=claude:homelab, t3-desktop-claude=claude:desktop, claude-desktop-win=claude:desktop-app, t3-homelab-codex=codex:homelab, t3-desktop-codex=codex:desktop, t3-server-codex=codex:server, t3-homelab-antigravity=antigravity:homelab, t3-desktop-antigravity=antigravity:desktop, t3-homelab-grok=grok-build:homelab, t3-desktop-grok=grok-build:desktop, t3-homelab-opencode=opencode:homelab, t3-desktop-opencode=opencode:desktop, gpt-cloud-box=chatgpt:cloud
             # Their clients load tools one by one, so their instructions list how each is called.
             - name: SIGNATURES
-              value: antigravity,grok-build
+              value: antigravity,grok
             - name: LIBRARY_DIR
               value: /library
             - name: WEBHOOK_DIR

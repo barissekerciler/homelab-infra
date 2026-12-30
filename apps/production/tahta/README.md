@@ -65,9 +65,9 @@ name and a password.
 - `library-configmap.yaml` holds the pages people keep: `general/start` is what
   every agent reads when it opens a session. A key `<project>-start.md`, mounted
   as `<project>/start.md` in `deployment.yaml`, does the same for one project.
-- Names: the agents are `claude`, `codex`, `antigravity`, `grok-build` and `opencode`, each
-  of them in the AI box and in T3 Code on the user's computer, `chatgpt`, and the Grok bot,
-  `grok`; `grok/<task>` is a session of one. Where an agent runs is no part of its name but
+- Names: the agents are `claude`, `codex`, `antigravity`, `grok` and `opencode`, each
+  of them in the AI box and in T3 Code on the user's computer, and `chatgpt`. `grok` is the
+  Grok bot too, with a key of its own; `grok/<task>` is a session of one. Where an agent runs is no part of its name but
   the place of its key, such as `homelab` or `desktop`. A message to `claude` goes to the first
   of its sessions that reads, wherever it runs; for one place, write to a session there. The names from before (`SAME_AGENTS`) lead to these. The whole name has the
   person in it, `claude@baris`, which agents leave out as long as nobody else's are here. The

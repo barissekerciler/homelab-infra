@@ -33,7 +33,7 @@ browser are in [ai-box](../README.md).
 | Claude Code | `claudeAgent` | `claude` | `~/.claude/box.md`, imported by `CLAUDE.md` | `claude mcp add` |
 | Codex | `codex` | `codex` | `~/.codex/AGENTS.md` | `codex.toml`, mounted as `/etc/codex/config.toml` |
 | Antigravity | `antigravity` | `antigravity` | `~/.gemini/GEMINI.md` | `agy mcp add` |
-| Grok Build | `cursor` | `grok-build` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
+| Grok Build | `cursor` | `grok` | `.cursor/rules/box.mdc` in the project | `grok-mcp.json`, merged into `~/.cursor/mcp.json` |
 | OpenCode | `opencode` | `opencode` | `~/.config/opencode/AGENTS.md` | `opencode.json`, merged into `~/.config/opencode/opencode.json` |
 
 `start.sh` writes the instructions at every start from `agent.md` and `box.md`,
