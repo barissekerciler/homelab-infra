@@ -2,7 +2,7 @@
 
 The official OpenBao chart (`release.yaml`): one server, integrated raft
 storage on the pinned iSCSI volume `data-openbao-0`, static auto-unseal, UI at
-`https://openbao.home.bariss.dev` behind the GitHub sign-in. It holds every
+`https://openbao.home.bariss.dev` behind the shared sign-in. It holds every
 Secret's values except the bootstrap ones (democratic-csi driver configs, which
 its own volume needs) and the token of Jenkins' scan requests to Flux, which is
 generated in the cluster (`apps/production/jenkins/flux-image-scan-secret.yaml`). The External Secrets Operator copies them into the

@@ -12,7 +12,7 @@ browser are in [ai-box](../README.md).
   lose T3 Code's own tools and the environment of this box.
 - `T3CODE_HOST=0.0.0.0`: the server answers on the pod's address, where the
   NetworkPolicy admits only Traefik. T3 Code's pairing alone guards the route,
-  because the apps cannot pass the GitHub sign-in: a device needs a one-time code
+  because the apps cannot pass the shared sign-in: a device needs a one-time code
   that only this box hands out.
 - The server needs no T3 account. T3 Connect is a second way in, for a device
   without Tailscale.

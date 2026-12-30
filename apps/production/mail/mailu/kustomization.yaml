@@ -22,4 +22,4 @@ resources:
   - db-dumps.yaml
 
 components:
-  - ../../../../components/github-sign-in
+  - ../../../../components/shared-sign-in

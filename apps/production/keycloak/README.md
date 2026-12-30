@@ -9,8 +9,8 @@ Tailscale). Apps sign people in through it with OpenID Connect.
   main PostgreSQL cluster and is backed up with it; the pod keeps nothing.
 - `realm.yaml`: the realm `home`, with the role `admin` and the first user, `baris`.
   Imported once. Later changes to the realm are made in Keycloak.
-- `<app>-client.yaml`: one client per app. The operator makes it, and takes back
-  changes made in Keycloak's pages.
+- `<app>-client.yaml`: one client per app. The operator makes it. Change it here only:
+  it does not see a change made in Keycloak's pages, and writes over it later.
 
 The server runs the operator's version, so a chart release upgrades both. The
 database cannot go back to an older version: undoing an upgrade means restoring it
@@ -25,6 +25,9 @@ kubectl -n keycloak get secret keycloak-first-password -o jsonpath='{.data.passw
 Sign in as `baris` with it at https://keycloak.home.bariss.dev/realms/home/account.
 Keycloak asks for a new password (12 characters or more), the email address and the
 name. The first password is worth nothing after that.
+
+This account opens the admin pages too. A second factor is an authenticator app, on the
+same site under Account security, Signing in.
 
 ## People
 

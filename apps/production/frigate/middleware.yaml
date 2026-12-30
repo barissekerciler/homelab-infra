@@ -1,4 +1,6 @@
 # Frigate takes the signed-in user from X-Auth-Request-User (config proxy.header_map).
+# It holds the account's ID in Keycloak, and X-Auth-Request-Preferred-Username the name.
+# Changing the config for that replaces the pod, which starts without its recordings.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:

@@ -1,4 +1,4 @@
-"""Umami: the dashboard behind the GitHub sign-in, only the tracker's two paths public, APP_SECRET generated into OpenBao."""
+"""Umami: the dashboard behind the shared sign-in, only the tracker's two paths public, APP_SECRET generated into OpenBao."""
 
 import yaml
 

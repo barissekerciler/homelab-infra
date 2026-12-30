@@ -34,7 +34,7 @@ name and a password.
   reaches the agents only after people approve that version on its page. An
   agent's own page switches them off for that agent.
 - Signing in: the server asks for a name and a password itself, so nobody needs the shared
-  GitHub sign-in for it, which would open every admin page of the homelab too. An admin makes
+  sign-in for it, which would open every admin page of the homelab too. An admin makes
   invitations and links for new passwords on https://tahta.home.bariss.dev/people. An admin
   who forgot their own password gets a link on the command line; open it on
   `https://tahta.home.bariss.dev`:

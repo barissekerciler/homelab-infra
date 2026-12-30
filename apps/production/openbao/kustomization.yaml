@@ -20,4 +20,4 @@ patches:
 
 components:
   - ../../../infrastructure/cilium/app-ingress
-  - ../../../components/github-sign-in
+  - ../../../components/shared-sign-in

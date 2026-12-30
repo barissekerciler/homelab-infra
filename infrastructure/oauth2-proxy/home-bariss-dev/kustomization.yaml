@@ -5,6 +5,7 @@ resources:
   - ../../../components/namespace
   - release.yaml
   - oauth2-proxy-secret.yaml
+  - keycloak-oauth2-proxy-secret.yaml
 
 components:
   # The AI box reads this namespace.

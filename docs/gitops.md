@@ -301,33 +301,33 @@ listed in `infrastructure/adguardhome/adguardhome-config.yaml`
 
 Admin UIs without a login of their own sit behind the oauth2-proxy in
 `infrastructure/oauth2-proxy/home-bariss-dev/`: a Traefik forwardAuth
-middleware on their route sends every request to it. Only the GitHub account
-`barissekerciler` may sign in. Every route signs in through one host,
+middleware on their route sends every request to it. It signs people in with
+their Keycloak account (`keycloak.home.bariss.dev`, realm `home`) and lets in only
+those with the realm role `admin`. Every route signs in through one host,
 `auth.home.bariss.dev`, as in oauth2-proxy's
 [Traefik integration](https://oauth2-proxy.github.io/oauth2-proxy/configuration/integrations/traefik):
-GitHub returns there (`redirect_url`), the session cookie covers
+Keycloak returns there (`redirect_url`), the session cookie covers
 `.home.bariss.dev` (`cookie_domains`) and oauth2-proxy sends the browser back
-to the host it came from (`whitelist_domains`). The sign-in uses a GitHub App
-with:
+to the host it came from (`whitelist_domains`). A session lasts 24 hours, also
+after its account lost the role. The client in Keycloak is
+`apps/production/keycloak/oauth2-proxy-client.yaml`, and its secret is generated.
 
-- One callback URL for all of them, `https://auth.home.bariss.dev/oauth2/callback`,
-  wildcard matching off
-- Webhook off, account permission "Email addresses: Read-only", no install needed
-
-Its client ID and secret live in `oauth2-proxy-secret` in that directory:
+While Keycloak or the main PostgreSQL cluster is down, nobody can sign in there;
+sessions that are open go on. `kubectl port-forward` reaches an app past the
+sign-in:
 
 ```sh
-bao kv patch secret/oauth2-proxy-home-bariss-dev/oauth2-proxy-secret client-id=<client id> client-secret=<client secret>
+kubectl -n openbao port-forward svc/openbao-active 8200
 ```
 
 To protect another `*.home.bariss.dev` host, add a Middleware named
 `<name>-auth` with `spec.forwardAuth: {}` and attach it to the route.
-List `components/github-sign-in` under `components` to set the proxy address
+List `components/shared-sign-in` under `components` to set the proxy address
 (see `infrastructure/goldilocks/web-auth/`). Specify any response headers
 on the local Middleware. The route chooses the order of its middlewares.
 
-Keycloak (`keycloak.home.bariss.dev`) holds the accounts for the apps that
-speak OpenID Connect; an app gets a client there, one object in Git
+An app that speaks OpenID Connect itself gets a client of its own in Keycloak,
+one object in Git
 ([Keycloak](../apps/production/keycloak/README.md)).
 
 `codeview.bariss.dev` signs people in by itself, with a GitHub App of its own

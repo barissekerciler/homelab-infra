@@ -71,8 +71,9 @@ comment above `version:` saying why
 - `flux` with image automation (every image outside a chart's defaults
   follows its newest minor and patch); `flux-operator` only for its Flux
   metrics (`flux_resource_info`), without a FluxInstance or its Web UI
-- `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): GitHub
-  sign-in in front of the admin UIs, all through `auth.home.bariss.dev`
+- `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): the shared
+  sign-in in front of the admin UIs, with the Keycloak account, all through
+  `auth.home.bariss.dev`
 - `keycloak`: the account server on `keycloak.home.bariss.dev`, realm `home`.
   Keycloak's own chart (`infrastructure/keycloak-operator`) installs the operator;
   server, realm and one client per app are objects in `apps/production/keycloak`,
@@ -128,7 +129,7 @@ comment above `version:` saying why
   pods back to a node that returns nearly empty after a drain or reboot; it
   reads requests, as the scheduler does, and moves a pod at most once a day
 - `umami` (`apps/production/umami`): web analytics for the blog (Cloudflare
-  Pages); dashboard behind the GitHub sign-in, tracker proxied from the blog's
+  Pages); dashboard behind the shared sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
 - `tahta` (`apps/production/tahta`): the mailbox and
   library the AI box's agents and the Grok bot share over MCP, each with an API key;
@@ -197,7 +198,7 @@ commit plaintext secret values.
 - **Exposure**: Services stay ClusterIP (no NodePort, LoadBalancer or
   externalIPs); reach a LAN host through a Traefik route. An app without a
   login of its own gets a NetworkPolicy that admits only its clients, and a
-  new admin UI goes behind the GitHub sign-in
+  new admin UI goes behind the shared sign-in
   ([docs/gitops.md](docs/gitops.md#sign-in), `tests/manifests/test_exposure.py`).
 - **Retention**: Namespaces, PersistentVolumes and PersistentVolumeClaims carry
   `kustomize.toolkit.fluxcd.io/prune: disabled`. Deleting a Namespace also

@@ -113,10 +113,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   sign-in. Visitors only ever see the blog's host, so a blocker that stops
   the tracker stops the blog ([Umami](../apps/production/umami/README.md)).
 - **One sign-in host for the admin UIs.** Every `*.home.bariss.dev` route
-  signs in through `auth.home.bariss.dev`, their only callback URL at GitHub,
-  so a new UI needs only the forwardAuth middleware. GitHub's wildcard
-  matching for callback URLs would do the same, but GitHub warns against it
-  and it stays off ([Sign-in](gitops.md#sign-in)).
+  signs in through `auth.home.bariss.dev`, their only callback URL at Keycloak,
+  so a new UI needs only the forwardAuth middleware
+  ([Sign-in](gitops.md#sign-in)).
+- **The admin UIs need Keycloak, and Keycloak the main database.** They signed in
+  with GitHub before, which works while the cluster is half down. One account for
+  everything is worth more here: the hosts are on the LAN and the tailnet only, and
+  `kubectl port-forward` goes past the sign-in ([Sign-in](gitops.md#sign-in)).
 - **Keycloak comes from its operator.** Keycloak's one official chart installs the
   operator, not the server, and Keycloak calls it experimental. In exchange the
   realm's clients are objects in Git, through an API that is still a preview. The
@@ -179,7 +182,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   is held by the pod, its rights and its NetworkPolicy, but takes
   the other four accounts with it. The owner's devices reach the server through
   Traefik on the LAN and the tailnet, where T3 Code's one-time pairing code is the
-  only lock: the apps cannot pass the GitHub sign-in, and pods that reach
+  only lock: the apps cannot pass the shared sign-in, and pods that reach
   Traefik, such as the Grok bot's, reach the route too. T3 Connect is the second
   way in, so the T3 account opens the box as
   well. The pod runs under runc
@@ -187,7 +190,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **A mailbox between the agents.** The box's agents and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.
   It is our own small server, so its upkeep is ours too. Its pages and MCP are open to
-  the LAN and the tailnet without the GitHub sign-in: people come in with a name and a
+  the LAN and the tailnet without the shared sign-in: people come in with a name and a
   password that Tahta checks, so that others can have an account without getting into the
   admin UIs, and agents with an API key. The key of each agent
   decides its name, wherever the call comes from, and a token tells its

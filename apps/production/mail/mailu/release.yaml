@@ -60,7 +60,7 @@ spec:
       existingSecretPasswordKey: password
     persistence:
       single_pvc: false
-    # The admin UI has its own Ingress behind the GitHub sign-in
+    # The admin UI has its own Ingress behind the shared sign-in
     # (ingress.yaml); front serves it over plain HTTP on port 80.
     ingress:
       enabled: false

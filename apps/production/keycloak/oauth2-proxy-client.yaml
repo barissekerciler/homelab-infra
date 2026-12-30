@@ -1,5 +1,4 @@
-# The shared sign-in of the admin pages (infrastructure/oauth2-proxy). The
-# operator makes the client and undoes changes to it in Keycloak's own pages.
+# The shared sign-in of the admin pages (infrastructure/oauth2-proxy).
 apiVersion: k8s.keycloak.org/v2alpha1
 kind: KeycloakOIDCClient
 metadata:
