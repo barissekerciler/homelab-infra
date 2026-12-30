@@ -27,18 +27,20 @@ dns:
   ratelimit_subnet_len_ipv6: 56
   ratelimit_whitelist: []
   refuse_any: true
+  # Cloudflare's 1.1.1.2, which blocks malware and phishing. Keep it the only
+  # upstream: the fastest answer wins, so an unfiltered one beside it would
+  # let blocked names through.
   upstream_dns:
-    - tls://one.one.one.one
-    - tls://dns.quad9.net
-    - tls://unfiltered.adguard-dns.com
-    - tls://dns.google
+    - tls://security.cloudflare-dns.com
   upstream_dns_file: ""
   bootstrap_dns:
     - 9.9.9.10
     - 149.112.112.10
     - 2620:fe::10
     - 2620:fe::fe:10
-  fallback_dns: []
+  # Asked only when the upstream fails; Quad9 filters too.
+  fallback_dns:
+    - tls://dns.quad9.net
   upstream_mode: parallel
   fastest_timeout: 1s
   allowed_clients: []
@@ -66,7 +68,8 @@ dns:
   ipset: []
   ipset_file: ""
   bootstrap_prefer_ipv6: false
-  upstream_timeout: 10s
+  # Short enough for the fallback to answer before clients give up.
+  upstream_timeout: 2s
   private_networks: []
   use_private_ptr_resolvers: true
   local_ptr_upstreams: []
