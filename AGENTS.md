@@ -42,7 +42,8 @@ of them.
 - `truenas/`: apps on the TrueNAS host (node-exporter, SeaweedFS), installed by hand
 - `scripts/`: validation helpers
 - `tests/`: pytest checks for the manifests
-- `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
+- `Jenkinsfile`: the checks Jenkins runs on every branch and pull request,
+  from forks only those of the agents' account
   (`scripts/validate.sh`, the tests and a flate render of every Kustomization
   and HelmRelease) and, on `main`, the build of the AI box's browser
   image (`apps/production/ai-box/base/browser/image/Dockerfile`)
