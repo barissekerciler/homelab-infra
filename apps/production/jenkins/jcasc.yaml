@@ -26,193 +26,91 @@ unclassified:
     hookSecretConfigs:
       - credentialsId: "github-webhook-secret"
         signatureAlgorithm: "SHA256"
-# homelab-infra's checks: its branches and their pull requests, never forks,
-# whose Jenkinsfile would run in the cluster.
+  # The pipeline and the build pod that the repositories' Jenkinsfiles share
+  # (jenkins/library in homelab-infra). It runs outside Jenkins' sandbox, so
+  # only main's version is ever loaded.
+  globalLibraries:
+    libraries:
+      - name: "homelab"
+        defaultVersion: "main"
+        allowVersionOverride: false
+        includeInChangesets: false
+        retriever:
+          modernSCM:
+            libraryPath: "jenkins/library/"
+            scm:
+              git:
+                id: "homelab-library"
+                remote: "https://github.com/barissekerciler/homelab-infra.git"
+                traits:
+                  - "gitBranchDiscovery"
+# One job per repository, which runs its Jenkinsfile for its branches and their
+# pull requests, never for forks, whose Jenkinsfile would run in the cluster.
 jobs:
   - script: |
-      multibranchPipelineJob('homelab-infra') {
-        description('Checks for homelab-infra (Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
-        branchSources {
-          branchSource {
-            source {
-              github {
-                id('homelab-infra')
-                apiUri('https://api.github.com')
-                credentialsId('github-app')
-                repoOwner('barissekerciler')
-                repository('homelab-infra')
-                repositoryUrl('https://github.com/barissekerciler/homelab-infra.git')
-                configuredByUrl(false)
-                traits {
-                  // Branches that are also pull requests build only as the pull request.
-                  gitHubBranchDiscovery {
-                    strategyId(1)
-                  }
-                  // Pull requests from this repository, merged with their target.
-                  gitHubPullRequestDiscovery {
-                    strategyId(1)
-                  }
-                }
-              }
-            }
-          }
-        }
-        orphanedItemStrategy {
-          discardOldItems {
-            numToKeep(20)
-          }
-        }
-        // Webhooks start the builds; the daily scan catches a missed one.
-        triggers {
-          periodicFolderTrigger {
-            interval('1d')
-          }
-        }
-        factory {
-          workflowBranchProjectFactory {
-            scriptPath('Jenkinsfile')
-          }
-        }
-      }
-  # The tenant repository homelab-private, the same way, through the
-  # organization's App (github-app-org).
-  - script: |
-      multibranchPipelineJob('homelab-private') {
-        description('Checks and image builds for the tenant homelab-private (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
-        branchSources {
-          branchSource {
-            source {
-              github {
-                id('homelab-private')
-                apiUri('https://api.github.com')
-                credentialsId('github-app-org')
-                repoOwner('barissekerciler-org')
-                repository('homelab-private')
-                repositoryUrl('https://github.com/barissekerciler-org/homelab-private.git')
-                configuredByUrl(false)
-                traits {
-                  gitHubBranchDiscovery {
-                    strategyId(1)
-                  }
-                  gitHubPullRequestDiscovery {
-                    strategyId(1)
+      def repositories = [
+        [name: 'homelab-infra', owner: 'barissekerciler', credentials: 'github-app',
+         description: 'Checks for homelab-infra (Jenkinsfile).'],
+        // The tenant repository, through the organization's App.
+        [name: 'homelab-private', owner: 'barissekerciler-org', credentials: 'github-app-org',
+         description: 'Checks and image builds for the tenant homelab-private (its Jenkinsfile).'],
+        // "builds": only main and pull requests. A branch that stays after its
+        // merge would build again beside main.
+        [name: 'tahta', owner: 'barissekerciler', credentials: 'github-app', builds: 'main PR-*',
+         description: 'Tests Tahta and builds its image (its Jenkinsfile).'],
+        [name: 'codeview', owner: 'barissekerciler', credentials: 'github-app', builds: 'main PR-*',
+         description: 'Tests codeview and builds the image of its website (its Jenkinsfile).'],
+      ]
+      // No GString here: Configuration as Code would read its braces as a variable.
+      repositories.each { repo ->
+        multibranchPipelineJob(repo.name) {
+          description(repo.description + ' Defined in Git: apps/production/jenkins/jcasc.yaml.')
+          branchSources {
+            branchSource {
+              source {
+                github {
+                  id(repo.name)
+                  apiUri('https://api.github.com')
+                  credentialsId(repo.credentials)
+                  repoOwner(repo.owner)
+                  repository(repo.name)
+                  repositoryUrl('https://github.com/' + repo.owner + '/' + repo.name + '.git')
+                  configuredByUrl(false)
+                  traits {
+                    // Branches that are also pull requests build only as the pull request.
+                    gitHubBranchDiscovery {
+                      strategyId(1)
+                    }
+                    // Pull requests from this repository, merged with their target.
+                    gitHubPullRequestDiscovery {
+                      strategyId(1)
+                    }
+                    if (repo.builds) {
+                      headWildcardFilter {
+                        includes(repo.builds)
+                        excludes('')
+                      }
+                    }
                   }
                 }
               }
             }
           }
-        }
-        orphanedItemStrategy {
-          discardOldItems {
-            numToKeep(20)
-          }
-        }
-        triggers {
-          periodicFolderTrigger {
-            interval('1d')
-          }
-        }
-        factory {
-          workflowBranchProjectFactory {
-            scriptPath('Jenkinsfile')
-          }
-        }
-      }
-  # Tahta's own repository, the same way.
-  - script: |
-      multibranchPipelineJob('tahta') {
-        description('Tests Tahta and builds its image (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
-        branchSources {
-          branchSource {
-            source {
-              github {
-                id('tahta')
-                apiUri('https://api.github.com')
-                credentialsId('github-app')
-                repoOwner('barissekerciler')
-                repository('tahta')
-                repositoryUrl('https://github.com/barissekerciler/tahta.git')
-                configuredByUrl(false)
-                traits {
-                  gitHubBranchDiscovery {
-                    strategyId(1)
-                  }
-                  gitHubPullRequestDiscovery {
-                    strategyId(1)
-                  }
-                  // Only main and pull requests: a branch that stays after its
-                  // merge would build again beside main.
-                  headWildcardFilter {
-                    includes('main PR-*')
-                    excludes('')
-                  }
-                }
-              }
+          orphanedItemStrategy {
+            discardOldItems {
+              numToKeep(20)
             }
           }
-        }
-        orphanedItemStrategy {
-          discardOldItems {
-            numToKeep(20)
-          }
-        }
-        triggers {
-          periodicFolderTrigger {
-            interval('1d')
-          }
-        }
-        factory {
-          workflowBranchProjectFactory {
-            scriptPath('Jenkinsfile')
-          }
-        }
-      }
-  # codeview's own repository, the same way.
-  - script: |
-      multibranchPipelineJob('codeview') {
-        description('Tests codeview and builds the image of its website (its Jenkinsfile). Defined in Git: apps/production/jenkins/jcasc.yaml.')
-        branchSources {
-          branchSource {
-            source {
-              github {
-                id('codeview')
-                apiUri('https://api.github.com')
-                credentialsId('github-app')
-                repoOwner('barissekerciler')
-                repository('codeview')
-                repositoryUrl('https://github.com/barissekerciler/codeview.git')
-                configuredByUrl(false)
-                traits {
-                  gitHubBranchDiscovery {
-                    strategyId(1)
-                  }
-                  gitHubPullRequestDiscovery {
-                    strategyId(1)
-                  }
-                  // Only main and pull requests: a branch that stays after its
-                  // merge would build again beside main.
-                  headWildcardFilter {
-                    includes('main PR-*')
-                    excludes('')
-                  }
-                }
-              }
+          // Webhooks start the builds; the daily scan catches a missed one.
+          triggers {
+            periodicFolderTrigger {
+              interval('1d')
             }
           }
-        }
-        orphanedItemStrategy {
-          discardOldItems {
-            numToKeep(20)
-          }
-        }
-        triggers {
-          periodicFolderTrigger {
-            interval('1d')
-          }
-        }
-        factory {
-          workflowBranchProjectFactory {
-            scriptPath('Jenkinsfile')
+          factory {
+            workflowBranchProjectFactory {
+              scriptPath('Jenkinsfile')
+            }
           }
         }
       }
