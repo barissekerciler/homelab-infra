@@ -53,7 +53,7 @@ def test_the_admin_console_signs_in_on_its_own_host():
     assert urlsplit(admin).hostname in hosts
     # Without it the console asks for the realm master on the public host, which has none.
     [container] = find("Job", "keycloak-admin-host", "keycloak")["spec"]["template"]["spec"]["containers"]
-    assert {"name": "ADMIN_HOST", "value": admin} in container["env"]
+    assert f"--set=attributes.frontendUrl={admin}" in container["command"]
 
 
 @pytest.mark.parametrize("app", CLIENTS)

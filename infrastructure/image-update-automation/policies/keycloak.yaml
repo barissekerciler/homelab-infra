@@ -1,0 +1,16 @@
+# kcadm in apps/production/keycloak/admin-host.yaml; the server follows its chart.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: keycloak
+  labels:
+    image-automation: flux-system-apps
+spec:
+  imageRepositoryRef:
+    name: keycloak
+  filterTags:
+    pattern: '^\d+\.\d+\.\d+$'
+  policy:
+    semver:
+      range: "^26.0.0"
+  digestReflectionPolicy: IfNotPresent
