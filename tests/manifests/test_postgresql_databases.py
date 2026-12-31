@@ -80,7 +80,7 @@ def test_every_app_has_its_database_role_and_password():
     # Keycloak's: the operator's account, the first user's password, the clients.
     expected |= pushed("keycloak-admin", "postgresql", "client-secret")
     expected |= pushed("keycloak-first-password", "postgresql")
-    for client in ("oauth2-proxy", "grafana", "vikunja", "immich", "nextcloud", "jenkins", "openbao"):
+    for client in ("oauth2-proxy", "grafana", "vikunja", "immich", "nextcloud", "jenkins", "openbao", "tahta"):
         expected |= pushed(f"keycloak-{client}", "postgresql", "client-secret")
     assert build(DATABASES) == expected
 

@@ -49,9 +49,10 @@ opens:
 | Immich | The linked one: sign in with the password once, then Account Settings, OAuth. Without that the button opens nothing |
 | Nextcloud | The one whose user ID is the name in Keycloak; there is nothing to link. It makes no accounts |
 | OpenBao | Only `baris` ([OpenBao](../openbao/README.md#sign-in-with-keycloak)) |
+| Tahta | The one whose login on the page People is the name in Keycloak; the owner's is `baris`. It makes no accounts ([Tahta](../tahta/README.md)) |
 
-So a name in Keycloak is worth as much as the password of the Nextcloud account with
-that name. Only somebody who manages the realm can choose or change one.
+So a name in Keycloak is worth as much as the password of the Nextcloud and the Tahta
+account with that name. Only somebody who manages the realm can choose or change one.
 
 ## Connect an app
 
@@ -78,7 +79,7 @@ All are generated (`../postgresql/databases/keycloak`); nobody types one in.
 | `secret/postgresql/keycloak-admin` | The operator's account in the realm `master`. Read only when the database is empty: a new value locks the operator out |
 | `secret/postgresql/keycloak-first-password` | `baris`'s password until the first sign-in |
 | `secret/postgresql/keycloak-oauth2-proxy` | The shared sign-in's client secret |
-| `secret/postgresql/keycloak-<app>` | The client secret of Grafana, Vikunja, Immich, Nextcloud, Jenkins and OpenBao |
+| `secret/postgresql/keycloak-<app>` | The client secret of Grafana, Vikunja, Immich, Nextcloud, Jenkins, OpenBao and Tahta |
 
 ## Lost access
 
