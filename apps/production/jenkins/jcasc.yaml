@@ -39,7 +39,7 @@ unclassified:
           modernSCM:
             libraryPath: "jenkins/library/"
             scm:
-              git:
+              gitSource:
                 id: "homelab-library"
                 remote: "https://github.com/barissekerciler/homelab-infra.git"
                 traits:

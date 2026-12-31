@@ -92,6 +92,9 @@ spec:
             clientId: jenkins
             clientSecret: "${KEYCLOAK_CLIENT_SECRET}"
             userNameField: preferred_username
+            # Keycloak keeps user names in lower case.
+            userIdStrategy: caseSensitive
+            groupIdStrategy: caseSensitive
             fullNameFieldName: name
             emailFieldName: email
             avatarHandler: noAvatar
