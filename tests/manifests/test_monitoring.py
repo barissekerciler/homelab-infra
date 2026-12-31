@@ -1,4 +1,4 @@
-"""Prometheus and Grafana: no node pinning, data kept, Grafana with its own login."""
+"""Prometheus and Grafana: no node pinning, data kept, Grafana with Keycloak and a login of its own."""
 
 import json
 from pathlib import Path
@@ -40,13 +40,52 @@ def test_prometheus_keeps_control_plane_scrapes_off_and_data_on_iscsi():
     assert values["grafana"]["forceDeployDatasources"] is True
 
 
-def test_grafana_uses_its_own_login():
+def test_grafana_keeps_a_login_of_its_own():
+    # The way in while Keycloak is down.
     values = resource("HelmRelease", "grafana")["spec"]["values"]
     ini = values["grafana.ini"]
     assert "auth.proxy" not in ini
     assert ini.get("auth.anonymous", {}).get("enabled", False) is False
     assert ini.get("auth", {}).get("disable_login_form", False) is False
     assert values["admin"]["existingSecret"] == "grafana-admin"
+
+
+def test_grafana_signs_in_with_keycloak():
+    values = resource("HelmRelease", "grafana")["spec"]["values"]
+    oauth = values["grafana.ini"]["auth.generic_oauth"]
+    client = resource("KeycloakOIDCClient", "grafana", "keycloak", "apps/production")
+    server = resource("Keycloak", "keycloak", "keycloak", "apps/production")["spec"]["hostname"]["hostname"]
+    openid = f"{server}/realms/{client['spec']['realm']}/protocol/openid-connect"
+    assert oauth["enabled"] is True and oauth["client_id"] == "grafana"
+    assert [oauth[key] for key in ("auth_url", "token_url", "api_url")] == [
+        f"{openid}/{path}" for path in ("auth", "token", "userinfo")]
+    root = values["grafana.ini"]["server"]["root_url"]
+    assert client["spec"]["client"]["redirectUris"] == [f"{root}/login/generic_oauth"]
+
+
+def test_only_the_role_admin_opens_grafana():
+    oauth = resource("HelmRelease", "grafana")["spec"]["values"]["grafana.ini"]["auth.generic_oauth"]
+    # Grafana asks the ID token first, which has no roles: a fallback such as
+    # "|| 'Viewer'" would let everybody in and never reach the access token.
+    assert oauth["role_attribute_path"] == "contains(realm_access.roles[*], 'admin') && 'Admin'"
+    assert oauth["role_attribute_strict"] is True
+
+
+def test_grafana_and_keycloak_read_the_same_generated_secret():
+    mine = resource("ExternalSecret", "keycloak-grafana")["spec"]
+    keycloaks = resource("ExternalSecret", "keycloak-grafana", "keycloak", "apps/production")["spec"]
+    assert mine["data"] == keycloaks["data"]
+    labels = keycloaks["target"]["template"]["metadata"]["labels"]
+    assert labels == {"operator.keycloak.org/kind": "KeycloakOIDCClient"}
+    push = resource("PushSecret", "keycloak-grafana", "postgresql", "apps/production")["spec"]
+    assert push["updatePolicy"] == "IfNotExists"
+    [item], [read] = push["data"], mine["data"]
+    assert item["match"]["remoteRef"] == {"remoteKey": read["remoteRef"]["key"], "property": read["remoteRef"]["property"]}
+    # Through the environment: values in grafana.ini end up in a ConfigMap.
+    values = resource("HelmRelease", "grafana")["spec"]["values"]
+    assert "client_secret" not in values["grafana.ini"]["auth.generic_oauth"]
+    assert values["envValueFrom"]["GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"] == {
+        "secretKeyRef": {"name": "keycloak-grafana", "key": read["secretKey"]}}
 
 
 def test_rules_that_never_fit_these_nodes_are_off():
@@ -186,8 +225,8 @@ def test_telegram_credentials_come_from_openbao():
         assert settings["bottoken"] == "${TELEGRAM_BOT_TOKEN}"
         assert settings["chatid"] == "${TELEGRAM_CHAT_ID}"
     env = resource("HelmRelease", "grafana")["spec"]["values"]["envValueFrom"]
-    assert env == {"TELEGRAM_BOT_TOKEN": {"secretKeyRef": {"name": "grafana-telegram", "key": "bot-token"}},
-                   "TELEGRAM_CHAT_ID": {"secretKeyRef": {"name": "grafana-telegram", "key": "chat-id"}}}
+    assert env["TELEGRAM_BOT_TOKEN"] == {"secretKeyRef": {"name": "grafana-telegram", "key": "bot-token"}}
+    assert env["TELEGRAM_CHAT_ID"] == {"secretKeyRef": {"name": "grafana-telegram", "key": "chat-id"}}
     secret = resource("ExternalSecret", "grafana-telegram")["spec"]
     assert {item["secretKey"] for item in secret["data"]} == {"bot-token", "chat-id"}
 

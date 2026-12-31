@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - admin-secret.yaml
   - telegram-secret.yaml
+  - keycloak-grafana-secret.yaml
   - release.yaml

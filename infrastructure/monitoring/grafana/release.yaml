@@ -32,6 +32,10 @@ spec:
         secretKeyRef:
           name: grafana-telegram
           key: chat-id
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+        secretKeyRef:
+          name: keycloak-grafana
+          key: client-secret
     resources:
       requests:
         cpu: 25m
@@ -61,6 +65,20 @@ spec:
     grafana.ini:
       server:
         root_url: https://grafana.home.bariss.dev
+      auth.generic_oauth:
+        enabled: true
+        name: Keycloak
+        client_id: grafana
+        scopes: openid profile email
+        auth_url: https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/auth
+        token_url: https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/token
+        api_url: https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/userinfo
+        use_pkce: true
+        login_attribute_path: preferred_username
+        # Only people with this role of the realm. No "|| 'Viewer'": the ID token comes
+        # first and has no roles, so everybody would be a viewer.
+        role_attribute_path: contains(realm_access.roles[*], 'admin') && 'Admin'
+        role_attribute_strict: true
       analytics:
         reporting_enabled: false
         check_for_updates: false
