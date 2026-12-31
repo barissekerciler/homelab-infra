@@ -176,8 +176,8 @@ user_rules:
   # Assistant's image) then drops the A answer too. An empty NOERROR keeps it.
   - "||home.bariss.dev^$dnstype=AAAA,dnsrewrite=NOERROR;;"
   - "||id.bariss.dev^$dnstype=AAAA,dnsrewrite=NOERROR;;"
-  # This name has a public record too. Its HTTPS answer carries Cloudflare's addresses
-  # and encryption key (ECH), which do not fit Traefik.
+  # This name has a public record too. Its HTTPS answer describes Cloudflare (HTTP/3,
+  # ECH key), not Traefik: with it Chromium fails with ERR_QUIC_PROTOCOL_ERROR.
   - "||id.bariss.dev^$dnstype=HTTPS,dnsrewrite=NOERROR;;"
 
   - "!- local config"
