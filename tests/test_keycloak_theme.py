@@ -8,7 +8,7 @@ THEME_PATH = f"/opt/keycloak/themes/{THEME}"
 
 
 def theme_files():
-    """The theme mount, its files by path under the mount, and its binary paths."""
+    """The theme mount and its files by path under the mount."""
     pod = find(APP, "Keycloak", "keycloak")["spec"]["unsupported"]["podTemplate"]["spec"]
     mounts = [mount for container in pod["containers"]
               for mount in container.get("volumeMounts", [])
@@ -17,18 +17,9 @@ def theme_files():
     [volume] = [volume for volume in pod["volumes"] if volume["name"] == mounts[0]["name"]]
     source = volume["configMap"]
     configmap = resource(rendered(APP), "ConfigMap", source["name"], "keycloak")
-    data = configmap.get("data", {})
-    binary = configmap.get("binaryData", {})
-    files = {}
-    binary_paths = set()
-    for item in source["items"]:
-        key, path = item["key"], item["path"]
-        if key in binary:
-            files[path] = binary[key]
-            binary_paths.add(path)
-        else:
-            files[path] = data[key]
-    return mounts[0], files, binary_paths
+    data = configmap["data"]
+    files = {item["path"]: data[item["key"]] for item in source["items"]}
+    return mounts[0], files
 
 
 def properties(text):
@@ -42,15 +33,15 @@ def test_the_server_uses_the_homelab_theme():
 
 
 def test_the_theme_is_mounted_read_only():
-    mount, _, _ = theme_files()
+    mount, _ = theme_files()
     assert mount.get("readOnly") is True
 
 
 def test_each_theme_type_extends_its_keycloak_theme():
-    _, files, _ = theme_files()
+    _, files = theme_files()
     login = properties(files["login/theme.properties"])
     assert login["parent"] == "keycloak.v2"
-    assert "homelab.css" in login["styles"].split()
+    assert "centered.css" in login["styles"].split()
     for path, parent in {
         "account/theme.properties": "keycloak.v3",
         "admin/theme.properties": "keycloak.v2",
@@ -60,12 +51,10 @@ def test_each_theme_type_extends_its_keycloak_theme():
         assert properties(files[path]) == {"parent": parent}
 
 
-def test_the_theme_has_its_resources_and_messages():
-    _, files, binary_paths = theme_files()
+def test_the_theme_has_its_resources():
+    _, files = theme_files()
     assert {
-        "login/resources/homelab.css",
-        "login/resources/home.svg",
-        "login/messages/messages_en.properties",
-        "login/messages/messages_tr.properties",
+        "login/resources/centered.css",
+        "login/resources/layers.svg",
     } <= files.keys()
-    assert "login/resources/dusk.webp" in binary_paths
+    assert not any(path.startswith("login/messages/") for path in files)

@@ -1,0 +1,261 @@
+/* Keep Keycloak's forms, validation and password controls. */
+body#keycloak-bg {
+    --ink: #f5f7fb;
+    --line: #91baff09;
+    height: auto;
+    color-scheme: dark;
+    color: var(--ink);
+    background: #080b11;
+    font-family: "RedHatText", sans-serif;
+}
+
+#keycloak-bg .pf-v5-c-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100svh;
+    padding: 28px 16px;
+    background:
+        radial-gradient(ellipse at center, transparent 22%, #080b11 78%),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px) center / 56px 56px,
+        linear-gradient(var(--line) 1px, transparent 1px) center / 56px 56px,
+        radial-gradient(ellipse at 50% 32%, #18294c 0, #0d1421 46%, #080b11 76%);
+}
+
+#keycloak-bg .pf-v5-c-login__container {
+    display: block;
+    flex: none;
+    width: min(100%, clamp(460px, 26vw, 560px));
+    max-width: 100%;
+    margin: 0;
+    padding: clamp(36px, 2.45vw, 52px);
+    border-radius: 22px;
+    border: 1px solid #ffffff20;
+    background: linear-gradient(170deg, #171d29 0%, #111620 45%, #10141d);
+    box-shadow: inset 0 1px #ffffff08, 0 24px 80px #02050d66;
+    overflow-wrap: anywhere;
+}
+
+#keycloak-bg #kc-header,
+#keycloak-bg #kc-header-wrapper {
+    margin: 0;
+    padding: 0;
+}
+
+#kc-header-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    font-size: clamp(30px, 1.65vw, 36px);
+    letter-spacing: -1.1px;
+    line-height: 1.15;
+    color: var(--ink) !important; /* Override the parent theme's white text. */
+    text-transform: none;
+    font-weight: 700;
+}
+
+#kc-header-wrapper::before {
+    content: "";
+    flex: 0 0 56px;
+    width: 56px;
+    background: url("layers.svg") center / contain no-repeat;
+    filter: drop-shadow(0 3px 15px #3778ff45);
+}
+
+#keycloak-bg .pf-v5-c-login__main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#keycloak-bg .pf-v5-c-login__main-header,
+#keycloak-bg .pf-v5-c-login__main-body,
+#keycloak-bg .pf-v5-c-login__main-footer {
+    display: block;
+    padding: 0;
+    color: var(--ink);
+    border: 0;
+}
+
+#keycloak-bg .pf-v5-c-login__main-header {
+    text-align: center;
+    margin: 0;
+}
+
+#kc-page-title {
+    color: #aab5c8;
+    font: 400 clamp(16px, 0.85vw, 19px)/1.5 "RedHatText", sans-serif;
+    letter-spacing: 0;
+    margin: 7px 0 32px;
+}
+
+#keycloak-bg .pf-v5-c-form {
+    row-gap: 22px;
+}
+
+#keycloak-bg .pf-v5-c-form__label-text {
+    color: #e0e6f1;
+    font-size: clamp(15px, 0.8vw, 18px);
+    font-weight: 600;
+}
+
+/* Draw one outline around the password field and visibility toggle. */
+#keycloak-bg .pf-v5-c-form-control,
+#keycloak-bg .pf-v5-c-input-group {
+    min-height: clamp(50px, 2.7vw, 60px);
+    background: #0b0f17;
+    border: 1px solid #343e50;
+    border-radius: 11px;
+}
+
+#keycloak-bg .pf-v5-c-form-control::before,
+#keycloak-bg .pf-v5-c-form-control::after,
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-button::after {
+    content: none;
+}
+
+#keycloak-bg .pf-v5-c-form-control > input {
+    min-height: 46px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    outline: none;
+    font-size: clamp(16px, 0.85vw, 19px);
+    height: 100%;
+    background: transparent;
+    color: white;
+    caret-color: #80a8ff;
+}
+
+#keycloak-bg .pf-v5-c-input-group {
+    display: flex;
+    align-items: stretch;
+}
+
+#keycloak-bg .pf-v5-c-input-group__item {
+    min-width: 0;
+    margin: 0;
+}
+
+#keycloak-bg .pf-v5-c-input-group__item.pf-m-fill {
+    flex: 1 1 auto;
+}
+
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+    min-width: 46px;
+    height: 100%;
+    color: #a1acc0;
+    background: transparent;
+    border-radius: 10px;
+}
+
+#keycloak-bg .pf-v5-c-form-control:focus-within,
+#keycloak-bg .pf-v5-c-input-group:focus-within {
+    border-color: #698fff;
+    box-shadow: 0 0 0 3px #4774fc29;
+}
+
+#keycloak-bg :is(.pf-v5-c-form-control, .pf-v5-c-input-group):has([aria-invalid="true"]) {
+    border-color: #ff8484;
+}
+
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-form-control {
+    min-height: 100%;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+}
+
+#keycloak-bg .pf-v5-c-form__helper-text {
+    margin-top: 16px;
+}
+
+#keycloak-bg .pf-v5-c-check {
+    align-items: center;
+}
+
+#keycloak-bg .pf-v5-c-check__label {
+    color: #c1cada;
+    font-size: clamp(15px, 0.8vw, 18px);
+    line-height: 1.35;
+}
+
+#keycloak-bg .pf-v5-c-check__input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    align-self: center;
+    accent-color: #5074f8;
+}
+
+#keycloak-bg .pf-v5-c-button.pf-m-primary {
+    min-height: clamp(52px, 2.75vw, 62px);
+    font-size: clamp(17px, 0.85vw, 19px);
+    background: linear-gradient(#507aff, #3662ed);
+    color: white;
+    box-shadow: inset 0 1px #ffffff35, 0 4px 14px #2c52be22;
+    border-radius: 11px;
+    font-weight: 600;
+    white-space: normal;
+}
+
+#keycloak-bg .pf-v5-c-button.pf-m-primary:hover {
+    filter: brightness(1.09);
+}
+
+#keycloak-bg .pf-v5-c-button:focus-visible {
+    outline: 3px solid #698fff;
+    outline-offset: 2px;
+}
+
+#kc-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+#kc-login::after {
+    content: "";
+    position: static;
+    width: 18px;
+    height: 16px;
+    background: currentColor;
+    border: 0;
+    clip-path: polygon(0 45%, 80% 45%, 48% 9%, 56% 2%, 100% 50%, 56% 98%, 48% 91%, 80% 55%, 0 55%);
+}
+
+#keycloak-bg .pf-v5-c-alert {
+    margin-bottom: 20px;
+}
+
+#keycloak-bg .kc-qr-code img {
+    max-width: 100%;
+    height: auto;
+}
+
+#keycloak-bg .pf-v5-c-helper-text__item-text.pf-m-error {
+    color: #ff9797;
+}
+
+#keycloak-bg a:not(.pf-v5-c-button) {
+    color: #9bbcff;
+}
+
+@media (max-width: 520px) {
+    #keycloak-bg .pf-v5-c-login__container {
+        padding: 30px 24px;
+    }
+
+    #kc-page-title {
+        margin-bottom: 26px;
+    }
+
+    #kc-header-wrapper::before {
+        width: 46px;
+        flex-basis: 46px;
+    }
+}

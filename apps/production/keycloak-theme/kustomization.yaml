@@ -12,11 +12,8 @@ configMapGenerator:
       - admin-theme.properties=admin/theme.properties
       - email-theme.properties=email/theme.properties
       - welcome-theme.properties=welcome/theme.properties
-      - homelab.css
-      - home.svg
-      - dusk.webp
-      - messages_en.properties
-      - messages_tr.properties
+      - centered.css
+      - layers.svg
 patches:
   - target:
       group: k8s.keycloak.org
@@ -57,15 +54,9 @@ patches:
                         path: email/theme.properties
                       - key: welcome-theme.properties
                         path: welcome/theme.properties
-                      - key: homelab.css
-                        path: login/resources/homelab.css
-                      - key: home.svg
-                        path: login/resources/home.svg
-                      - key: dusk.webp
-                        path: login/resources/dusk.webp
-                      - key: messages_en.properties
-                        path: login/messages/messages_en.properties
-                      - key: messages_tr.properties
-                        path: login/messages/messages_tr.properties
+                      - key: centered.css
+                        path: login/resources/centered.css
+                      - key: layers.svg
+                        path: login/resources/layers.svg
 configurations:
   - name-reference.yaml
