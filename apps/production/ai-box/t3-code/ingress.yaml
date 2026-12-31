@@ -10,7 +10,7 @@ spec:
       X-Forwarded-Proto: https
 ---
 # T3 Code itself, for the LAN and the tailnet. T3 Code's own pairing guards it:
-# its apps cannot pass the GitHub sign-in.
+# its apps cannot pass the shared sign-in.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

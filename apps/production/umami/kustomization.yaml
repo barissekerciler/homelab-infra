@@ -16,4 +16,4 @@ resources:
 components:
   # The AI box reads this namespace.
   - ../ai-box/read-access
-  - ../../../components/github-sign-in
+  - ../../../components/shared-sign-in

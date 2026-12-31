@@ -84,7 +84,7 @@ spec:
         enabled: true
         ingressClassName: traefik
         hostName: jenkins.home.bariss.dev
-        # The GitHub sign-in before Jenkins' own login (middleware.yaml).
+        # The shared sign-in before Jenkins' own login (middleware.yaml).
         annotations:
           traefik.ingress.kubernetes.io/router.entrypoints: websecure
           traefik.ingress.kubernetes.io/router.tls: "true"

@@ -1,4 +1,4 @@
-# The GitHub sign-in in front of the Jenkins UI. Webhooks and build agents do
+# The shared sign-in in front of the Jenkins UI. Webhooks and build agents do
 # not use this route.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

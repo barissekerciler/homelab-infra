@@ -9,7 +9,7 @@ resources:
   - ingress.yaml
 
 components:
-  - ../../../../../components/github-sign-in
+  - ../../../../../components/shared-sign-in
 
 configMapGenerator:
   - name: browser

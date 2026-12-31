@@ -54,11 +54,15 @@ def test_the_realm_has_one_user_who_must_choose_a_password():
     # Without it the operator's clients never see the role.
     [mapping] = realm["scopeMappings"]
     assert mapping["clientScope"] == "roles"
-    assert set(mapping["roles"]) == {"admin", "default-roles-home"}
+    assert set(mapping["roles"]) == {"admin", f"default-roles-{realm['realm']}"}
 
 
 def test_the_shared_sign_in_has_its_client():
-    client = find(APP, "KeycloakOIDCClient", "oauth2-proxy")["spec"]
+    row = find(APP, "KeycloakOIDCClient", "oauth2-proxy")
+    client = row["spec"]
+    assert client["realm"] == find(APP, "KeycloakRealmImport", "home")["spec"]["realm"]["realm"]
+    # Its realm is immutable; without this a new one stops the whole Flux Kustomization.
+    assert row["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/force"] == "enabled"
     [host] = find("infrastructure", "HelmRelease", "oauth2-proxy")["spec"]["values"]["ingress"]["hosts"]
     assert client["client"]["redirectUris"] == [f"https://{host}/oauth2/callback"]
     assert client["client"]["loginFlows"] == ["STANDARD"]

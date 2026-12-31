@@ -1,8 +1,9 @@
-# The realm "home" with its first user. The operator imports it once, when the
+# The realm "homelab" with its first user. The operator imports it once, when the
 # realm does not exist; from then on it is changed in Keycloak, not here.
 apiVersion: k8s.keycloak.org/v2beta1
 kind: KeycloakRealmImport
 metadata:
+  # Not the realm's name: a new name here is a new import.
   name: home
 spec:
   keycloakCRName: keycloak
@@ -12,7 +13,7 @@ spec:
         name: keycloak-first-password
         key: password
   realm:
-    realm: home
+    realm: homelab
     displayName: Homelab
     enabled: true
     sslRequired: external
@@ -35,7 +36,7 @@ spec:
       - clientScope: roles
         roles:
           - admin
-          - default-roles-home
+          - default-roles-homelab
     users:
       - username: baris
         enabled: true
@@ -47,9 +48,9 @@ spec:
         requiredActions:
           - UPDATE_PASSWORD
         realmRoles:
-          - default-roles-home
+          - default-roles-homelab
           - admin
         clientRoles:
-          # Manages this realm at /admin/home/console.
+          # Manages this realm at /admin/homelab/console.
           realm-management:
             - realm-admin

@@ -36,7 +36,7 @@ def test_namespaces_are_named_and_never_pruned():
 
 
 def test_forward_auth_always_has_the_sign_in_address():
-    # Without components/github-sign-in the Middleware has no address and its route breaks.
+    # Without components/shared-sign-in the Middleware has no address and its route breaks.
     [namespace] = [row["metadata"]["namespace"] for row in flux_rows()
                    if row["kind"] == "HelmRelease" and row["metadata"]["name"] == "oauth2-proxy"]
     expected = f"http://oauth2-proxy.{namespace}.svc.cluster.local/"

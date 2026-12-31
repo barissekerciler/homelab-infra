@@ -1,5 +1,5 @@
-# One sign-in host for every *.home route: auth.home.bariss.dev is the GitHub
-# App's only callback URL.
+# One sign-in host for every *.home route: auth.home.bariss.dev is the only
+# address Keycloak sends people back to.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -17,12 +17,33 @@ spec:
   interval: 1h0m0s
   values:
     proxyVarsAsSecrets: true
+    extraEnv:
+      - name: OAUTH2_PROXY_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: keycloak-oauth2-proxy
+            key: client-secret
     config:
       existingSecret: oauth2-proxy-secret
+      requiredSecretKeys:
+        - cookie-secret
       configFile: |-
-        provider = "github"
-        github_users = [ "barissekerciler" ]
+        provider = "keycloak-oidc"
+        client_id = "oauth2-proxy"
+        oidc_issuer_url = "https://keycloak.home.bariss.dev/realms/homelab"
+        # Discovery would keep the proxy from starting while Keycloak is down.
+        skip_oidc_discovery = true
+        login_url = "https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/auth"
+        redeem_url = "https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/token"
+        oidc_jwks_url = "https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/certs"
+        code_challenge_method = "S256"
+        # Only people with this role of the realm. An empty list lets every account in.
+        allowed_roles = [ "admin" ]
+        # The apps see the user name, and nobody's email address.
+        oidc_email_claim = "preferred_username"
         email_domains = [ "*" ]
+        # The cookie goes to every home host. Keep Keycloak's tokens out of it.
+        session_cookie_minimal = true
         upstreams = [ "static://202" ]
         reverse_proxy = true
         set_xauthrequest = true
@@ -31,7 +52,8 @@ spec:
         whitelist_domains = [ ".home.bariss.dev" ]
         cookie_domains = [ ".home.bariss.dev" ]
         cookie_expire = "24h0m0s"
-        cookie_name = "_home_bariss_dev"
+        # Not the name it had with GitHub: such a session has no role and gets a 403.
+        cookie_name = "_home_keycloak"
         banner = "-"
         footer = "-"
     ingress:

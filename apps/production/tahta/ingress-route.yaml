@@ -9,7 +9,7 @@ spec:
     customRequestHeaders:
       X-Auth-Request-User: ""
 ---
-# Agents send a key, no cookie. The one of the GitHub sign-in is valid for every home host. On the
+# Agents send a key, no cookie. The one of the shared sign-in is valid for every home host. On the
 # pages it cannot be kept from Tahta, which needs its own cookie there: Traefik drops all or none.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

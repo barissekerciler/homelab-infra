@@ -7,10 +7,12 @@ Tailscale). Apps sign people in through it with OpenID Connect.
   operator, which watches only this namespace, and makes the Namespace.
 - `keycloak.yaml`: the server, one pod. Its data is in the database `keycloak` of the
   main PostgreSQL cluster and is backed up with it; the pod keeps nothing.
-- `realm.yaml`: the realm `home`, with the role `admin` and the first user, `baris`.
-  Imported once. Later changes to the realm are made in Keycloak.
-- `<app>-client.yaml`: one client per app. The operator makes it, and takes back
-  changes made in Keycloak's pages.
+- `realm.yaml`: the realm `homelab`, with the role `admin` and the first user, `baris`.
+  Imported once. Later changes to the realm are made in Keycloak. The role everybody has
+  is called `default-roles-home` in the running realm, and `default-roles-homelab` in a
+  new one.
+- `<app>-client.yaml`: one client per app. The operator makes it. Change it here only:
+  it does not see a change made in Keycloak's pages, and writes over it later.
 
 The server runs the operator's version, so a chart release upgrades both. The
 database cannot go back to an older version: undoing an upgrade means restoring it
@@ -22,13 +24,16 @@ database cannot go back to an older version: undoing an upgrade means restoring 
 kubectl -n keycloak get secret keycloak-first-password -o jsonpath='{.data.password}' | base64 -d
 ```
 
-Sign in as `baris` with it at https://keycloak.home.bariss.dev/realms/home/account.
+Sign in as `baris` with it at https://keycloak.home.bariss.dev/realms/homelab/account.
 Keycloak asks for a new password (12 characters or more), the email address and the
 name. The first password is worth nothing after that.
 
+This account opens the admin pages too. A second factor is an authenticator app, on the
+same site under Account security, Signing in.
+
 ## People
 
-`baris` manages the realm at https://keycloak.home.bariss.dev/admin/home/console/:
+`baris` manages the realm at https://keycloak.home.bariss.dev/admin/homelab/console/:
 Users, Add user. The role `admin` is for the admin pages behind the shared sign-in;
 do not give it to guests.
 
@@ -40,7 +45,7 @@ do not give it to guests.
    `operator.keycloak.org/kind: KeycloakOIDCClient`, and a `KeycloakOIDCClient` with
    the app's redirect address, like the two files for `oauth2-proxy`.
 3. In the app's namespace, an ExternalSecret for the same OpenBao key. The issuer is
-   `https://keycloak.home.bariss.dev/realms/home`, the client ID the object's name.
+   `https://keycloak.home.bariss.dev/realms/homelab`, the client ID the object's name.
 
 ```sh
 kubectl -n keycloak get keycloaks,keycloakrealmimports,keycloakoidcclients
@@ -63,4 +68,4 @@ All are generated (`../postgresql/databases/keycloak`); nobody types one in.
 The operator also makes `temp-admin`, who may do everything in every realm, with the
 password in the Secret `keycloak-initial-admin`. Sign in with it at
 https://keycloak.home.bariss.dev/admin/ and set a new password for `baris` in the
-realm `home`.
+realm `homelab`.

@@ -1,5 +1,5 @@
 """Values of this home network that the tests compare the manifests with: LAN
-and Tailscale addresses, the domain, the NAS pool and the GitHub account. Most
+and Tailscale addresses, the domain, and the NAS pool. Most
 also stand in the manifests; the Tailscale addresses are in no file of this
 repository.
 
@@ -18,7 +18,7 @@ from flux_build import find
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = ("DOMAIN", "HOMELAB_IP", "HOMELAB2_IP", "HOMELAB3_IP", "HOMELAB4_IP", "PI_IP", "NAS_IP",
-        "TAILSCALE_HOMELAB_IP", "TAILSCALE_HOMELAB2_IP", "TAILSCALE_PI_IP", "NAS_POOL", "GITHUB_USER")
+        "TAILSCALE_HOMELAB_IP", "TAILSCALE_HOMELAB2_IP", "TAILSCALE_PI_IP", "NAS_POOL")
 
 
 @lru_cache
