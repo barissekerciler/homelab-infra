@@ -121,6 +121,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   with GitHub before, which works while the cluster is half down. One account for
   everything is worth more here: the hosts are on the LAN and the tailnet only, and
   `kubectl port-forward` goes past the sign-in ([Sign-in](gitops.md#sign-in)).
+- **Apps with accounts keep their password form beside Keycloak's button.** Not
+  everybody who uses Immich and Nextcloud has an account in Keycloak, and calendars
+  and file clients sign in with passwords of the app. It is also the way in while
+  Keycloak is down. The price is a second password per person that still opens the
+  app ([Keycloak](../apps/production/keycloak/README.md#people)).
 - **Keycloak comes from its operator.** Keycloak's one official chart installs the
   operator, not the server, and Keycloak calls it experimental. In exchange the
   realm's clients are objects in Git, through an API that is still a preview. The

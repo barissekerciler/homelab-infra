@@ -50,7 +50,3 @@ spec:
         realmRoles:
           - default-roles-homelab
           - admin
-        clientRoles:
-          # Manages this realm at /admin/homelab/console.
-          realm-management:
-            - realm-admin

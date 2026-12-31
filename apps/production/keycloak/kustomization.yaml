@@ -8,8 +8,18 @@ resources:
   - keycloak-first-password-secret.yaml
   - keycloak-oauth2-proxy-secret.yaml
   - keycloak-grafana-secret.yaml
+  - keycloak-vikunja-secret.yaml
+  - keycloak-immich-secret.yaml
+  - keycloak-nextcloud-secret.yaml
+  - keycloak-jenkins-secret.yaml
+  - keycloak-openbao-secret.yaml
   - keycloak.yaml
   - realm.yaml
   - oauth2-proxy-client.yaml
   - grafana-client.yaml
+  - vikunja-client.yaml
+  - immich-client.yaml
+  - nextcloud-client.yaml
+  - jenkins-client.yaml
+  - openbao-client.yaml
   - ingress.yaml

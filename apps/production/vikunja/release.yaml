@@ -53,6 +53,17 @@ spec:
                 timezone: Europe/Berlin
                 # Vikunja's default lets anyone who reaches it sign up.
                 enableregistration: false
+              # Beside the password form. An account from before is linked once, under
+              # Settings, Linked accounts; without that Keycloak's makes a new one.
+              auth:
+                openid:
+                  enabled: true
+                  providers:
+                    keycloak:
+                      name: Keycloak
+                      authurl: https://keycloak.home.bariss.dev/realms/homelab
+                      clientid: vikunja
+                      scope: openid profile email
       env:
         VIKUNJA_DATABASE_TYPE: postgres
         VIKUNJA_DATABASE_HOST: postgres-rw.postgresql.svc.cluster.local
@@ -69,6 +80,11 @@ spec:
             secretKeyRef:
               name: vikunja-env
               key: VIKUNJA_SERVICE_SECRET
+        VIKUNJA_AUTH_OPENID_PROVIDERS_KEYCLOAK_CLIENTSECRET:
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-vikunja
+              key: client-secret
       resources:
         requests:
           cpu: 20m

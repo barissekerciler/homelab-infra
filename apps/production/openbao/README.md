@@ -32,7 +32,8 @@ Three values live in Bitwarden ("OpenBao"), not in Git:
   snapshot is useless without it.
 - **Recovery key** (one share): for `bao operator generate-root` and other
   recovery operations. It does not unseal.
-- **Root token**: for setup. Revoke it once an admin auth method exists.
+- **Root token**: for setup. Revoke it once the
+  [sign-in with Keycloak](#sign-in-with-keycloak) works; the recovery key makes a new one.
 
 ## Bootstrap (new cluster)
 
@@ -95,6 +96,42 @@ bao write auth/kubernetes/role/umami-secrets bound_service_account_names=umami-s
   bound_service_account_namespaces=umami token_policies=umami-secrets token_ttl=1h token_max_ttl=2h
 ```
 
+## Sign-in with Keycloak
+
+The client `openbao` is in Git (`apps/production/keycloak/openbao-client.yaml`), its
+secret is generated. OpenBao's side is written once with the root token:
+
+```sh
+bao policy write admin - <<'EOF'
+path "*" {
+  capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"]
+}
+EOF
+bao auth enable -listing-visibility=unauth oidc
+bao write auth/oidc/config oidc_discovery_url=https://keycloak.home.bariss.dev/realms/homelab \
+  oidc_client_id=openbao default_role=admin \
+  oidc_client_secret="$(bao kv get -field=client-secret secret/postgresql/keycloak-openbao)"
+bao write auth/oidc/role/admin - <<'EOF'
+{
+  "user_claim": "preferred_username",
+  "bound_claims": {"preferred_username": "baris"},
+  "oidc_scopes": ["profile"],
+  "allowed_redirect_uris": [
+    "https://openbao.home.bariss.dev/ui/vault/auth/oidc/oidc/callback",
+    "http://localhost:8250/oidc/callback"
+  ],
+  "token_policies": ["admin"],
+  "token_ttl": "8h",
+  "token_max_ttl": "24h"
+}
+EOF
+```
+
+Then the UI signs in with OIDC, and the CLI with `bao login -method=oidc`. It goes by the
+name because Keycloak puts the realm roles only into the access token, which OpenBao does
+not read. While Keycloak is down, the way in is a root token
+(`bao operator generate-root` with the recovery key).
+
 ## CLI
 
 ```sh
@@ -102,7 +139,7 @@ kubectl -n openbao port-forward svc/openbao-active 8200
 export BAO_ADDR=http://127.0.0.1:8200
 ```
 
-The ingress is behind the GitHub forwardAuth, so the CLI cannot use it.
+The ingress is behind the shared sign-in, so the CLI cannot use it.
 
 ## Backups
 

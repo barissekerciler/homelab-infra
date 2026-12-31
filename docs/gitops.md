@@ -327,8 +327,9 @@ List `components/shared-sign-in` under `components` to set the proxy address
 on the local Middleware. The route chooses the order of its middlewares.
 
 An app that speaks OpenID Connect itself gets a client of its own in Keycloak,
-one object in Git
-([Keycloak](../apps/production/keycloak/README.md)).
+one object in Git: Grafana, Vikunja, Immich, Nextcloud and OpenBao. Each keeps its
+own sign-in beside it
+([Keycloak](../apps/production/keycloak/README.md#people)).
 
 `codeview.bariss.dev` signs people in by itself, with a GitHub App of its own
 ([codeview](../apps/production/codeview/README.md)): it is public, lets in

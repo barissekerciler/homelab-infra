@@ -28,14 +28,30 @@ Sign in as `baris` with it at https://keycloak.home.bariss.dev/realms/homelab/ac
 Keycloak asks for a new password (12 characters or more), the email address and the
 name. The first password is worth nothing after that.
 
-This account opens the admin pages too. A second factor is an authenticator app, on the
-same site under Account security, Signing in.
+This account opens the admin pages too, but manages nothing in Keycloak. A second factor
+is an authenticator app, on the same site under Account security, Signing in.
 
 ## People
 
-`baris` manages the realm at https://keycloak.home.bariss.dev/admin/homelab/console/:
-Users, Add user. The role `admin` is for the admin pages behind the shared sign-in
-and for Grafana; do not give it to guests.
+Keycloak itself is managed with an account in the realm `master`, at
+https://keycloak.home.bariss.dev/admin/: choose the realm `homelab`, then Users, Add
+user. The role `admin` is for the admin pages behind the shared sign-in and for
+Grafana; do not give it to guests.
+
+The apps keep their own sign-in beside the button for Keycloak, for people without an
+account here and for the times Keycloak is down. Which account of the app the button
+opens:
+
+| App | Account |
+| --- | --- |
+| Grafana | Made at the first sign-in, only with the role `admin` |
+| Vikunja | The linked one: sign in with the password once, then Settings, Linked accounts. Without that the button makes a new, empty account |
+| Immich | The linked one: sign in with the password once, then Account Settings, OAuth. Without that the button opens nothing |
+| Nextcloud | The one whose user ID is the name in Keycloak; there is nothing to link. It makes no accounts |
+| OpenBao | Only `baris` ([OpenBao](../openbao/README.md#sign-in-with-keycloak)) |
+
+So a name in Keycloak is worth as much as the password of the Nextcloud account with
+that name. Only somebody who manages the realm can choose or change one.
 
 ## Connect an app
 
@@ -62,11 +78,15 @@ All are generated (`../postgresql/databases/keycloak`); nobody types one in.
 | `secret/postgresql/keycloak-admin` | The operator's account in the realm `master`. Read only when the database is empty: a new value locks the operator out |
 | `secret/postgresql/keycloak-first-password` | `baris`'s password until the first sign-in |
 | `secret/postgresql/keycloak-oauth2-proxy` | The shared sign-in's client secret |
-| `secret/postgresql/keycloak-grafana` | Grafana's client secret |
+| `secret/postgresql/keycloak-<app>` | The client secret of Grafana, Vikunja, Immich, Nextcloud, Jenkins and OpenBao |
 
 ## Lost access
 
-The operator also makes `temp-admin`, who may do everything in every realm, with the
-password in the Secret `keycloak-initial-admin`. Sign in with it at
-https://keycloak.home.bariss.dev/admin/ and set a new password for `baris` in the
-realm `homelab`.
+The account in the realm `master` sets a new password for anybody in `homelab`.
+
+With an empty database the operator makes that account, `temp-admin`, with the password
+in the Secret `keycloak-initial-admin`. It is meant for the first sign-in: make one of
+your own in `master` with the role `admin`, then delete it. When no account in `master`
+works any more, Keycloak's
+[recovery command](https://www.keycloak.org/server/bootstrap-admin-recovery) makes a
+new one.

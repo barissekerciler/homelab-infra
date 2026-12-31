@@ -77,12 +77,11 @@ def test_every_app_has_its_database_role_and_password():
     # Tahta's web page reads as a role of its own; its signing key is generated here too.
     expected |= role("tahta-web", "tahta_web", "postgresql")
     expected |= pushed("tahta-signing-key", "postgresql", "SIGNING_KEY")
-    # Keycloak's: the operator's account, the first user's password, the clients of the
-    # shared sign-in and of Grafana.
+    # Keycloak's: the operator's account, the first user's password, the clients.
     expected |= pushed("keycloak-admin", "postgresql", "client-secret")
     expected |= pushed("keycloak-first-password", "postgresql")
-    expected |= pushed("keycloak-oauth2-proxy", "postgresql", "client-secret")
-    expected |= pushed("keycloak-grafana", "postgresql", "client-secret")
+    for client in ("oauth2-proxy", "grafana", "vikunja", "immich", "nextcloud", "jenkins", "openbao"):
+        expected |= pushed(f"keycloak-{client}", "postgresql", "client-secret")
     assert build(DATABASES) == expected
 
 
