@@ -27,6 +27,8 @@ def test_keycloaks_name_outside_home_answers_the_cluster(client):
     assert resolve(name, client) == CLUSTER[client]
     # musl drops the A answer when AAAA comes back as NXDOMAIN (test_frigate.py).
     assert f"||{name}^$dnstype=AAAA,dnsrewrite=NOERROR;;" in rendered()["user_rules"]
+    # Chromium fails at Traefik with Cloudflare's HTTPS record.
+    assert f"||{name}^$dnstype=HTTPS,dnsrewrite=NOERROR;;" in rendered()["user_rules"]
 
 
 def test_no_cluster_host_name_is_listed():

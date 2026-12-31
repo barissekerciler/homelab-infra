@@ -25,3 +25,4 @@ resources:
   - openbao-client.yaml
   - tahta-client.yaml
   - ingress.yaml
+  - public-route.yaml

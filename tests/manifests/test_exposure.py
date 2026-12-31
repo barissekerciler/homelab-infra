@@ -1,5 +1,7 @@
 """Nothing answers on the network that should not: the tunnel, NodePorts, open proxies and status ports."""
 
+import re
+
 import yaml
 
 from flux_build import PATHS, find as one, rendered
@@ -16,14 +18,34 @@ def test_the_tunnel_never_serves_home_hosts():
     home = hostnames.index("*.home.bariss.dev")
     assert config["ingress"][home]["service"] == "http_status:404"
     assert home < hostnames.index("*.bariss.dev")
-    # Keycloak has a name outside home, but it is not public either.
-    keycloak = hostnames.index("id.bariss.dev")
-    assert config["ingress"][keycloak] == {"hostname": "id.bariss.dev", "service": "http_status:404"}
-    assert keycloak < hostnames.index("*.bariss.dev")
     deployment = one("infrastructure", "Deployment", "cloudflared")
     env = {row["name"]: row.get("value") for row in deployment["spec"]["template"]["spec"]["containers"][0]["env"]}
     # debug logs the headers of all public traffic.
     assert env["TUNNEL_LOGLEVEL"] == "info"
+
+
+def test_only_keycloaks_sign_in_is_public():
+    config = yaml.safe_load(one("infrastructure", "ConfigMap", "cloudflared")["data"]["config.yaml"])
+    # Before "*.bariss.dev", which would pass every path.
+    before = config["ingress"][:[rule.get("hostname") for rule in config["ingress"]].index("*.bariss.dev")]
+    sign_in, rest = [rule for rule in before if rule["hostname"] == "id.bariss.dev"]
+    assert sign_in["service"] == "http://traefik.traefik.svc.cluster.local:80"
+    assert rest == {"hostname": "id.bariss.dev", "service": "http_status:404"}
+    public = re.compile(sign_in["path"])
+    for path in ("/realms/homelab/protocol/openid-connect/auth", "/realms/homelab/login-actions/authenticate",
+                 "/realms/homelab/.well-known/openid-configuration", "/resources/f10q6/login/keycloak.v2/css/styles.css"):
+        assert public.search(path), path
+    # The admin console and the realm that manages Keycloak.
+    for path in ("/", "/admin/", "/admin/master/console/", "/realms/master/protocol/openid-connect/token",
+                 "/realms/homelab-2/account", "/metrics"):
+        assert not public.search(path), path
+    # Traefik again: it cleans a path like /realms/homelab/../master before it matches.
+    route = one("apps/production", "IngressRoute", "keycloak-public")["spec"]
+    assert route["entryPoints"] == ["web"]
+    assert [item["match"] for item in route["routes"]] == [
+        "Host(`id.bariss.dev`) && (PathPrefix(`/realms/homelab/`) || PathPrefix(`/resources/`))"]
+    ingress = one("apps/production", "Ingress", "keycloak")
+    assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.entrypoints"] == "websecure"
 
 
 def test_no_service_answers_on_the_nodes_addresses():
