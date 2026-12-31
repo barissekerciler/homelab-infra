@@ -196,8 +196,8 @@ user_rules:
   - "||home.bariss.dev^$client='tailscale',dnstype=A,denyallow=dns2.home.bariss.dev|nas.home.bariss.dev|router.home.bariss.dev|raspi.home.bariss.dev|ha.home.bariss.dev|vault.home.bariss.dev|cudy.home.bariss.dev,dnsrewrite=NOERROR;A;{{ .tailscale_homelab }}"
   - "||home.bariss.dev^$client='tailscale',dnstype=A,denyallow=dns2.home.bariss.dev|nas.home.bariss.dev|router.home.bariss.dev|raspi.home.bariss.dev|ha.home.bariss.dev|vault.home.bariss.dev|cudy.home.bariss.dev,dnsrewrite=NOERROR;A;{{ .tailscale_homelab2 }}"
 
-  # Keycloak. Its public record leads to the Cloudflare tunnel, which passes only the
-  # sign-in; the LAN and Tailscale go straight to Traefik and get the admin pages too.
+  # Keycloak's sign-in. Its public record leads to the Cloudflare tunnel; the LAN and
+  # Tailscale go straight to Traefik, so signing in works without the internet line.
   - "!- Keycloak"
   - "||id.bariss.dev^$client='local',dnstype=A,dnsrewrite=NOERROR;A;10.0.0.150"
   - "||id.bariss.dev^$client='local',dnstype=A,dnsrewrite=NOERROR;A;10.0.0.151"

@@ -38,8 +38,8 @@ def test_only_traefik_and_its_own_namespace_reach_the_server():
     assert spec["networkPolicy"]["http"] == [traefik, {"podSelector": {}}]
     assert spec["networkPolicy"]["management"] == [{"podSelector": {}}]
     assert spec["ingress"]["enabled"] is False
-    [rule] = find(APP, "Ingress", "keycloak")["spec"]["rules"]
-    assert spec["hostname"]["hostname"] == f"https://{rule['host']}"
+    hosts = {f"https://{rule['host']}" for rule in find(APP, "Ingress", "keycloak")["spec"]["rules"]}
+    assert hosts == {spec["hostname"]["hostname"], spec["hostname"]["admin"]}
 
 
 def test_the_realm_has_one_user_who_must_choose_a_password():

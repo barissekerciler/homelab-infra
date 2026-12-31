@@ -241,8 +241,8 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
   the internet, even when someone knows its name. `umami.bariss.dev` answers
   only Umami's two tracker paths, for the blog's Pages Function
   ([Umami](../apps/production/umami/README.md)), `id.bariss.dev` only Keycloak's
-  sign-in, not its admin pages
-  ([Keycloak](../apps/production/keycloak/README.md#from-the-internet)), and
+  sign-in; its admin console is on `id.home.bariss.dev`
+  ([Keycloak](../apps/production/keycloak/README.md#hosts)), and
   `codeview.bariss.dev` only after a sign-in
   ([codeview](../apps/production/codeview/README.md)). Each
   public host is a proxied CNAME to the tunnel in Cloudflare's DNS.

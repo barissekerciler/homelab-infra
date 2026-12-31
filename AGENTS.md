@@ -78,8 +78,8 @@ comment above `version:` saying why
 - `oauth2-proxy` (`infrastructure/oauth2-proxy/home-bariss-dev`): the shared
   sign-in in front of the admin UIs, with the Keycloak account, all through
   `auth.home.bariss.dev`
-- `keycloak`: the account server on `id.bariss.dev`, realm `homelab`; its sign-in is
-  public, its admin pages are not.
+- `keycloak`: the account server on `id.bariss.dev`, realm `homelab`; that sign-in is
+  public, the admin console is on `id.home.bariss.dev`.
   Keycloak's own chart (`infrastructure/keycloak-operator`) installs the operator;
   server, realm and one client per app are objects in `apps/production/keycloak`,
   the database is in the main PostgreSQL cluster

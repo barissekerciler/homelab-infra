@@ -38,13 +38,22 @@ def test_the_issuer_is_the_running_realm():
     assert ISSUER == f"{server}/realms/{realm}"
     host = urlsplit(server).hostname
     ingress = find("Ingress", "keycloak", "keycloak")
-    assert [rule["host"] for rule in ingress["spec"]["rules"]] == [host]
+    assert host in [rule["host"] for rule in ingress["spec"]["rules"]]
     # Only over HTTPS: the Cloudflare tunnel hands its hosts to the entry point web.
     assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.entrypoints"] == "websecure"
     # Traefik's default certificate is a wildcard for home, which this name is not under.
     [certificate] = [row for row in rendered("infrastructure") if row["kind"] == "Certificate"
                      and row["metadata"]["name"] == "home-bariss-dev-wildcard"]
     assert host in certificate["spec"]["dnsNames"]
+
+
+def test_the_admin_console_signs_in_on_its_own_host():
+    admin = find("Keycloak", "keycloak", "keycloak")["spec"]["hostname"]["admin"]
+    hosts = [rule["host"] for rule in find("Ingress", "keycloak", "keycloak")["spec"]["rules"]]
+    assert urlsplit(admin).hostname in hosts
+    # Without it the console asks for the realm master on the public host, which has none.
+    [container] = find("Job", "keycloak-admin-host", "keycloak")["spec"]["template"]["spec"]["containers"]
+    assert {"name": "ADMIN_HOST", "value": admin} in container["env"]
 
 
 @pytest.mark.parametrize("app", CLIENTS)

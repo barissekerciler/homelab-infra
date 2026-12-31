@@ -25,8 +25,8 @@ data:
     # DNS record pointed at the tunnel.
     - hostname: "*.home.bariss.dev"
       service: http_status:404
-    # Keycloak: signing in to the realm homelab is public, its admin pages are not
-    # (apps/production/keycloak/public-route.yaml).
+    # Keycloak: signing in to the realm homelab is public, its admin pages are on
+    # id.home (apps/production/keycloak/public-route.yaml).
     - hostname: id.bariss.dev
       path: ^/(realms/homelab|resources)/
       service: http://traefik.traefik.svc.cluster.local:80

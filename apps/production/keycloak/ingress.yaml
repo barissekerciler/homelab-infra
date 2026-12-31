@@ -1,6 +1,6 @@
-# All of Keycloak, for the LAN and Tailscale: AdGuard sends id.bariss.dev here. What the
-# internet reaches is in public-route.yaml. No oauth2-proxy in front: this is where
-# people sign in.
+# LAN and Tailscale. id.home.bariss.dev has everything, above all the admin console;
+# id.bariss.dev only what the internet gets too (public-route.yaml). No oauth2-proxy in
+# front: this is where people sign in.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -11,13 +11,22 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: id.bariss.dev
+    - host: id.home.bariss.dev
       http:
         paths:
           - path: /
             pathType: Prefix
-            backend:
+            backend: &keycloak
               service:
                 name: keycloak-service
                 port:
                   number: 8080
+    - host: id.bariss.dev
+      http:
+        paths:
+          - path: /realms/homelab/
+            pathType: Prefix
+            backend: *keycloak
+          - path: /resources/
+            pathType: Prefix
+            backend: *keycloak

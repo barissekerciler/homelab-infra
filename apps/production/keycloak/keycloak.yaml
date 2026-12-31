@@ -24,6 +24,8 @@ spec:
     poolMaxSize: 15
   hostname:
     hostname: https://id.bariss.dev
+    # The admin console, LAN and Tailscale only (admin-host.yaml).
+    admin: https://id.home.bariss.dev
   # Traefik ends TLS and sets the X-Forwarded headers itself.
   http:
     httpEnabled: true

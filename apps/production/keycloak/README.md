@@ -11,6 +11,7 @@ through it with OpenID Connect ([Sign-in](../../../docs/gitops.md#sign-in)).
   Imported once. Later changes to the realm are made in Keycloak. The role everybody has
   is called `default-roles-home` in the running realm, and `default-roles-homelab` in a
   new one.
+- `ingress.yaml`, `public-route.yaml`, `admin-host.yaml`: [the two hosts](#hosts).
 - `<app>-client.yaml`: one client per app. The operator makes it. Change it here only:
   it does not see a change made in Keycloak's pages, and writes over it later.
 
@@ -31,12 +32,19 @@ name. The first password is worth nothing after that.
 This account opens the admin pages too, but manages nothing in Keycloak. A second factor
 is an authenticator app, on the same site under Account security, Signing in.
 
-## From the internet
+## Hosts
 
-The Cloudflare tunnel and `public-route.yaml` pass `/realms/homelab/` and `/resources/`:
-the sign-in, the tokens and everybody's own account page. Everything else answers 404
-there, above all the admin console and the realm `master`. On the LAN and over Tailscale
-AdGuard sends the same name straight to Traefik, with all pages (`ingress.yaml`).
+| Host | From | What |
+| --- | --- | --- |
+| `id.bariss.dev` | Everywhere | `/realms/homelab/` and `/resources/`: the sign-in, the tokens and everybody's own account page. Everything else answers 404 |
+| `id.home.bariss.dev` | LAN and Tailscale | Everything: the admin console and the realm `master`, which manages Keycloak |
+
+From the internet `id.bariss.dev` comes through the Cloudflare tunnel; on the LAN and over
+Tailscale AdGuard sends it straight to Traefik, with the same pages.
+
+The realm `master` has the admin host as its Frontend URL, or the admin console stays
+blank. That setting is in the database: the Job in `admin-host.yaml` writes it. After
+restoring an older database run it again: delete it, and Flux makes it anew.
 
 Strangers can try passwords, and after 30 wrong ones Keycloak locks that account for a
 while (`bruteForceProtected`), also for its owner.
@@ -44,7 +52,7 @@ while (`bruteForceProtected`), also for its owner.
 ## People
 
 Keycloak itself is managed with an account in the realm `master`, at
-https://id.bariss.dev/admin/ (LAN and Tailscale only): choose the realm `homelab`, then
+https://id.home.bariss.dev (LAN and Tailscale only): choose the realm `homelab`, then
 Users, Add user. The role `admin` is for the admin pages behind the shared sign-in and for
 Grafana; do not give it to guests.
 
