@@ -12,8 +12,9 @@ through it with OpenID Connect ([Sign-in](../../../docs/gitops.md#sign-in)).
   is called `default-roles-home` in the running realm, and `default-roles-homelab` in a
   new one.
 - `ingress.yaml`, `public-route.yaml`, `admin-host.yaml`: [the two hosts](#hosts).
-- `<app>-client.yaml`: one client per app. The operator makes it. Change it here only:
-  it does not see a change made in Keycloak's pages, and writes over it later.
+- `<app>-client.yaml`: one client per app that speaks OpenID Connect itself; those of the
+  admin pages are in `../sign-in`. The operator makes them. Change them in Git only: it
+  does not see a change made in Keycloak's pages, and writes over it later.
 
 The server runs the operator's version, so a chart release upgrades both. The
 database cannot go back to an older version: undoing an upgrade means restoring it
@@ -53,7 +54,7 @@ while (`bruteForceProtected`), also for its owner.
 
 Keycloak itself is managed with an account in the realm `master`, at
 https://id.home.bariss.dev (LAN and Tailscale only): choose the realm `homelab`, then
-Users, Add user. The role `admin` is for the admin pages behind the shared sign-in and for
+Users, Add user. The role `admin` is for the admin pages (`../sign-in`) and for
 Grafana; do not give it to guests.
 
 The apps keep their own sign-in beside the button for Keycloak, for people without an
@@ -73,6 +74,9 @@ So a name in Keycloak is worth as much as the password of the Nextcloud and the 
 account with that name. Only somebody who manages the realm can choose or change one.
 
 ## Connect an app
+
+For an app that speaks OpenID Connect itself. One without a sign-in gets an oauth2-proxy
+in front instead ([Sign-in](../../../docs/gitops.md#sign-in)).
 
 1. Generate its secret: a PushSecret in
    `../postgresql/databases/keycloak/generated-secrets.yaml`.
@@ -97,6 +101,7 @@ All are generated (`../postgresql/databases/keycloak`); nobody types one in.
 | `secret/postgresql/keycloak-admin` | The operator's account in the realm `master`. Read only when the database is empty: a new value locks the operator out |
 | `secret/postgresql/keycloak-first-password` | `baris`'s password until the first sign-in |
 | `secret/postgresql/keycloak-oauth2-proxy` | The shared sign-in's client secret |
+| `secret/postgresql/keycloak-<app>-sign-in` | The client secret of an admin page's sign-in; its cookie's key is made from it |
 | `secret/postgresql/keycloak-<app>` | The client secret of Grafana, Vikunja, Immich, Nextcloud, Jenkins, OpenBao and Tahta |
 
 ## Lost access

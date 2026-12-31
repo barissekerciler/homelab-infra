@@ -1,0 +1,71 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: app-sign-in
+  namespace: sign-in
+spec:
+  chart:
+    spec:
+      chart: oauth2-proxy
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+        namespace: flux-system
+      version: "10.x"
+  interval: 1h0m0s
+  values:
+    fullnameOverride: app-sign-in
+    proxyVarsAsSecrets: true
+    extraArgs:
+      client-id: app-sign-in
+      redirect-url: https://host/oauth2/callback
+      whitelist-domain: host
+    config:
+      existingSecret: keycloak-app-sign-in
+      requiredSecretKeys:
+        - client-secret
+        - cookie-secret
+      configFile: |-
+        provider = "keycloak-oidc"
+        oidc_issuer_url = "https://id.bariss.dev/realms/homelab"
+        # Discovery would keep the proxy from starting while Keycloak is down.
+        skip_oidc_discovery = true
+        login_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/auth"
+        redeem_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/token"
+        oidc_jwks_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/certs"
+        code_challenge_method = "S256"
+        # Only people with this role of the realm. An empty list lets every account in.
+        allowed_roles = [ "admin" ]
+        # The apps see the user name, and nobody's email address.
+        oidc_email_claim = "preferred_username"
+        email_domains = [ "*" ]
+        # Keep Keycloak's tokens out of the cookie: the app gets it too.
+        session_cookie_minimal = true
+        upstreams = [ "static://202" ]
+        reverse_proxy = true
+        set_xauthrequest = true
+        skip_provider_button = true
+        # A browser keeps a cookie with this prefix for the one host that set it.
+        cookie_name = "__Host-sign-in"
+        cookie_samesite = "lax"
+        cookie_expire = "24h0m0s"
+        banner = "-"
+        footer = "-"
+    # On the app's own host: Keycloak sends people back there.
+    ingress:
+      enabled: true
+      className: traefik
+      path: /oauth2/
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+        traefik.ingress.kubernetes.io/router.tls: "true"
+      hosts:
+        - host
+    # The admin UIs sign in through it (infrastructure/priority-classes).
+    priorityClassName: homelab-critical
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        cpu: 200m

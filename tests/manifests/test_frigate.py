@@ -13,7 +13,7 @@ import yaml
 
 from flux_build import rendered as build, resource
 from test_home_sign_in import config_lines
-from private_values import home, need, oauth2_proxy_url
+from private_values import home, need, sign_in_url
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -317,7 +317,7 @@ def test_ingress_uses_github_forward_auth():
     # Frigate reads the signed-in user from these headers (config proxy.header_map).
     assert middleware["spec"] == {
         "forwardAuth": {
-            "address": oauth2_proxy_url(),
+            "address": sign_in_url("frigate"),
             "authResponseHeaders": ["X-Auth-Request-User", "X-Auth-Request-Email"],
         },
     }
@@ -330,7 +330,7 @@ def test_the_ingress_uses_the_cam_home_host():
 
 
 def test_oauth2_proxy_sets_x_auth_request_headers():
-    release = resource(build("infrastructure"), "HelmRelease", "oauth2-proxy")
+    release = resource(build("apps/production"), "HelmRelease", "frigate-sign-in")
     assert config_lines(release)["set_xauthrequest"] == "true"
 
 

@@ -1,10 +1,10 @@
-"""Umami: the dashboard behind the shared sign-in, only the tracker's two paths public, APP_SECRET generated into OpenBao."""
+"""Umami: the dashboard behind the sign-in, only the tracker's two paths public, APP_SECRET generated into OpenBao."""
 
 import yaml
 
 from flux_build import rendered
 
-OAUTH2_PROXY = "http://oauth2-proxy.oauth2-proxy-home-bariss-dev.svc.cluster.local/"
+SIGN_IN = "http://umami-sign-in.sign-in.svc.cluster.local/"
 
 
 def find(kind, name, path="apps/production/umami"):
@@ -12,12 +12,12 @@ def find(kind, name, path="apps/production/umami"):
     return row
 
 
-def test_the_dashboard_is_behind_the_github_sign_in():
+def test_the_dashboard_is_behind_its_own_sign_in():
     ingress = find("Ingress", "umami")
     annotations = ingress["metadata"]["annotations"]
     assert annotations["traefik.ingress.kubernetes.io/router.entrypoints"] == "websecure"
     assert annotations["traefik.ingress.kubernetes.io/router.middlewares"] == "umami-umami-auth@kubernetescrd"
-    assert find("Middleware", "umami-auth")["spec"]["forwardAuth"]["address"] == OAUTH2_PROXY
+    assert find("Middleware", "umami-auth")["spec"]["forwardAuth"]["address"] == SIGN_IN
 
 
 def test_only_the_tracker_paths_are_public():

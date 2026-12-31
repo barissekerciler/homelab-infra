@@ -18,6 +18,3 @@ resources:
   - service.yaml
   - middleware.yaml
   - ingress.yaml
-
-components:
-  - ../../../components/shared-sign-in

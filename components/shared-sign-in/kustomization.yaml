@@ -1,3 +1,4 @@
+# For Mailu's admin page only; other apps have their own (apps/base/sign-in).
 # The shared sign-in (infrastructure/oauth2-proxy/home-bariss-dev): gives every
 # Middleware named <name>-auth its address. The Middleware itself says which
 # headers it passes on, and the route which middlewares run, in which order.

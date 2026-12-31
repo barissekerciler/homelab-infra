@@ -3,6 +3,3 @@ kind: Kustomization
 namespace: goldilocks
 resources:
   - middleware.yaml
-
-components:
-  - ../../../components/shared-sign-in

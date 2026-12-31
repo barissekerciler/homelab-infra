@@ -19,6 +19,7 @@ resources:
   - grok-bot
   - openbao
   - keycloak
+  - sign-in
 
 components:
   - ../../infrastructure/goldilocks/namespace-defaults

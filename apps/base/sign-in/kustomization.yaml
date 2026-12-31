@@ -1,0 +1,93 @@
+# The sign-in with Keycloak in front of one app: an oauth2-proxy, its client in
+# Keycloak and the secret both know. A directory lists this component beside one
+# ConfigMap with the app's name and `host`; "app" and "host" in the other files
+# stand for them.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - client.yaml
+  - client-password.yaml
+  - keycloak-secret.yaml
+  - proxy-secret.yaml
+  - release.yaml
+# Objects are found by the name with "app", so their own names change last.
+replacements:
+  - source:
+      kind: ConfigMap
+      fieldPath: data.host
+    targets:
+      - select:
+          kind: KeycloakOIDCClient
+        fieldPaths:
+          - spec.client.displayName
+      - select:
+          kind: KeycloakOIDCClient
+        fieldPaths:
+          - spec.client.appUrl
+          - spec.client.redirectUris.0
+        options:
+          delimiter: /
+          index: 2
+      - select:
+          kind: HelmRelease
+        fieldPaths:
+          - spec.values.extraArgs.whitelist-domain
+          - spec.values.ingress.hosts.0
+      - select:
+          kind: HelmRelease
+        fieldPaths:
+          - spec.values.extraArgs.redirect-url
+        options:
+          delimiter: /
+          index: 2
+  # keycloak-app-sign-in -> keycloak-<app>-sign-in
+  - source:
+      kind: ConfigMap
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: KeycloakOIDCClient
+        fieldPaths:
+          - spec.client.auth.secretRef.name
+        options:
+          delimiter: "-"
+          index: 1
+      - select:
+          kind: HelmRelease
+        fieldPaths:
+          - spec.values.config.existingSecret
+        options:
+          delimiter: "-"
+          index: 1
+      - select:
+          kind: PushSecret
+        fieldPaths:
+          - spec.data.0.match.remoteRef.remoteKey
+          - metadata.name
+        options:
+          delimiter: "-"
+          index: 1
+      - select:
+          kind: ExternalSecret
+        fieldPaths:
+          - spec.data.0.remoteRef.key
+          - spec.target.name
+          - metadata.name
+        options:
+          delimiter: "-"
+          index: 1
+      # app-sign-in -> <app>-sign-in
+      - select:
+          kind: HelmRelease
+        fieldPaths:
+          - spec.values.fullnameOverride
+          - spec.values.extraArgs.client-id
+          - metadata.name
+        options:
+          delimiter: "-"
+      - select:
+          kind: KeycloakOIDCClient
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"

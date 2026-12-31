@@ -93,6 +93,13 @@ patches:
           port: 3773
           targetPort: http
   - target:
+      kind: Middleware
+      name: t3-code-browser-auth
+    patch: |
+      - op: add
+        path: /spec/forwardAuth/address
+        value: http://t3-code-browser-sign-in.sign-in.svc.cluster.local/
+  - target:
       kind: Ingress
       name: t3-code-browser
     patch: |

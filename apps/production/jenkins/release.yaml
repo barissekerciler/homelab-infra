@@ -80,7 +80,7 @@ spec:
             secretKeyRef:
               name: keycloak-jenkins
               key: client-secret
-      # Whoever passes the shared sign-in in front has the role admin. The account in
+      # Whoever passes the sign-in in front has the role admin. The account in
       # jenkins-admin-secret signs in at /login, also while Keycloak is down.
       JCasC:
         securityRealm: |-
@@ -116,7 +116,7 @@ spec:
         enabled: true
         ingressClassName: traefik
         hostName: jenkins.home.bariss.dev
-        # The shared sign-in before Jenkins' own login (middleware.yaml).
+        # The sign-in before Jenkins' own login (middleware.yaml).
         annotations:
           traefik.ingress.kubernetes.io/router.entrypoints: websecure
           traefik.ingress.kubernetes.io/router.tls: "true"

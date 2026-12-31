@@ -16,4 +16,3 @@ resources:
 components:
   # The AI box reads this namespace.
   - ../ai-box/read-access
-  - ../../../components/shared-sign-in

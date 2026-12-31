@@ -35,16 +35,16 @@ def test_namespaces_are_named_and_never_pruned():
             if meta["annotations"].get("kustomize.toolkit.fluxcd.io/prune") != "disabled"] == []
 
 
-def test_forward_auth_always_has_the_sign_in_address():
-    # Without components/shared-sign-in the Middleware has no address and its route breaks.
-    [namespace] = [row["metadata"]["namespace"] for row in flux_rows()
-                   if row["kind"] == "HelmRelease" and row["metadata"]["name"] == "oauth2-proxy"]
-    expected = f"http://oauth2-proxy.{namespace}.svc.cluster.local/"
+def test_forward_auth_always_has_the_address_of_a_sign_in():
+    # Without an address, or with one that answers nobody, the Middleware's route breaks.
+    expected = {f"http://{row['metadata']['name']}.{row['metadata']['namespace']}.svc.cluster.local/"
+                for row in flux_rows() if row["kind"] == "HelmRelease"
+                and row["spec"]["chart"]["spec"]["chart"] == "oauth2-proxy"}
     addresses = {f"{row['metadata']['namespace']}/{row['metadata']['name']}":
                  row["spec"]["forwardAuth"].get("address")
                  for row in flux_rows() if row["kind"] == "Middleware" and "forwardAuth" in row["spec"]}
     assert len(addresses) >= 7
-    assert {name: address for name, address in addresses.items() if address != expected} == {}
+    assert {name: address for name, address in addresses.items() if address not in expected} == {}
 
 
 def test_ghcr_pull_secret_is_in_each_namespace_that_uses_it():
