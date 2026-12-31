@@ -1,0 +1,24 @@
+# Vikunja (apps/production/vikunja).
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: KeycloakOIDCClient
+metadata:
+  name: vikunja
+  annotations:
+    # The realm of a client object cannot change: Flux deletes the object and makes a new one.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  keycloakCRName: keycloak
+  realm: homelab
+  client:
+    enabled: true
+    displayName: Vikunja
+    appUrl: https://vik.home.bariss.dev
+    loginFlows:
+      - STANDARD
+    redirectUris:
+      - https://vik.home.bariss.dev/auth/openid/keycloak
+    auth:
+      method: client-secret
+      secretRef:
+        name: keycloak-vikunja
+        key: client-secret

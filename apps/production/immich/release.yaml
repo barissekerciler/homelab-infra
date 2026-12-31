@@ -60,6 +60,20 @@ spec:
             priorityClassName: homelab-critical
           containers:
             main:
+              # Beside the password form. These settings are locked in the admin pages;
+              # all others stay as they are there. No new accounts: each person links
+              # their own once, under Account Settings, OAuth.
+              env:
+                IMMICH_CONFIG_OAUTH_ENABLED: "true"
+                IMMICH_CONFIG_OAUTH_ISSUER_URL: https://keycloak.home.bariss.dev/realms/homelab
+                IMMICH_CONFIG_OAUTH_CLIENT_ID: immich
+                IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+                  valueFrom:
+                    secretKeyRef:
+                      name: keycloak-immich
+                      key: client-secret
+                IMMICH_CONFIG_OAUTH_AUTO_REGISTER: "false"
+                IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Sign in with Keycloak
               resources:
                 requests:
                   cpu: 5m

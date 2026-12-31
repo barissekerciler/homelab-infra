@@ -35,6 +35,11 @@ spec:
           value: 100G
         - name: PHP_MEMORY_LIMIT
           value: 2048M
+        - name: KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-nextcloud
+              key: client-secret
       phpConfigs:
         opcache-z-99.ini: |
           opcache.interned_strings_buffer=32
@@ -42,7 +47,8 @@ spec:
         nextcloud-z-99.ini: |
           max_execution_time=30
       hooks:
-        # Keep config.php on the cluster database settings from the env.
+        # Keeps config.php on the cluster database settings from the env, then sets up
+        # Keycloak.
         before-starting: |
           #!/bin/sh
           set -eu
@@ -76,6 +82,18 @@ spec:
           }
           echo "config.php: updated " . implode(", ", $changed) . "\n";
           '
+          # Keycloak's button beside the password form. It opens the account whose user ID
+          # is the name in Keycloak and makes none. Local servers: Keycloak's address is in
+          # the LAN. Nextcloud also starts when this fails.
+          occ() { php /var/www/html/occ --no-ansi "$@"; }
+          occ app:enable user_oidc &&
+            occ config:system:set allow_local_remote_servers --value=true --type=boolean &&
+            occ config:system:set user_oidc auto_provision --value=false --type=boolean &&
+            occ user_oidc:provider Keycloak --clientid=nextcloud \
+              --clientsecret-env=KEYCLOAK_CLIENT_SECRET \
+              --discoveryuri=https://keycloak.home.bariss.dev/realms/homelab/.well-known/openid-configuration \
+              --unique-uid=0 --mapping-uid=preferred_username ||
+            echo "Keycloak's button is not set up, see the lines above" >&2
       extraVolumes:
         - name: userdata
           persistentVolumeClaim:

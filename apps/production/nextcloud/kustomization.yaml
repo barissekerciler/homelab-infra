@@ -7,6 +7,7 @@ resources:
   - pvc.yaml
   - nextcloud-env-secret.yaml
   - nextcloud-db-secret.yaml
+  - keycloak-nextcloud-secret.yaml
   - configmap.yaml
   - redis.yaml
   - release.yaml

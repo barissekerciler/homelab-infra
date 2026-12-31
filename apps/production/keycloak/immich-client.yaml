@@ -1,0 +1,28 @@
+# Immich (apps/production/immich).
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: KeycloakOIDCClient
+metadata:
+  name: immich
+  annotations:
+    # The realm of a client object cannot change: Flux deletes the object and makes a new one.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  keycloakCRName: keycloak
+  realm: homelab
+  client:
+    enabled: true
+    displayName: Immich
+    appUrl: https://photos.home.bariss.dev
+    loginFlows:
+      - STANDARD
+    redirectUris:
+      - https://photos.home.bariss.dev/auth/login
+      # Links an account that exists.
+      - https://photos.home.bariss.dev/user-settings
+      # The phone app.
+      - app.immich:///oauth-callback
+    auth:
+      method: client-secret
+      secretRef:
+        name: keycloak-immich
+        key: client-secret

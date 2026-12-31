@@ -1,0 +1,25 @@
+# Nextcloud (apps/production/nextcloud).
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: KeycloakOIDCClient
+metadata:
+  name: nextcloud
+  annotations:
+    # The realm of a client object cannot change: Flux deletes the object and makes a new one.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  keycloakCRName: keycloak
+  realm: homelab
+  client:
+    enabled: true
+    displayName: Nextcloud
+    appUrl: https://drive.home.bariss.dev
+    loginFlows:
+      - STANDARD
+    redirectUris:
+      - https://drive.home.bariss.dev/apps/user_oidc/code
+      - https://drive.home.bariss.dev/index.php/apps/user_oidc/code
+    auth:
+      method: client-secret
+      secretRef:
+        name: keycloak-nextcloud
+        key: client-secret

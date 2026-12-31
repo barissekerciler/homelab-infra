@@ -6,6 +6,7 @@ resources:
   - pv.yaml
   - pvc.yaml
   - db-secret.yaml
+  - keycloak-immich-secret.yaml
   - release.yaml
   - ingress.yaml
 
