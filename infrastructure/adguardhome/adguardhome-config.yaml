@@ -27,20 +27,21 @@ dns:
   ratelimit_subnet_len_ipv6: 56
   ratelimit_whitelist: []
   refuse_any: true
-  # Cloudflare's 1.1.1.2, which blocks malware and phishing. Keep it the only
-  # upstream: the fastest answer wins, so an unfiltered one beside it would
-  # let blocked names through.
+  # OpenDNS (the free Cisco Umbrella), which blocks phishing; the lists below
+  # cover malware. Keep it the only upstream: the fastest answer wins, so a
+  # second one would let through what only OpenDNS blocks.
   upstream_dns:
-    - tls://security.cloudflare-dns.com
+    - tls://dns.opendns.com
   upstream_dns_file: ""
   bootstrap_dns:
     - 9.9.9.10
     - 149.112.112.10
     - 2620:fe::10
     - 2620:fe::fe:10
-  # Asked only when the upstream fails; Quad9 filters too.
+  # Asked only when the upstream fails: Cloudflare's 1.1.1.2, which blocks
+  # malware and phishing too.
   fallback_dns:
-    - tls://dns.quad9.net
+    - tls://security.cloudflare-dns.com
   upstream_mode: parallel
   fastest_timeout: 1s
   allowed_clients: []
@@ -205,6 +206,12 @@ user_rules:
   - "!- general config"
   - "@@||bariss.dev^$important"
   - "@@||umami.is^$important"
+
+  - "!- OpenDNS block pages"
+  # OpenDNS answers a blocked name with the address of a Cisco block page.
+  # AdGuard matches rules against answers too, so this turns it into a normal
+  # block that the query log counts.
+  - '/^146\.112\.61\.(10[4-9]|110)$/'
 
   - "!- LG TV config"
   # Blocks the TV's built-in Alexa and Amazon telemetry for the TV only.
