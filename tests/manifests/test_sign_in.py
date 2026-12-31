@@ -86,9 +86,13 @@ def test_the_cookie_stays_with_the_one_host(app):
 
 
 @pytest.mark.parametrize("app", APPS)
-def test_only_people_with_the_role_admin_get_in(app):
+def test_only_people_with_the_apps_role_or_admin_get_in(app):
     config, shared = config_lines(release(app)), config_lines(oauth2_proxy())
-    assert json.loads(config["allowed_roles"]) == ["admin"]
+    # The client brings the role; the proxy knows it as <client>:<role>.
+    assert client(app)["spec"]["client"]["roles"] == ["access"]
+    assert values(app)["extraArgs"]["allowed-role"].split(",") == [f"{app}-sign-in:access", "admin"]
+    # The argument wins over the file, and an empty list in both lets every account in.
+    assert "allowed_roles" not in config
     assert not [key for key in {*config, *values(app)["extraArgs"]} if re.match("skip.(auth|jwt)", key)]
     # test_home_sign_in.py holds these against the realm in Git.
     for key in ("provider", "oidc_issuer_url", "skip_oidc_discovery", "login_url", "redeem_url", "oidc_jwks_url",

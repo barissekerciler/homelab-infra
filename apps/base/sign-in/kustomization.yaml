@@ -82,6 +82,7 @@ replacements:
         fieldPaths:
           - spec.values.fullnameOverride
           - spec.values.extraArgs.client-id
+          - spec.values.extraArgs.allowed-role
           - metadata.name
         options:
           delimiter: "-"

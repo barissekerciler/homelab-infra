@@ -308,8 +308,10 @@ box's browser) each have a sign-in of their own in front: an oauth2-proxy and a 
 in Keycloak for that one app (`apps/production/sign-in/<app>`, all from
 `apps/base/sign-in`). A Traefik forwardAuth middleware on the app's route sends
 every request to its proxy. The proxy signs people in with their Keycloak account
-(`id.bariss.dev`, realm `homelab`) and lets in only those with the realm role
-`admin`. Keycloak returns to `/oauth2/callback` on the app's own host, where the
+(`id.bariss.dev`, realm `homelab`) and lets in only those with the role `access` of the
+app's own client, given per person in Keycloak
+([People](../apps/production/keycloak/README.md#people)), or the realm role `admin`,
+which opens every app. Keycloak returns to `/oauth2/callback` on the app's own host, where the
 proxy's Ingress takes that path. The cookie goes to that host alone (the prefix
 `__Host-`) and is encrypted with a key of that proxy, so whoever takes over one app
 gets into no other with it. Someone signed in to Keycloak passes the next app
@@ -317,9 +319,9 @@ without a password. A session lasts 24 hours, also after its account lost the ro
 The client's secret is generated, and the cookie's key made from it.
 
 The older shared sign-in, `infrastructure/oauth2-proxy/home-bariss-dev/` on
-`auth.home.bariss.dev`, is left for Mailu's admin page and the tenant's apps. Its
-cookie covers `.home.bariss.dev`: every home host gets it, and it opens every page
-that still uses it. Put nothing new behind it.
+`auth.home.bariss.dev`, is left for Mailu's admin page. Its cookie covers
+`.home.bariss.dev`: every home host gets it, and it opens every page that still uses it.
+Put nothing new behind it.
 
 While Keycloak or the main PostgreSQL cluster is down, nobody can sign in there;
 sessions that are open go on. `kubectl port-forward` reaches an app past the

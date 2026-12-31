@@ -1,4 +1,4 @@
-# The shared sign-in, left for Mailu's admin page and the tenant's apps; the other
+# The shared sign-in, left for Mailu's admin page; the other
 # admin pages have their own (apps/production/sign-in). auth.home.bariss.dev is the
 # only address Keycloak sends people back to.
 apiVersion: helm.toolkit.fluxcd.io/v2
