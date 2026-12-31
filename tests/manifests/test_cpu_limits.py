@@ -37,6 +37,7 @@ HELM_RESOURCES = [
     ("apps/production/mail/mailu/release.yaml", "dovecot"),
     ("apps/production/mail/mailu/release.yaml", "rspamd"),
     ("apps/production/mail/mailu/release.yaml", "redis.master"),
+    ("apps/production/mail/sign-in/release.yaml", ""),
     ("apps/production/openbao/release.yaml", "server"),
     ("apps/production/openbao/release.yaml", "snapshotAgent"),
     ("infrastructure/external-secrets/controller/release.yaml", ""),

@@ -1,38 +1,43 @@
 # Mailu's admin UI at mail.home.bariss.dev/admin and Roundcube's sign-in with
-# Keycloak at /sso/webmail, behind the shared sign-in. Roundcube serves the rest
-# of the host.
+# Keycloak at /sso/webmail. Roundcube serves the rest of the host.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: mailu
+  name: mail-sign-in
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
-    traefik.ingress.kubernetes.io/router.middlewares: mail-mailu-auth@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
     - host: mail.home.bariss.dev
       http:
         paths:
+          - path: /oauth2/
+            pathType: Prefix
+            backend:
+              service:
+                name: mail-sign-in
+                port:
+                  number: 80
           - path: /admin
             pathType: Prefix
             backend:
               service:
-                name: mailu-front
+                name: mail-sign-in
                 port:
                   number: 80
           - path: /sso/
             pathType: Prefix
             backend:
               service:
-                name: mailu-front
+                name: mail-sign-in
                 port:
                   number: 80
           - path: /static/
             pathType: Prefix
             backend:
               service:
-                name: mailu-front
+                name: mail-sign-in
                 port:
                   number: 80

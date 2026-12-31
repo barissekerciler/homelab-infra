@@ -2,9 +2,9 @@
 
 /**
  * Signs people in with Keycloak, beside Roundcube's own form. The button leads to
- * /sso/webmail: there Mailu's front asks the shared sign-in and Mailu who it is and
- * sends the request on here, with the mailbox and a token instead of a password
- * (../../mailu/mailu-agent-secret.yaml). Mailu checks the token like a password, so
+ * /sso/webmail, behind the mail's sign-in (../../sign-in): there Mailu's front asks
+ * Mailu who it is and sends the request on here, with the mailbox and a token instead
+ * of a password (../../mailu/mailu-agent-secret.yaml). Mailu checks the token like a password, so
  * these headers are worth nothing without a valid one.
  */
 class keycloak extends rcube_plugin

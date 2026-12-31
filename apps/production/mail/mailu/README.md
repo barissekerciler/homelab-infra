@@ -88,9 +88,9 @@ The restored tree is Dovecot's `/mail` (one directory per address, owned by
 - Roundcube talks to front directly: IMAPS 993, submissions 465 and
   ManageSieve 4190 (`mailu-front-ext`, the Service that has 4190), or 10143,
   10025 and 14190 after a [sign-in](#sign-in) with Keycloak.
-- Admin UI: `https://mail.home.bariss.dev/admin` (`ingress.yaml`; Roundcube has
-  the rest of the host), behind the shared sign-in, for a mail account with the
-  global admin flag ([Sign-in](#sign-in)).
+- Admin UI: `https://mail.home.bariss.dev/admin` (`../sign-in/ingress.yaml`;
+  Roundcube has the rest of the host), for a mail account with the global admin
+  flag ([Sign-in](#sign-in)).
 - Front's certificate for `mx.bariss.dev` comes from cert-manager
   (`certificate.yaml`, DNS-01); front reloads it on renewal.
 - NetworkPolicies (`networkpolicy.yaml`): Mailu's pods admit only each other,
@@ -100,15 +100,22 @@ The restored tree is Dovecot's `/mail` (one directory per address, owned by
 
 ## Sign-in
 
+Mailu's web pages have a sign-in with Keycloak of their own, the oauth2-proxy in
+`../sign-in`. The shared one would not do: its cookie goes to every
+`*.home.bariss.dev` host, so whoever took over one of them could read the mail with
+it. The cookie of this one, `__Host-mail`, stays on `mail.home.bariss.dev`.
+
 One mailbox belongs to a Keycloak account, the owner's: `sign-in.conf`
-(`mailu-agent-secret.yaml`), nginx locations in front, turns the name the shared
-sign-in reports into its address and hands it to Mailu
+(`mailu-agent-secret.yaml`), nginx locations in front, turns the name the sign-in
+reports into its address and hands it to Mailu
 ([header authentication](https://mailu.io/2024.06/configuration.html#header-authentication-using-an-external-proxy)).
+Mailu believes that header, so front's port 80 admits only the sign-in
+(`networkpolicy.yaml`).
 
 - `/admin` opens as that mailbox. Another mail account with the global admin flag
   signs in at `https://mail.home.bariss.dev/sso/login?noproxyauth`.
 - Roundcube has a button for Keycloak below its own form. It leads to
-  `/sso/webmail`, where front asks the shared sign-in and Mailu, then hands
+  `/sso/webmail`, where front asks Mailu who it is, then hands
   Roundcube the address and a token instead of a password. The plugin
   `../roundcube/keycloak/keycloak.php` signs in with them; Mailu takes such a token
   only on ports 10143, 10025 and 14190. It ends with the Mailu session, a day after

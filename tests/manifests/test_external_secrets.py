@@ -38,9 +38,11 @@ SHARED_KEYS = {
     "keycloak-jenkins": "postgresql/keycloak-jenkins",
     "keycloak-openbao": "postgresql/keycloak-openbao",
     "keycloak-tahta": "postgresql/keycloak-tahta",
+    "keycloak-mail": "postgresql/keycloak-mail",
 }
 # Generated in the cluster and used only there, so not in OpenBao.
-GENERATED = {"flux-image-scan": "apps/production/jenkins/flux-image-scan-secret.yaml"}
+GENERATED = {"flux-image-scan": "apps/production/jenkins/flux-image-scan-secret.yaml",
+             "mail-sign-in": "apps/production/mail/sign-in/mail-sign-in-secret.yaml"}
 
 
 def tracked_yaml():

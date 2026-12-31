@@ -49,10 +49,10 @@ spec:
     # Postfix (networkpolicy.yaml).
     subnet: 10.42.0.0/16
     # Mailu takes the mailbox from front's X-Auth-Email (mailu-agent-secret.yaml).
-    # Only Traefik reaches front's port 80 (networkpolicy.yaml).
+    # Only the sign-in reaches front's port 80 (networkpolicy.yaml).
     proxyAuth:
       whitelist: 10.42.0.0/16
-    # As long as the shared sign-in: Roundcube's token ends with the session.
+    # As long as the sign-in's cookie: Roundcube's token ends with the session.
     sessionTimeout: 86400
     # Unused (initialAccount is off); without a name the chart generates a
     # password Secret.
@@ -71,8 +71,8 @@ spec:
       existingSecretPasswordKey: password
     persistence:
       single_pvc: false
-    # The admin UI has its own Ingress behind the shared sign-in
-    # (ingress.yaml); front serves it over plain HTTP on port 80.
+    # The admin UI has its own Ingress behind the sign-in with Keycloak
+    # (../sign-in); front serves it over plain HTTP on port 80.
     ingress:
       enabled: false
       tlsFlavorOverride: mail

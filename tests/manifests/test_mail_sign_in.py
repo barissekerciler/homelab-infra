@@ -1,14 +1,15 @@
-"""Mailu's admin UI and Roundcube sign people in with Keycloak, through the shared sign-in."""
+"""Mailu's admin UI and Roundcube sign people in with Keycloak, through a proxy of their own."""
 
+import json
 import re
 
-import yaml
-
-from flux_build import ROOT, rendered, resource
-from private_values import oauth2_proxy_url
+from flux_build import rendered, resource
+from test_home_sign_in import config_lines, oauth2_proxy
 
 MAIL = "apps/production/mail"
-NAME = "X-Auth-Request-Preferred-Username"
+HOST = "mail.home.bariss.dev"
+TRAEFIK = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}
+PROXY = {"podSelector": {"matchLabels": {"app.kubernetes.io/instance": "mail-sign-in"}}}
 
 
 def find(kind, name, path=MAIL):
@@ -27,32 +28,56 @@ def values():
     return find("HelmRelease", "mailu")["spec"]["values"]
 
 
-def test_front_hears_the_name_only_from_the_shared_sign_in():
-    # Traefik replaces a listed header, so a browser cannot send its own.
-    assert find("Middleware", "mailu-auth")["spec"] == {"forwardAuth": {
-        "address": oauth2_proxy_url(), "authResponseHeaders": [NAME]}}
-    to_front = {}
+def proxy():
+    return config_lines(find("HelmRelease", "mail-sign-in"))
+
+
+def peers_on(port):
+    """Who NetworkPolicies let reach this port of a pod in the namespace, Mailu's own pods aside."""
+    return [peer for policy in rendered(MAIL) if policy["kind"] == "NetworkPolicy"
+            for rule in policy["spec"].get("ingress", []) if {"protocol": "TCP", "port": port} in rule.get("ports", [])
+            for peer in rule["from"]]
+
+
+def test_no_other_host_gets_the_cookie_that_opens_the_mail():
+    # The shared sign-in's cookie goes to every home host, also to one somebody took over.
+    assert json.loads(config_lines(oauth2_proxy())["cookie_domains"]) == [".home.bariss.dev"]
+    assert proxy()["cookie_name"].strip('"').startswith("__Host-")
+    # Browsers refuse the prefix with a domain, another path or without Secure.
+    assert not {"cookie_domains", "cookie_path", "cookie_secure", "cookie_httponly"} & set(proxy())
+    assert not [row for row in rendered(MAIL) if row["kind"] == "Middleware" and "forwardAuth" in row["spec"]]
+
+
+def test_the_proxy_is_the_only_way_to_mailus_pages():
+    # Mailu believes whoever reaches front's port 80.
+    backends = {}
     for row in rendered(MAIL):
-        if row["kind"] != "Ingress":
-            continue
-        for rule in row["spec"]["rules"]:
-            for path in rule["http"]["paths"]:
-                if path["backend"]["service"]["name"] == "mailu-front":
-                    to_front[path["path"]] = row["metadata"]["annotations"].get(
-                        "traefik.ingress.kubernetes.io/router.middlewares")
-    assert to_front == {path: "mail-mailu-auth@kubernetescrd" for path in ("/admin", "/sso/", "/static/")}
-    # Nobody else reaches its port 80.
-    web = [peer for policy in rendered(MAIL) if policy["kind"] == "NetworkPolicy"
-           for rule in policy["spec"].get("ingress", []) if {"protocol": "TCP", "port": 80} in rule.get("ports", [])
-           for peer in rule["from"]]
-    assert web == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]
+        if row["kind"] == "Ingress":
+            assert [rule["host"] for rule in row["spec"]["rules"]] == [HOST]
+            backends |= {path["path"]: path["backend"]["service"]["name"] for path in row["spec"]["rules"][0]["http"]["paths"]}
+    assert backends == {"/": "roundcube", **dict.fromkeys(("/oauth2/", "/admin", "/sso/", "/static/"), "mail-sign-in")}
+    assert peers_on(80) == [PROXY]
+    assert peers_on(4180) == [TRAEFIK]
+
+
+def test_the_proxy_asks_like_the_shared_sign_in():
+    shared, mine = config_lines(oauth2_proxy()), proxy()
+    for key in ("provider", "oidc_issuer_url", "login_url", "redeem_url", "oidc_jwks_url", "code_challenge_method",
+                "allowed_roles", "oidc_email_claim", "session_cookie_minimal", "reverse_proxy"):
+        assert mine[key] == shared[key], key
+    client = find("KeycloakOIDCClient", "mail", "apps/production/keycloak")["spec"]["client"]
+    assert json.loads(f'[{mine["redirect_url"]}]') == client["redirectUris"] == [f"https://{HOST}/oauth2/callback"]
+    assert mine["client_id"] == '"mail"'
+    assert mine["upstreams"] == '[ "http://mailu-front.mail.svc.cluster.local/" ]'
+    # It drops the name a browser sends, as long as nobody turns that off.
+    assert mine["pass_user_headers"] == "true" and "skip_auth_strip_headers" not in mine
+    assert not [key for key in mine if key.startswith(("skip_auth", "skip_jwt"))]
 
 
 def test_only_the_owners_name_opens_the_mailbox():
     realm = find("KeycloakRealmImport", "home", "apps/production/keycloak")["spec"]["realm"]
     [owner] = [user["username"] for user in realm["users"]]
-    variable = "$http_" + NAME.lower().replace("-", "_")
-    assert f'if ({variable} = "{owner}") {{\n  set $mailbox "{{{{ .recipient }}}}";\n}}' in sign_in()
+    assert f'if ($http_x_forwarded_preferred_username = "{owner}") {{\n  set $mailbox "{{{{ .recipient }}}}";\n}}' in sign_in()
     assert sign_in().count("set $mailbox") == 2 and 'set $mailbox "";' in sign_in()
     # front hands on what a browser sends, unless the location sets the header itself.
     assert "proxy_set_header X-Auth-Email $mailbox;" in location("/sso/login")
@@ -82,8 +107,6 @@ def test_roundcube_signs_in_with_the_token_on_the_ports_that_take_it():
     assert "'href' => '/sso/webmail'" in plugin["keycloak.php"]
 
 
-def test_the_session_lasts_as_long_as_the_shared_sign_in():
-    release = yaml.safe_load(
-        (ROOT / "infrastructure/oauth2-proxy/home-bariss-dev/release.yaml").read_text(encoding="utf-8"))
-    hours = re.search(r'cookie_expire = "(\d+)h0m0s"', release["spec"]["values"]["config"]["configFile"]).group(1)
+def test_the_session_lasts_as_long_as_the_cookie():
+    hours = re.fullmatch(r'"(\d+)h0m0s"', proxy()["cookie_expire"]).group(1)
     assert values()["sessionTimeout"] == int(hours) * 3600

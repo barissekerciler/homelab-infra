@@ -1,0 +1,67 @@
+# The mail's own sign-in with Keycloak, in front of Mailu's web pages. Not the shared
+# one (infrastructure/oauth2-proxy): its cookie goes to every home host, so whoever
+# takes over one of them could read the mail with it.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mail-sign-in
+spec:
+  releaseName: mail-sign-in
+  chart:
+    spec:
+      chart: oauth2-proxy
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+        namespace: flux-system
+      version: "10.x"
+  interval: 1h0m0s
+  values:
+    fullnameOverride: mail-sign-in
+    proxyVarsAsSecrets: true
+    extraEnv:
+      - name: OAUTH2_PROXY_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: keycloak-mail
+            key: client-secret
+    config:
+      existingSecret: mail-sign-in
+      requiredSecretKeys:
+        - cookie-secret
+      configFile: |-
+        provider = "keycloak-oidc"
+        client_id = "mail"
+        oidc_issuer_url = "https://id.bariss.dev/realms/homelab"
+        # Discovery would keep the proxy from starting while Keycloak is down.
+        skip_oidc_discovery = true
+        login_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/auth"
+        redeem_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/token"
+        oidc_jwks_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/certs"
+        code_challenge_method = "S256"
+        # Only people with this role of the realm. An empty list lets every account in.
+        allowed_roles = [ "admin" ]
+        oidc_email_claim = "preferred_username"
+        email_domains = [ "*" ]
+        session_cookie_minimal = true
+        # front gets the name as X-Forwarded-Preferred-Username (../mailu/mailu-agent-secret.yaml),
+        # and the proxy drops the one a browser sends.
+        upstreams = [ "http://mailu-front.mail.svc.cluster.local/" ]
+        pass_user_headers = true
+        pass_basic_auth = false
+        reverse_proxy = true
+        skip_provider_button = true
+        redirect_url = "https://mail.home.bariss.dev/oauth2/callback"
+        # A browser keeps a cookie with this prefix for the one host that set it.
+        cookie_name = "__Host-mail"
+        cookie_samesite = "lax"
+        cookie_expire = "24h0m0s"
+        banner = "-"
+        footer = "-"
+    priorityClassName: homelab-critical
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        cpu: 200m

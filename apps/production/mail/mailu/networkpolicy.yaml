@@ -17,7 +17,8 @@ spec:
               app.kubernetes.io/instance: mailu
 ---
 # Front's mail ports for clients, which all log in: Traefik's routes for
-# mx.home.bariss.dev and the admin UI, and Roundcube.
+# mx.home.bariss.dev, and Roundcube. Its web pages only for the sign-in, whose word
+# front takes for who somebody is (mailu-agent-secret.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -36,11 +37,16 @@ spec:
               kubernetes.io/metadata.name: traefik
       ports:
         - protocol: TCP
-          port: 80
-        - protocol: TCP
           port: 465
         - protocol: TCP
           port: 993
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: mail-sign-in
+      ports:
+        - protocol: TCP
+          port: 80
     - from:
         - podSelector:
             matchLabels:

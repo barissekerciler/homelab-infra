@@ -14,6 +14,7 @@ resources:
   - keycloak-jenkins-secret.yaml
   - keycloak-openbao-secret.yaml
   - keycloak-tahta-secret.yaml
+  - keycloak-mail-secret.yaml
   - keycloak.yaml
   - realm.yaml
   - oauth2-proxy-client.yaml
@@ -24,4 +25,5 @@ resources:
   - jenkins-client.yaml
   - openbao-client.yaml
   - tahta-client.yaml
+  - mail-client.yaml
   - ingress.yaml

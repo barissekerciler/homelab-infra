@@ -43,7 +43,7 @@ def test_forward_auth_always_has_the_sign_in_address():
     addresses = {f"{row['metadata']['namespace']}/{row['metadata']['name']}":
                  row["spec"]["forwardAuth"].get("address")
                  for row in flux_rows() if row["kind"] == "Middleware" and "forwardAuth" in row["spec"]}
-    assert len(addresses) >= 7
+    assert len(addresses) >= 6
     assert {name: address for name, address in addresses.items() if address != expected} == {}
 
 

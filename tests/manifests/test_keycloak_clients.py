@@ -13,7 +13,7 @@ APP = "apps/production"
 ISSUER = "https://id.bariss.dev/realms/homelab"
 # The app and its namespace. OpenBao's side is set by hand (its README), Jenkins' is in
 # test_jenkins_ci.py and Tahta's in test_tahta.py.
-IN_GIT = ["vikunja", "immich", "nextcloud", "tahta"]
+IN_GIT = ["vikunja", "immich", "nextcloud", "tahta", "mail"]
 CLIENTS = [*IN_GIT, "jenkins", "openbao"]
 
 
