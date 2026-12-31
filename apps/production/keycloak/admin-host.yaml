@@ -8,60 +8,26 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/force: enabled
 spec:
-  backoffLimit: 3
-  activeDeadlineSeconds: 1800
+  # Keycloak may be starting.
+  backoffLimit: 10
   template:
     spec:
-      restartPolicy: Never
+      restartPolicy: OnFailure
       automountServiceAccountToken: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 65532
-        runAsGroup: 65532
-        seccompProfile:
-          type: RuntimeDefault
       containers:
-        - name: set
-          image: ghcr.io/astral-sh/uv:0.14.0-python3.13-trixie-slim@sha256:c6596cb2d83b5631eadfed47fc0e764ff04410627982464a773739d93a8a23a6 # {"$imagepolicy": "flux-system:uv-python3-13"}
+        - name: kcadm
+          image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165 # {"$imagepolicy": "flux-system:keycloak"}
           command:
-            - python3
-            - -c
-            - |
-              import json, os, time
-              from urllib.parse import urlencode
-              from urllib.request import Request, urlopen
-
-              SERVER = os.environ["SERVER"]
-              MASTER = f"{SERVER}/admin/realms/master"
-
-              def set_host():
-                  login = urlencode({"grant_type": "client_credentials", "client_id": os.environ["CLIENT_ID"],
-                                     "client_secret": os.environ["CLIENT_SECRET"]}).encode()
-                  with urlopen(f"{SERVER}/realms/master/protocol/openid-connect/token", login, timeout=10) as answer:
-                      headers = {"Authorization": "Bearer " + json.load(answer)["access_token"],
-                                 "Content-Type": "application/json"}
-                  with urlopen(Request(MASTER, headers=headers), timeout=10) as answer:
-                      realm = json.load(answer)
-                  # Sent back whole: Keycloak drops the attributes that are missing.
-                  realm.setdefault("attributes", {})["frontendUrl"] = os.environ["ADMIN_HOST"]
-                  urlopen(Request(MASTER, json.dumps(realm).encode(), headers, method="PUT"), timeout=10).close()
-
-              # Keycloak may be starting.
-              for attempt in range(60):
-                  try:
-                      set_host()
-                      break
-                  except OSError as error:
-                      print(error, flush=True)
-                      time.sleep(5)
-              else:
-                  raise SystemExit("Keycloak did not take the setting")
-              print("The realm master is on", os.environ["ADMIN_HOST"])
+            - /opt/keycloak/bin/kcadm.sh
+            - update
+            - realms/master
+            - --set=attributes.frontendUrl=https://id.home.bariss.dev
+            - --server=http://keycloak-service:8080
+            - --realm=master
+            - --client=$(CLIENT_ID)
+            - --secret=$(CLIENT_SECRET)
+            - --no-config
           env:
-            - name: SERVER
-              value: http://keycloak-service:8080
-            - name: ADMIN_HOST
-              value: https://id.home.bariss.dev
             - name: CLIENT_ID
               valueFrom:
                 secretKeyRef:
@@ -72,16 +38,10 @@ spec:
                 secretKeyRef:
                   name: keycloak-admin
                   key: client-secret
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
           resources:
             requests:
               cpu: 10m
-              memory: 32Mi
-            limits:
-              cpu: 500m
               memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi

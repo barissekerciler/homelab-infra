@@ -81,6 +81,14 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
+  name: keycloak
+spec:
+  image: quay.io/keycloak/keycloak
+  interval: 12h
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
   name: rclone
 spec:
   image: rclone/rclone

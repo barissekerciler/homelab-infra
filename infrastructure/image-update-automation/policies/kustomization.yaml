@@ -18,6 +18,7 @@ resources:
   - haproxy.yaml
   - mailu-rspamd.yaml
   - intel-gpu-plugin.yaml
+  - keycloak.yaml
   - rclone.yaml
   - roundcube.yaml
   - seerr.yaml
