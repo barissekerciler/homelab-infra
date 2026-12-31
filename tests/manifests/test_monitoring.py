@@ -50,6 +50,14 @@ def test_grafana_keeps_a_login_of_its_own():
     assert values["admin"]["existingSecret"] == "grafana-admin"
 
 
+def test_grafanas_own_account_leaves_the_names_of_people_to_keycloak():
+    # Grafana makes no account for somebody from Keycloak whose name is taken: "User sync failed".
+    own = resource("ExternalSecret", "grafana-admin")["spec"]["target"]["template"]
+    assert own == {"mergePolicy": "Merge", "data": {"admin-user": "admin"}}
+    realm = resource("KeycloakRealmImport", "home", "keycloak", "apps/production")["spec"]["realm"]
+    assert "admin" not in {user["username"] for user in realm["users"]}
+
+
 def test_grafana_signs_in_with_keycloak():
     values = resource("HelmRelease", "grafana")["spec"]["values"]
     oauth = values["grafana.ini"]["auth.generic_oauth"]

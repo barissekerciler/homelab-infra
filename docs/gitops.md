@@ -425,7 +425,8 @@ last writes.
 - `grafana`: Grafana at `https://grafana.home.bariss.dev` (LAN and Tailscale)
   asks for the Keycloak account and lets in only people with the realm role `admin`,
   as administrators ([Sign-in](#sign-in)). Its own login form stays, for the times
-  Keycloak is down: that account is in the Secret `grafana-admin` (OpenBao).
+  Keycloak is down: that account is `admin`, with the password in the Secret
+  `grafana-admin` (OpenBao).
   Its sidecars load the Prometheus datasource and the Kubernetes dashboards
   (folder `Kubernetes`) from the ConfigMaps kube-prometheus-stack renders.
   Grafana has no volume, on purpose ([design decisions](design-decisions.md)),
