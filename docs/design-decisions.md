@@ -117,6 +117,10 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   `*.home.bariss.dev` host gets, so any app there that is taken over could open all
   admin UIs with it. The price is a small pod (about 5 MiB) and a client in Keycloak
   per UI; both come from one component ([Sign-in](gitops.md#sign-in)).
+- **Who may open an app is a role in Keycloak, not a list in Git.** Each sign-in's client
+  brings a role of its own, so one person can get one app and nothing else, without a
+  commit. The price: Git does not show who has access, and a role opens the whole app
+  with all its rights ([Keycloak](../apps/production/keycloak/README.md#people)).
 - **Keycloak signs people in on a public host, `id.bariss.dev`.** A public app can use
   the same account. The address is part of what the apps know an account by, so
   changing it means connecting them again; this one names neither the product nor the

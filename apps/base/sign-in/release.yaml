@@ -20,6 +20,9 @@ spec:
       client-id: app-sign-in
       redirect-url: https://host/oauth2/callback
       whitelist-domain: host
+      # Only people with the app's own role (client.yaml) or the realm's role admin. An
+      # empty list lets every account in.
+      allowed-role: app-sign-in:access,admin
     config:
       existingSecret: keycloak-app-sign-in
       requiredSecretKeys:
@@ -34,8 +37,6 @@ spec:
         redeem_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/token"
         oidc_jwks_url = "https://id.bariss.dev/realms/homelab/protocol/openid-connect/certs"
         code_challenge_method = "S256"
-        # Only people with this role of the realm. An empty list lets every account in.
-        allowed_roles = [ "admin" ]
         # The apps see the user name, and nobody's email address.
         oidc_email_claim = "preferred_username"
         email_domains = [ "*" ]

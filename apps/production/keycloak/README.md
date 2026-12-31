@@ -54,8 +54,19 @@ while (`bruteForceProtected`), also for its owner.
 
 Keycloak itself is managed with an account in the realm `master`, at
 https://id.home.bariss.dev (LAN and Tailscale only): choose the realm `homelab`, then
-Users, Add user. The role `admin` is for the admin pages (`../sign-in`) and for
-Grafana; do not give it to guests.
+Users, Add user. A new account opens none of the pages behind a sign-in (`../sign-in`
+and the tenant's).
+
+To let somebody open one of them: Users, the person, Role mapping, Assign role, Client
+roles, then `access` of `<app>-sign-in`. Taking it back is the same page; a session that is
+open goes on for up to 24 hours. The role opens the whole app: Frigate, Goldilocks,
+Jenkins and the screen of the AI box's browser give everybody who gets in all rights
+there, and Jenkins builds what the cluster runs. OpenBao and Umami still ask for their own
+sign-in. The realm's role `admin` opens all of these pages and Grafana; do not give it to
+guests.
+
+The roles come from Git with the clients. Removing one there takes it from everybody who
+had it.
 
 The apps keep their own sign-in beside the button for Keycloak, for people without an
 account here and for the times Keycloak is down. Which account of the app the button

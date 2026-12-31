@@ -13,6 +13,9 @@ spec:
     enabled: true
     displayName: host
     appUrl: https://host
+    # Whoever gets this role in Keycloak may open the app.
+    roles:
+      - access
     loginFlows:
       - STANDARD
     redirectUris:

@@ -63,6 +63,9 @@ Tenants build on platform services the same way the public apps do:
 - Storage: democratic-csi iSCSI and NFS volumes, pinned as described in
   `AGENTS.md`.
 - Ingress: Traefik and the `*.home.bariss.dev` wildcard DNS.
+- Sign-in with Keycloak: an oauth2-proxy in the namespace `sign-in` and a client with its
+  role in `keycloak` per app, from the tenant's copy of `apps/base/sign-in`
+  ([Sign-in](gitops.md#sign-in)).
 - The VPN proxy (`apps/production/gluetun`): its NetworkPolicy admits
   Traefik and every namespace labelled `home.bariss.dev/vpn-proxy-client:
   "true"`, so a tenant namespace that browses through it sets that label in
