@@ -5,6 +5,8 @@ from pathlib import Path
 
 import yaml
 
+from flux_build import rendered
+
 ROOT = Path(__file__).resolve().parents[2]
 JENKINSFILE = (ROOT / "Jenkinsfile").read_text(encoding="utf-8")
 
@@ -89,3 +91,47 @@ def test_the_pods_have_no_cluster_access():
         assert spec["automountServiceAccountToken"] is False
         assert "serviceAccountName" not in spec
     assert checks["securityContext"]["runAsNonRoot"] is True
+
+
+def jenkins(kind, name, namespace="jenkins"):
+    rows = [row for row in rendered("apps/production") if row["kind"] == kind and row["metadata"]["name"] == name
+            and row["metadata"].get("namespace") == namespace]
+    assert len(rows) == 1, f"expected one {kind}/{namespace}/{name}, found {len(rows)}"
+    return rows[0]
+
+
+def test_jenkins_signs_in_with_keycloak():
+    controller = jenkins("HelmRelease", "jenkins")["spec"]["values"]["controller"]
+    assert "oic-auth" in controller["additionalPlugins"]
+    [(kind, realm)] = yaml.safe_load(controller["JCasC"]["securityRealm"]).items()
+    client = jenkins("KeycloakOIDCClient", "jenkins", "keycloak")["spec"]
+    server = jenkins("Keycloak", "keycloak", "keycloak")["spec"]["hostname"]["hostname"]
+    assert kind == "oic" and realm["clientId"] == "jenkins"
+    assert realm["serverConfiguration"]["wellKnown"]["wellKnownOpenIDConfigurationUrl"] == (
+        f"{server}/realms/{client['realm']}/.well-known/openid-configuration")
+    assert realm["userNameField"] == "preferred_username"
+    # Jenkins builds the address Keycloak returns to from its own one.
+    assert controller["jenkinsUrlProtocol"] == "https"
+    host = controller["ingress"]["hostName"]
+    assert client["client"]["redirectUris"] == [f"https://{host}/securityRealm/finishLogin"]
+
+
+def test_jenkins_and_keycloak_read_the_same_generated_secret():
+    mine = jenkins("ExternalSecret", "keycloak-jenkins")["spec"]["data"]
+    assert mine == jenkins("ExternalSecret", "keycloak-jenkins", "keycloak")["spec"]["data"]
+    controller = jenkins("HelmRelease", "jenkins")["spec"]["values"]["controller"]
+    env = {row["name"]: row for row in controller["containerEnv"]}
+    assert env["KEYCLOAK_CLIENT_SECRET"]["valueFrom"] == {
+        "secretKeyRef": {"name": "keycloak-jenkins", "key": mine[0]["secretKey"]}}
+    [realm] = yaml.safe_load(controller["JCasC"]["securityRealm"]).values()
+    # From the environment: the configuration is a ConfigMap.
+    assert realm["clientSecret"] == "${KEYCLOAK_CLIENT_SECRET}"
+
+
+def test_jenkins_own_account_still_signs_in():
+    # The way in while Keycloak is down.
+    controller = jenkins("HelmRelease", "jenkins")["spec"]["values"]["controller"]
+    [realm] = yaml.safe_load(controller["JCasC"]["securityRealm"]).values()
+    [hatch] = [item["escapeHatch"] for item in realm["properties"] if "escapeHatch" in item and isinstance(item, dict)]
+    assert (hatch["username"], hatch["secret"]) == ("${chart-admin-username}", "${chart-admin-password}")
+    assert controller["admin"]["existingSecret"] == "jenkins-admin-secret"

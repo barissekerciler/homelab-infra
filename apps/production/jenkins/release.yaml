@@ -53,6 +53,8 @@ spec:
         - dark-theme
         # Lets jcasc.yaml define jobs (jobs:), so they live in Git.
         - job-dsl
+        # The sign-in with Keycloak (JCasC.securityRealm).
+        - oic-auth
       admin:
         existingSecret: jenkins-admin-secret
         userKey: jenkins-admin-user
@@ -73,6 +75,33 @@ spec:
             secretKeyRef:
               name: jenkins-jcasc-secrets
               key: github-webhook-secret
+        - name: KEYCLOAK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-jenkins
+              key: client-secret
+      # Whoever passes the shared sign-in in front has the role admin. The account in
+      # jenkins-admin-secret signs in at /login, also while Keycloak is down.
+      JCasC:
+        securityRealm: |-
+          oic:
+            serverConfiguration:
+              wellKnown:
+                wellKnownOpenIDConfigurationUrl: https://keycloak.home.bariss.dev/realms/homelab/.well-known/openid-configuration
+                scopesOverride: openid profile email
+            clientId: jenkins
+            clientSecret: "${KEYCLOAK_CLIENT_SECRET}"
+            userNameField: preferred_username
+            fullNameFieldName: name
+            emailFieldName: email
+            avatarHandler: noAvatar
+            properties:
+              - pkce
+              - escapeHatch:
+                  username: "${chart-admin-username}"
+                  secret: "${chart-admin-password}"
+      # Traefik has the certificate. Keycloak returns only to the https address.
+      jenkinsUrlProtocol: https
       resources:
         requests:
           cpu: 20m
