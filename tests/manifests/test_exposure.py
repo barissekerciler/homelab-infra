@@ -44,8 +44,10 @@ def test_only_keycloaks_sign_in_is_public():
     assert route["entryPoints"] == ["web"]
     assert [item["match"] for item in route["routes"]] == [
         "Host(`id.bariss.dev`) && (PathPrefix(`/realms/homelab/`) || PathPrefix(`/resources/`))"]
-    ingress = one("apps/production", "Ingress", "keycloak")
-    assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.entrypoints"] == "websecure"
+    # The same paths at home, and everything on the home host, which the tunnel never serves.
+    paths = {rule["host"]: [item["path"] for item in rule["http"]["paths"]]
+             for rule in one("apps/production", "Ingress", "keycloak")["spec"]["rules"]}
+    assert paths == {"id.home.bariss.dev": ["/"], "id.bariss.dev": ["/realms/homelab/", "/resources/"]}
 
 
 def test_no_service_answers_on_the_nodes_addresses():

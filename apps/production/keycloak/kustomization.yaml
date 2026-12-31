@@ -26,3 +26,4 @@ resources:
   - tahta-client.yaml
   - ingress.yaml
   - public-route.yaml
+  - admin-host.yaml

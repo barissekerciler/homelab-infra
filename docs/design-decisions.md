@@ -121,9 +121,9 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   the same account. The address is part of what the apps know an account by, so
   changing it means connecting them again; this one names neither the product nor the
   home network. The tunnel and Traefik pass only the paths that signing in to the realm
-  `homelab` needs: whoever finds the host can try a password there, but reaches neither
-  the admin console nor the realm that manages Keycloak
-  ([Keycloak](../apps/production/keycloak/README.md#from-the-internet)). At home the
+  `homelab` needs: whoever finds the host can try a password there. The admin console and
+  the realm that manages Keycloak are on `id.home.bariss.dev`, LAN and Tailscale only
+  ([Keycloak](../apps/production/keycloak/README.md#hosts)). At home the
   name goes straight to Traefik, so signing in works without the internet line; the
   price is DNS rules and a certificate name of its own ([Sign-in](gitops.md#sign-in)).
 - **The admin UIs need Keycloak, and Keycloak the main database.** They signed in
