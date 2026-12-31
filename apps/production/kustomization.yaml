@@ -22,3 +22,4 @@ resources:
 
 components:
   - ../../infrastructure/goldilocks/namespace-defaults
+  - keycloak-theme
