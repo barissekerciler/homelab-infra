@@ -546,7 +546,7 @@ repository.
 Jenkins checks every branch of this repository and every pull request opened
 from one: the `homelab-infra` job (a row of the list in
 `apps/production/jenkins/jcasc.yaml`, from which Job DSL makes the jobs) runs
-the `Jenkinsfile`, which builds and validates every overlay
+the `Jenkinsfile`, which side by side builds and validates every overlay
 (`scripts/validate.sh`), runs the tests and renders every Kustomization and
 HelmRelease with [flate](https://github.com/home-operations/flate), so a chart
 whose templates or values break with these values fails. On a pull request the

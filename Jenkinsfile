@@ -48,6 +48,9 @@ spec:
           value: v0.7.1
         - name: JQ_VERSION
           value: "1.8.2"
+        # Render downloads the charts, Diff reads them from here.
+        - name: FLATE_CACHE_DIR
+          value: /tmp/flate
       resources:
         requests:
           cpu: 100m
@@ -66,7 +69,8 @@ spec:
     stages {
         stage('Tools') {
             steps {
-                // Release binaries, each checked against its published SHA-256.
+                // Release binaries, downloaded at the same time, each checked against
+                // its published SHA-256.
                 sh '''#!/bin/bash
 set -euo pipefail
 mkdir -p /tmp/bin /tmp/dl && cd /tmp/dl
@@ -75,59 +79,78 @@ fetch() { # release URL, archive, expected sha256, binary in the archive
     echo "$3  $2" | sha256sum -c -
     tar -xzf "$2" -C /tmp/bin "$4"
 }
+downloads=()
+# The tests' packages, into uv's cache.
+uv run --no-project --with pytest --with pyyaml python -c 'import pytest, yaml' & downloads+=($!)
 gh=https://github.com
 k=$gh/kubernetes-sigs/kustomize/releases/download/kustomize%2F$KUSTOMIZE_VERSION
 f=kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz
-fetch "$k" "$f" "$(curl -fsSL "$k/checksums.txt" | awk -v f="$f" '$2 == f { print $1 }')" kustomize
+fetch "$k" "$f" "$(curl -fsSL "$k/checksums.txt" | awk -v f="$f" '$2 == f { print $1 }')" kustomize & downloads+=($!)
 c=$gh/yannh/kubeconform/releases/download/$KUBECONFORM_VERSION
 f=kubeconform-linux-amd64.tar.gz
-fetch "$c" "$f" "$(curl -fsSL "$c/CHECKSUMS" | awk -v f="$f" '$2 == f { print $1 }')" kubeconform
+fetch "$c" "$f" "$(curl -fsSL "$c/CHECKSUMS" | awk -v f="$f" '$2 == f { print $1 }')" kubeconform & downloads+=($!)
 l=$gh/home-operations/flate/releases/download/$FLATE_VERSION
 f=flate_${FLATE_VERSION#v}_linux_amd64.tar.gz
-fetch "$l" "$f" "$(curl -fsSL "$l/$f.sha256" | awk '{ print $1 }')" flate
+fetch "$l" "$f" "$(curl -fsSL "$l/$f.sha256" | awk '{ print $1 }')" flate & downloads+=($!)
 # The tests run the AI box's scripts, which need jq; its release is the bare binary.
 j=$gh/jqlang/jq/releases/download/jq-$JQ_VERSION
 f=jq-linux-amd64
-curl -fsSL --retry 3 -o "$f" "$j/$f"
+curl -fsSL --retry 3 -o "$f" "$j/$f" & downloads+=($!)
+for download in "${downloads[@]}"; do wait "$download"; done
 echo "$(curl -fsSL "$j/sha256sum.txt" | awk -v f="$f" '$2 == f { print $1 }')  $f" | sha256sum -c -
 install -m 755 "$f" /tmp/bin/jq
 /tmp/bin/kustomize version && /tmp/bin/kubeconform -v && /tmp/bin/flate --version && /tmp/bin/jq --version
 '''
             }
         }
-        stage('Validate') {
-            steps {
-                sh 'PATH=/tmp/bin:$PATH bash scripts/validate.sh'
-            }
-        }
-        stage('Tests') {
-            steps {
-                // Tests that need private values from .env are skipped here.
-                sh 'PATH=/tmp/bin:$PATH uv run --no-project --with pytest --with pyyaml python -m pytest tests -p no:cacheprovider'
-            }
-        }
-        stage('Render') {
-            steps {
-                // flate skips what needs Secrets or the private tenant
-                // repository.
-                sh '''#!/bin/bash
+        stage('Checks') {
+            // Side by side. Each runs to its end, so one log shows every failure.
+            parallel {
+                stage('Validate') {
+                    steps {
+                        sh 'PATH=/tmp/bin:$PATH bash scripts/validate.sh'
+                    }
+                }
+                // Tests that need private values from .env are skipped in both.
+                stage('Tests') {
+                    steps {
+                        sh 'PATH=/tmp/bin:$PATH uv run --no-project --with pytest --with pyyaml python -m pytest tests -p no:cacheprovider --ignore=tests/manifests/test_frigate.py'
+                    }
+                }
+                stage('Frigate tests') {
+                    // Most of their time they wait for the copy loops they run.
+                    steps {
+                        sh 'PATH=/tmp/bin:$PATH uv run --no-project --with pytest --with pyyaml python -m pytest tests/manifests/test_frigate.py -p no:cacheprovider'
+                    }
+                }
+                stage('Flux') {
+                    stages {
+                        stage('Render') {
+                            steps {
+                                // flate skips what needs Secrets or the private tenant
+                                // repository.
+                                sh '''#!/bin/bash
 set -euo pipefail
 kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrades/kubernetes.yaml)
 /tmp/bin/flate test --allow-missing-kinds Secret --kube-version "$kube" --no-progress
 '''
-            }
-        }
-        stage('Diff') {
-            when { changeRequest() }
-            steps {
-                // What the pull request changes in the rendered cluster, for
-                // review in this log; it never fails the build.
-                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
-                    sh '''#!/bin/bash
+                            }
+                        }
+                        stage('Diff') {
+                            when { changeRequest() }
+                            steps {
+                                // What the pull request changes in the rendered cluster, for
+                                // review in this log; it never fails the build.
+                                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                                    sh '''#!/bin/bash
 set -euo pipefail
 kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrades/kubernetes.yaml)
 /tmp/bin/flate diff --base "origin/$CHANGE_TARGET" --allow-missing-kinds Secret --kube-version "$kube" --no-progress
 '''
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

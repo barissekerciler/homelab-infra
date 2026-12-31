@@ -32,8 +32,10 @@ if [ $COUNT -eq 0 ]; then
     KUSTOMIZE=true
 fi
 
+schemas=(-schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json')
+
 if [[ "${CLUSTER:-}" ]]; then
-  kubeconform -ignore-filename-pattern '.*[/\\]flux-system[/\\].*' -ignore-filename-pattern kustomization.yaml -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' -summary ./clusters
+  kubeconform -ignore-filename-pattern '.*[/\\]flux-system[/\\].*' -ignore-filename-pattern kustomization.yaml "${schemas[@]}" -summary ./clusters
 fi
 
 # kubeconform skips these kinds: the catalogs publish no schema for them.
@@ -42,12 +44,21 @@ SKIP_KINDS="CustomResourceDefinition,TalosUpgrade,KubernetesUpgrade,KeycloakOIDC
 kustomize_config="kustomization.yaml"
 
 if [[ "${KUSTOMIZE:-}" ]]; then
+  rendered=$(mktemp -d)
+  trap 'rm -rf "$rendered"' EXIT
+  export rendered
+  # Four builds at a time, each into a directory of the same name; xargs fails
+  # when one of them fails.
   find . \( -path './.worktrees' -o -path './.claude' -o -path './.git' -o -path './tmp' \) -prune -o -type f -name "$kustomize_config" -print0 | while IFS= read -r -d $'\0' file;
     do
       # A component builds only inside the kustomizations that list it.
       if grep -q '^kind: Component$' "$file"; then continue; fi
-      echo "INFO - Validating kustomization ${file/%$kustomize_config}"
-      kustomize build "${file/%$kustomize_config}" | \
-        kubeconform -skip "$SKIP_KINDS" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' -summary
-  done
+      printf '%s\0' "${file%/"$kustomize_config"}"
+  done | xargs -0 -n 1 -P 4 bash -c '
+    echo "INFO - Building kustomization $1"
+    mkdir -p "$rendered/$1"
+    kustomize build "$1" > "$rendered/$1/build.yaml" || { echo "ERROR - $1 does not build" >&2; exit 1; }
+  ' _
+  # One run for all of them, so each schema is downloaded once.
+  kubeconform -n 16 -skip "$SKIP_KINDS" "${schemas[@]}" -summary "$rendered"
 fi
