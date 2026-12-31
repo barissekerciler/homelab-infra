@@ -16,6 +16,10 @@ def test_the_tunnel_never_serves_home_hosts():
     home = hostnames.index("*.home.bariss.dev")
     assert config["ingress"][home]["service"] == "http_status:404"
     assert home < hostnames.index("*.bariss.dev")
+    # Keycloak has a name outside home, but it is not public either.
+    keycloak = hostnames.index("id.bariss.dev")
+    assert config["ingress"][keycloak] == {"hostname": "id.bariss.dev", "service": "http_status:404"}
+    assert keycloak < hostnames.index("*.bariss.dev")
     deployment = one("infrastructure", "Deployment", "cloudflared")
     env = {row["name"]: row.get("value") for row in deployment["spec"]["template"]["spec"]["containers"][0]["env"]}
     # debug logs the headers of all public traffic.

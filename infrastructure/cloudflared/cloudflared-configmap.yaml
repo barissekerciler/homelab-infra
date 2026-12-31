@@ -25,6 +25,9 @@ data:
     # DNS record pointed at the tunnel.
     - hostname: "*.home.bariss.dev"
       service: http_status:404
+    # Keycloak is for the LAN and Tailscale only, too.
+    - hostname: id.bariss.dev
+      service: http_status:404
     - hostname: "*.bariss.dev"
       service: http://traefik.traefik.svc.cluster.local:80
     - service: http_status:404

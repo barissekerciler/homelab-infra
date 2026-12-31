@@ -10,7 +10,7 @@ import yaml
 from flux_build import rendered
 
 APP = "apps/production"
-ISSUER = "https://keycloak.home.bariss.dev/realms/homelab"
+ISSUER = "https://id.bariss.dev/realms/homelab"
 # The app and its namespace. OpenBao's side is set by hand (its README), Jenkins' is in
 # test_jenkins_ci.py and Tahta's in test_tahta.py.
 IN_GIT = ["vikunja", "immich", "nextcloud", "tahta"]
@@ -36,6 +36,15 @@ def test_the_issuer_is_the_running_realm():
     server = find("Keycloak", "keycloak", "keycloak")["spec"]["hostname"]["hostname"]
     realm = find("KeycloakRealmImport", "home", "keycloak")["spec"]["realm"]["realm"]
     assert ISSUER == f"{server}/realms/{realm}"
+    host = urlsplit(server).hostname
+    ingress = find("Ingress", "keycloak", "keycloak")
+    assert [rule["host"] for rule in ingress["spec"]["rules"]] == [host]
+    # Only over HTTPS: the Cloudflare tunnel hands its hosts to the entry point web.
+    assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.entrypoints"] == "websecure"
+    # Traefik's default certificate is a wildcard for home, which this name is not under.
+    [certificate] = [row for row in rendered("infrastructure") if row["kind"] == "Certificate"
+                     and row["metadata"]["name"] == "home-bariss-dev-wildcard"]
+    assert host in certificate["spec"]["dnsNames"]
 
 
 @pytest.mark.parametrize("app", CLIENTS)

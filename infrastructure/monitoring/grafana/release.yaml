@@ -70,9 +70,9 @@ spec:
         name: Keycloak
         client_id: grafana
         scopes: openid profile email
-        auth_url: https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/auth
-        token_url: https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/token
-        api_url: https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/userinfo
+        auth_url: https://id.bariss.dev/realms/homelab/protocol/openid-connect/auth
+        token_url: https://id.bariss.dev/realms/homelab/protocol/openid-connect/token
+        api_url: https://id.bariss.dev/realms/homelab/protocol/openid-connect/userinfo
         use_pkce: true
         login_attribute_path: preferred_username
         # Only people with this role of the realm. No "|| 'Viewer'": the ID token comes

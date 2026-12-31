@@ -1,7 +1,8 @@
 # Keycloak
 
-One account for the homelab's apps, at https://keycloak.home.bariss.dev (LAN and
-Tailscale). Apps sign people in through it with OpenID Connect.
+One account for the homelab's apps, at https://id.bariss.dev (LAN and Tailscale only,
+[Sign-in](../../../docs/gitops.md#sign-in)). Apps sign people in through it with
+OpenID Connect.
 
 - `infrastructure/keycloak-operator`: Keycloak's own Helm chart. It installs the
   operator, which watches only this namespace, and makes the Namespace.
@@ -24,7 +25,7 @@ database cannot go back to an older version: undoing an upgrade means restoring 
 kubectl -n keycloak get secret keycloak-first-password -o jsonpath='{.data.password}' | base64 -d
 ```
 
-Sign in as `baris` with it at https://keycloak.home.bariss.dev/realms/homelab/account.
+Sign in as `baris` with it at https://id.bariss.dev/realms/homelab/account.
 Keycloak asks for a new password (12 characters or more), the email address and the
 name. The first password is worth nothing after that.
 
@@ -34,7 +35,7 @@ is an authenticator app, on the same site under Account security, Signing in.
 ## People
 
 Keycloak itself is managed with an account in the realm `master`, at
-https://keycloak.home.bariss.dev/admin/: choose the realm `homelab`, then Users, Add
+https://id.bariss.dev/admin/: choose the realm `homelab`, then Users, Add
 user. The role `admin` is for the admin pages behind the shared sign-in and for
 Grafana; do not give it to guests.
 
@@ -62,7 +63,7 @@ account with that name. Only somebody who manages the realm can choose or change
    `operator.keycloak.org/kind: KeycloakOIDCClient`, and a `KeycloakOIDCClient` with
    the app's redirect address, like the two files for `oauth2-proxy`.
 3. In the app's namespace, an ExternalSecret for the same OpenBao key. The issuer is
-   `https://keycloak.home.bariss.dev/realms/homelab`, the client ID the object's name.
+   `https://id.bariss.dev/realms/homelab`, the client ID the object's name.
 
 ```sh
 kubectl -n keycloak get keycloaks,keycloakrealmimports,keycloakoidcclients

@@ -108,7 +108,7 @@ path "*" {
 }
 EOF
 bao auth enable -listing-visibility=unauth oidc
-bao write auth/oidc/config oidc_discovery_url=https://keycloak.home.bariss.dev/realms/homelab \
+bao write auth/oidc/config oidc_discovery_url=https://id.bariss.dev/realms/homelab \
   oidc_client_id=openbao default_role=admin \
   oidc_client_secret="$(bao kv get -field=client-secret secret/postgresql/keycloak-openbao)"
 bao write auth/oidc/role/admin - <<'EOF'

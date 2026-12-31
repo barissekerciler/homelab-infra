@@ -229,16 +229,16 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
 (`tests/manifests/test_exposure.py`). Traffic comes in only through:
 
 - **Traefik** on the control planes' LAN and Tailscale addresses (hostPorts 80
-  and 443, 465 and 993 for mail), for every `*.home.bariss.dev` host and the
-  mail ports; it does not tolerate homelab4's taint, so that node answers
+  and 443, 465 and 993 for mail), for every `*.home.bariss.dev` host,
+  Keycloak's `id.bariss.dev` and the mail ports; it does not tolerate homelab4's taint, so that node answers
   none. AdGuard Home resolves those names for LAN and Tailscale clients only
   ([Sign-in](#sign-in)).
 - **AdGuard Home** on the host network for DNS, and Frigate's restream on
   hostPort 8554 for the Pi.
 - **The Cloudflare tunnel** (`infrastructure/cloudflared`) for the public
   hosts. It connects outward, so the router forwards no ports, and it answers
-  404 for every `*.home.bariss.dev` name: a LAN-only host is never served to
-  the internet, even when someone knows its name. `umami.bariss.dev` answers
+  404 for every `*.home.bariss.dev` name and for `id.bariss.dev`: a LAN-only host is
+  never served to the internet, even when someone knows its name. `umami.bariss.dev` answers
   only Umami's two tracker paths, for the blog's Pages Function
   ([Umami](../apps/production/umami/README.md)), and `codeview.bariss.dev` only
   after a sign-in ([codeview](../apps/production/codeview/README.md)). Each
@@ -295,14 +295,15 @@ or a host-network pod reaches any pod on that node past its NetworkPolicy
 AdGuard resolves the `*.home.bariss.dev` hosts for LAN and Tailscale clients
 only: one wildcard per client group answers every name with the control
 planes' addresses (homelab3 has no Tailscale address yet), so a
-new ingress host needs no DNS change. Only the Raspberry Pi's names (Caddy) are
+new ingress host needs no DNS change. Only the Raspberry Pi's names (Caddy) and
+Keycloak's `id.bariss.dev`, which Tailscale's split DNS has to send to AdGuard too, are
 listed in `infrastructure/adguardhome/adguardhome-config.yaml`
 (`tests/manifests/test_adguard_rules.py`).
 
 Admin UIs without a login of their own sit behind the oauth2-proxy in
 `infrastructure/oauth2-proxy/home-bariss-dev/`: a Traefik forwardAuth
 middleware on their route sends every request to it. It signs people in with
-their Keycloak account (`keycloak.home.bariss.dev`, realm `homelab`) and lets in only
+their Keycloak account (`id.bariss.dev`, realm `homelab`) and lets in only
 those with the realm role `admin`. Every route signs in through one host,
 `auth.home.bariss.dev`, as in oauth2-proxy's
 [Traefik integration](https://oauth2-proxy.github.io/oauth2-proxy/configuration/integrations/traefik):

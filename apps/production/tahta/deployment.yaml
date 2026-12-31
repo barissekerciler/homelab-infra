@@ -63,7 +63,7 @@ spec:
             - name: OWNER_LOGIN
               value: baris
             - name: OIDC_ISSUER
-              value: https://keycloak.home.bariss.dev/realms/homelab
+              value: https://id.bariss.dev/realms/homelab
             - name: OIDC_CLIENT_ID
               value: tahta
             - name: OIDC_CLIENT_SECRET

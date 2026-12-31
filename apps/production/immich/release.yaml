@@ -65,7 +65,7 @@ spec:
               # their own once, under Account Settings, OAuth.
               env:
                 IMMICH_CONFIG_OAUTH_ENABLED: "true"
-                IMMICH_CONFIG_OAUTH_ISSUER_URL: https://keycloak.home.bariss.dev/realms/homelab
+                IMMICH_CONFIG_OAUTH_ISSUER_URL: https://id.bariss.dev/realms/homelab
                 IMMICH_CONFIG_OAUTH_CLIENT_ID: immich
                 IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
                   valueFrom:

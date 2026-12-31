@@ -103,8 +103,8 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   before any code of the pull request runs ([CI](gitops.md#ci)).
 - **Public hosts go through a Cloudflare tunnel.** The tunnel connects outward,
   so the router forwards no ports, and it answers 404 for every
-  `*.home.bariss.dev` name. Everything else is reachable on the LAN and over
-  Tailscale only, and the admin UIs ask for a sign-in on top
+  `*.home.bariss.dev` name and for `id.bariss.dev`. Everything else is reachable on
+  the LAN and over Tailscale only, and the admin UIs ask for a sign-in on top
   ([Network](gitops.md#network)).
 - **Umami's tracker is public, on a host of its own.** The blog runs on
   Cloudflare Pages, outside the cluster. A Pages Function serves Umami's
@@ -117,6 +117,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   signs in through `auth.home.bariss.dev`, their only callback URL at Keycloak,
   so a new UI needs only the forwardAuth middleware
   ([Sign-in](gitops.md#sign-in)).
+- **Keycloak's host is `id.bariss.dev`, outside `home`, but not public.** The address
+  is part of what the apps know an account by, so changing it later means connecting
+  them again. This one names neither the product nor the home network and can stay
+  when a public app needs the sign-in. The price is DNS rules and a certificate name
+  of its own ([Sign-in](gitops.md#sign-in)).
 - **The admin UIs need Keycloak, and Keycloak the main database.** They signed in
   with GitHub before, which works while the cluster is half down. One account for
   everything is worth more here: the hosts are on the LAN and the tailnet only, and
