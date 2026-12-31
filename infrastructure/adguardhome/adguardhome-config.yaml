@@ -160,6 +160,11 @@ filters:
     url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_50.txt
     name: uBlock filters Badware risks
     id: 1743898607
+  # Malware, phishing and scam names; about as many rules as all the others together.
+  - enabled: true
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_44.txt
+    name: HaGeZi's Threat Intelligence Feeds
+    id: 1767139200
 whitelist_filters: []
 user_rules:
   # Tailscale addresses come from OpenBao (the ExternalSecret

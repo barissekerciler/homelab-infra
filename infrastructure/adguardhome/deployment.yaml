@@ -44,11 +44,13 @@ spec:
             - containerPort: 55080
               protocol: TCP
           resources:
+            # Loading the lists again, daily and after a change, needs about 900Mi
+            # and the CPU for a moment.
             limits:
-              memory: 640Mi
-              cpu: 100m
+              memory: 1280Mi
+              cpu: "1"
             requests:
-              memory: 256Mi
+              memory: 384Mi
               cpu: 50m
           volumeMounts:
             - name: adguardhome-data
