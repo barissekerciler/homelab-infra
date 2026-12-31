@@ -592,8 +592,11 @@ Both deliver their webhooks to the same URL and share one webhook secret. The
 private keys and that secret come from OpenBao
 (`secret/jenkins/jenkins-jcasc-secrets`).
 
-The UI at `jenkins.home.bariss.dev` sits behind the GitHub
-[sign-in](#sign-in), in front of Jenkins' own login. CI does not use that
+The UI at `jenkins.home.bariss.dev` sits behind the shared
+[sign-in](#sign-in), and Jenkins then asks Keycloak itself who it is. Its own
+account (`secret/jenkins/jenkins-admin-secret`) still signs in at `/login`; while
+Keycloak is down, that page is reached with
+`kubectl -n jenkins port-forward svc/jenkins 8080`. CI does not use that
 route: the webhooks come through the Cloudflare tunnel
 (`jenkins-hook.bariss.dev`, only `/github-webhook/`) straight to the Service,
 and build agents connect to the Service and to `jenkins-agent:50000`.

@@ -9,6 +9,7 @@ resources:
   - networkpolicy.yaml
   - jenkins-admin-secret.yaml
   - jenkins-jcasc-secret.yaml
+  - keycloak-jenkins-secret.yaml
   - ghcr-push-secret.yaml
   - flux-image-scan.yaml
   - flux-image-scan-secret.yaml
