@@ -10,3 +10,4 @@ resources:
   - openbao
   - t3-code-browser
   - umami
+  - vikunja

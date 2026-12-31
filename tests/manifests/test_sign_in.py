@@ -1,4 +1,4 @@
-"""Every admin page has a sign-in of its own: one oauth2-proxy and one client in Keycloak per app."""
+"""Every admin page, and Vikunja's button for Keycloak, has a sign-in of its own: one oauth2-proxy and one client in Keycloak per app."""
 
 import json
 import re
@@ -14,7 +14,7 @@ NAMESPACE = "sign-in"
 MIDDLEWARES = "traefik.ingress.kubernetes.io/router.middlewares"
 # The host of each page; its proxy is <app>-sign-in.
 APPS = {"frigate": "cam", "goldilocks": "goldilocks", "jenkins": "jenkins", "openbao": "openbao",
-        "t3-code-browser": "t3-code-browser", "umami": "umami"}
+        "t3-code-browser": "t3-code-browser", "umami": "umami", "vikunja": "vik"}
 
 
 def host(app):
@@ -34,7 +34,7 @@ def client(app):
 
 
 def routes(node):
-    """The hosts behind each middleware: from Ingress objects and from the `ingress` values of a chart."""
+    """The hosts behind each middleware: from Ingress and IngressRoute objects and from the `ingress` values of a chart."""
     if isinstance(node, list):
         for item in node:
             yield from routes(item)
@@ -43,6 +43,10 @@ def routes(node):
     if node.get("kind") == "Ingress":
         names = (node["metadata"].get("annotations") or {}).get(MIDDLEWARES, "")
         yield from ((name, rule["host"]) for name in names.split(",") for rule in node["spec"]["rules"])
+    elif node.get("kind") == "IngressRoute":
+        yield from ((f"{item.get('namespace', node['metadata']['namespace'])}-{item['name']}", page)
+                    for route in node["spec"]["routes"] for item in route.get("middlewares", [])
+                    for page in re.findall(r"Host\(`([^`]+)`\)", route["match"]))
     elif MIDDLEWARES in (node.get("annotations") or {}):
         hosts = node.get("hosts") or [node["hostName"]]
         yield from ((name, item["host"] if isinstance(item, dict) else item)

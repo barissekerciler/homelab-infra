@@ -54,8 +54,13 @@ while (`bruteForceProtected`), also for its owner.
 
 Keycloak itself is managed with an account in the realm `master`, at
 https://id.home.bariss.dev (LAN and Tailscale only): choose the realm `homelab`, then
-Users, Add user. The role `admin` is for the admin pages (`../sign-in`) and for
-Grafana; do not give it to guests.
+Users, Add user. The role `admin` is for the admin pages (`../sign-in`), Grafana and
+Vikunja; do not give it to guests.
+
+A guest gets no role. That account opens Nextcloud and Immich, and only what the guest
+already has there: make the account in the app first, then in Keycloak with the name of
+the Nextcloud user ID and the email address of the Immich account. Who is an
+administrator in Nextcloud or Immich is set there; Keycloak changes nothing about it.
 
 The apps keep their own sign-in beside the button for Keycloak, for people without an
 account here and for the times Keycloak is down. Which account of the app the button
@@ -64,14 +69,16 @@ opens:
 | App | Account |
 | --- | --- |
 | Grafana | Made at the first sign-in, only with the role `admin` |
-| Vikunja | The linked one: sign in with the password once, then Settings, Linked accounts. Without that the button makes a new, empty account |
-| Immich | The linked one: sign in with the password once, then Account Settings, OAuth. Without that the button opens nothing |
+| Vikunja | Only with the role `admin` (`../vikunja/sign-in-route.yaml`). The linked one: sign in with the password once, then Settings, Linked accounts. Without that the button makes a new, empty account |
+| Immich | The linked one (Account Settings, OAuth), else the one with the same email address, which it links at the first sign-in. It makes no accounts |
 | Nextcloud | The one whose user ID is the name in Keycloak; there is nothing to link. It makes no accounts |
 | OpenBao | Only `baris` ([OpenBao](../openbao/README.md#sign-in-with-keycloak)) |
 | Tahta | The one whose login on the page People is the name in Keycloak; the owner's is `baris`. It makes no accounts ([Tahta](../tahta/README.md)) |
 
 So a name in Keycloak is worth as much as the password of the Nextcloud and the Tahta
 account with that name. Only somebody who manages the realm can choose or change one.
+An email address people change themselves, on their account page, and Immich believes it:
+an Immich account that is not linked yet opens for whoever enters its address there.
 
 ## Connect an app
 
@@ -101,7 +108,7 @@ All are generated (`../postgresql/databases/keycloak`); nobody types one in.
 | `secret/postgresql/keycloak-admin` | The operator's account in the realm `master`. Read only when the database is empty: a new value locks the operator out |
 | `secret/postgresql/keycloak-first-password` | `baris`'s password until the first sign-in |
 | `secret/postgresql/keycloak-oauth2-proxy` | The shared sign-in's client secret |
-| `secret/postgresql/keycloak-<app>-sign-in` | The client secret of an admin page's sign-in; its cookie's key is made from it |
+| `secret/postgresql/keycloak-<app>-sign-in` | The client secret of a sign-in in `../sign-in`; its cookie's key is made from it |
 | `secret/postgresql/keycloak-<app>` | The client secret of Grafana, Vikunja, Immich, Nextcloud, Jenkins, OpenBao and Tahta |
 
 ## Lost access

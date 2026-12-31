@@ -9,6 +9,7 @@ resources:
   - vikunja-db-secret.yaml
   - keycloak-vikunja-secret.yaml
   - release.yaml
+  - sign-in-route.yaml
 
 components:
   # The AI box reads this namespace.

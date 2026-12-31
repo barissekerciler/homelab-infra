@@ -1,6 +1,7 @@
 """The apps that sign people in with Keycloak themselves: one client each, its secret generated."""
 
 import os
+import re
 import subprocess
 from urllib.parse import urlsplit
 
@@ -103,6 +104,22 @@ def test_vikunja_asks_keycloak_and_keeps_its_own_sign_in():
     assert env[f"VIKUNJA_AUTH_OPENID_PROVIDERS_{key.upper()}_CLIENTSECRET"] == {
         "valueFrom": {"secretKeyRef": {"name": "keycloak-vikunja", "key": "client-secret"}}}
     assert "local" not in config["auth"]
+
+
+def test_vikunjas_keycloak_button_asks_for_the_role_admin():
+    # Vikunja makes an account for whoever Keycloak signs in; no setting of its own stops that.
+    [route] = find("IngressRoute", "vikunja-sign-in", "vikunja")["spec"]["routes"]
+    host, pattern = re.fullmatch(r"Host\(`(.+)`\) && PathRegexp\(`(.+)`\)", route["match"]).groups()
+    assert f"https://{host}" == client("vikunja")["appUrl"]
+    assert [item["name"] for item in route["middlewares"]] == ["vikunja-auth"]
+    for path in ("/auth/openid/keycloak", "/api/v1/auth/openid/keycloak/callback",
+                 "/api/v2/auth/openid/keycloak/callback", "/api/v1/auth%2fopenid/keycloak/callback"):
+        assert re.search(pattern, path), path
+    # The password form, the phone app and CalDAV go on without it.
+    for path in ("/", "/api/v1/login", "/api/v1/info", "/api/v1/user", "/dav/", "/.well-known/caldav"):
+        assert not re.search(pattern, path), path
+    # Before the chart's Ingress; Traefik ranks that by the length of its rule.
+    assert route["priority"] > len(f"Host(`{host}`) && PathPrefix(`/`)")
 
 
 def test_immich_asks_keycloak_and_makes_no_accounts():

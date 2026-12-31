@@ -329,6 +329,10 @@ sign-in:
 kubectl -n openbao port-forward svc/openbao-active 8200
 ```
 
+Vikunja has one too, but only on the paths of its button for Keycloak
+(`apps/production/vikunja/sign-in-route.yaml`): it would make an account for everybody in
+the realm. Its password form, the phone app and CalDAV have nothing in front.
+
 To protect another `*.home.bariss.dev` host:
 
 1. Copy `apps/production/sign-in/umami` to `apps/production/sign-in/<app>`, set the
