@@ -121,6 +121,13 @@ spec:
               readOnly: true
             - name: roundcube-tmp
               mountPath: /tmp/roundcube-temp
+            - name: roundcube-keycloak
+              mountPath: /opt/keycloak
+              readOnly: true
+            - name: roundcube-keycloak
+              mountPath: /entrypoint-tasks/post-setup/keycloak.sh
+              subPath: install.sh
+              readOnly: true
           resources:
             requests:
               cpu: 10m
@@ -140,3 +147,7 @@ spec:
                 path: roundcube_des_key
         - name: roundcube-tmp
           emptyDir: {}
+        - name: roundcube-keycloak
+          configMap:
+            name: roundcube-keycloak
+            defaultMode: 0555

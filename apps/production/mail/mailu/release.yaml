@@ -33,6 +33,11 @@ spec:
       name: mailu-agent
       valuesKey: agent-recipients.map
       targetPath: postfix.overrides.agent-recipients\.map
+    # The sign-in with Keycloak (README.md#sign-in).
+    - kind: Secret
+      name: mailu-agent
+      valuesKey: sign-in.conf
+      targetPath: front.overrides.sign-in\.conf
   values:
     domain: bariss.dev
     # The first name is Postfix's HELO name and the certificate's name.
@@ -43,6 +48,12 @@ spec:
     # The pod network: Postfix relays for it, so only Mailu's pods reach
     # Postfix (networkpolicy.yaml).
     subnet: 10.42.0.0/16
+    # Mailu takes the mailbox from front's X-Auth-Email (mailu-agent-secret.yaml).
+    # Only Traefik reaches front's port 80 (networkpolicy.yaml).
+    proxyAuth:
+      whitelist: 10.42.0.0/16
+    # As long as the shared sign-in: Roundcube's token ends with the session.
+    sessionTimeout: 86400
     # Unused (initialAccount is off); without a name the chart generates a
     # password Secret.
     initialAccount:
@@ -105,6 +116,10 @@ spec:
         existingClaim: mailu-admin
       updateStrategy:
         type: Recreate
+      # The form there would sign in again at once.
+      extraEnvVars:
+        - name: PROXY_AUTH_LOGOUT_URL
+          value: /
       resources:
         requests:
           cpu: 20m

@@ -50,6 +50,7 @@ opens:
 | Immich | The linked one: sign in with the password once, then Account Settings, OAuth. Without that the button opens nothing |
 | Nextcloud | The one whose user ID is the name in Keycloak; there is nothing to link. It makes no accounts |
 | OpenBao | Only `baris` ([OpenBao](../openbao/README.md#sign-in-with-keycloak)) |
+| Mailu and Roundcube | Only `baris`, the owner's mailbox, through the shared sign-in ([Mailu](../mail/mailu/README.md#sign-in)) |
 | Tahta | The one whose login on the page People is the name in Keycloak; the owner's is `baris`. It makes no accounts ([Tahta](../tahta/README.md)) |
 
 So a name in Keycloak is worth as much as the password of the Nextcloud and the Tahta

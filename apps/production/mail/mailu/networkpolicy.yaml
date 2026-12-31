@@ -52,6 +52,13 @@ spec:
           port: 993
         - protocol: TCP
           port: 4190
+        # The same three for the token of the sign-in with Keycloak.
+        - protocol: TCP
+          port: 10025
+        - protocol: TCP
+          port: 10143
+        - protocol: TCP
+          port: 14190
 ---
 # Postfix sends mail only through the tunnel in its own pod (README.md): it
 # reaches DNS, Mailu's pods and the tunnel's WireGuard endpoint, nothing else.

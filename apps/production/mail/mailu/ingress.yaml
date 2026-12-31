@@ -1,5 +1,6 @@
-# Mailu's admin UI at mail.home.bariss.dev/admin, behind the shared sign-in.
-# Roundcube serves the rest of the host.
+# Mailu's admin UI at mail.home.bariss.dev/admin and Roundcube's sign-in with
+# Keycloak at /sso/webmail, behind the shared sign-in. Roundcube serves the rest
+# of the host.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

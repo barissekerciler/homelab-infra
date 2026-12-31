@@ -6,3 +6,9 @@ resources:
   - ingress.yaml
   - roundcube-secret.yaml
   - roundcube-db-secret.yaml
+configMapGenerator:
+  # The plugin behind the button "Login with Keycloak".
+  - name: roundcube-keycloak
+    files:
+      - keycloak/keycloak.php
+      - keycloak/install.sh

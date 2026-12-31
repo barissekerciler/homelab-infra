@@ -332,6 +332,10 @@ one object in Git: Grafana, Vikunja, Immich, Nextcloud, OpenBao and Tahta. Each 
 its own sign-in beside it
 ([Keycloak](../apps/production/keycloak/README.md#people)).
 
+Mailu and its webmail Roundcube know no OpenID Connect. They take the name from the
+shared sign-in instead, and Roundcube keeps its own form beside it
+([Mailu](../apps/production/mail/mailu/README.md#sign-in)).
+
 `codeview.bariss.dev` signs people in by itself, with a GitHub App of its own
 ([codeview](../apps/production/codeview/README.md)): it is public, lets in
 guests, and its sessions are worth nothing on the home hosts. `tahta.home.bariss.dev`

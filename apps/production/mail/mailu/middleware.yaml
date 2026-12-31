@@ -3,4 +3,8 @@ kind: Middleware
 metadata:
   name: mailu-auth
 spec:
-  forwardAuth: {}
+  forwardAuth:
+    # The name in Keycloak, for front (mailu-agent-secret.yaml). Traefik drops the
+    # one a browser sends.
+    authResponseHeaders:
+      - X-Auth-Request-Preferred-Username

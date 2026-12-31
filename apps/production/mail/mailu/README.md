@@ -86,16 +86,37 @@ The restored tree is Dovecot's `/mail` (one directory per address, owned by
   (submissions) and 993 (IMAPS) through Traefik (`private-client-routes.yaml`),
   which checks front's `mx.bariss.dev` certificate.
 - Roundcube talks to front directly: IMAPS 993, submissions 465 and
-  ManageSieve 4190 (`mailu-front-ext`, the Service that has 4190).
+  ManageSieve 4190 (`mailu-front-ext`, the Service that has 4190), or 10143,
+  10025 and 14190 after a [sign-in](#sign-in) with Keycloak.
 - Admin UI: `https://mail.home.bariss.dev/admin` (`ingress.yaml`; Roundcube has
-  the rest of the host), behind the shared sign-in and then Mailu's own login
-  (a mail account with the global admin flag).
+  the rest of the host), behind the shared sign-in, for a mail account with the
+  global admin flag ([Sign-in](#sign-in)).
 - Front's certificate for `mx.bariss.dev` comes from cert-manager
   (`certificate.yaml`, DNS-01); front reloads it on renewal.
 - NetworkPolicies (`networkpolicy.yaml`): Mailu's pods admit only each other,
   because Postfix relays for and trusts XCLIENT from the whole pod network,
   front reads the client address from a PROXY header on port 25, and Redis has
   no password.
+
+## Sign-in
+
+One mailbox belongs to a Keycloak account, the owner's: `sign-in.conf`
+(`mailu-agent-secret.yaml`), nginx locations in front, turns the name the shared
+sign-in reports into its address and hands it to Mailu
+([header authentication](https://mailu.io/2024.06/configuration.html#header-authentication-using-an-external-proxy)).
+
+- `/admin` opens as that mailbox. Another mail account with the global admin flag
+  signs in at `https://mail.home.bariss.dev/sso/login?noproxyauth`.
+- Roundcube has a button for Keycloak below its own form. It leads to
+  `/sso/webmail`, where front asks the shared sign-in and Mailu, then hands
+  Roundcube the address and a token instead of a password. The plugin
+  `../roundcube/keycloak/keycloak.php` signs in with them; Mailu takes such a token
+  only on ports 10143, 10025 and 14190. It ends with the Mailu session, a day after
+  the last visit to `/sso/webmail` or `/admin`.
+- Any other name in Keycloak gets Mailu's own form. Every other mailbox, and everybody
+  while Keycloak is down, uses Roundcube's own form.
+- Mail clients keep the mailbox's password or a token made in the admin UI: Mailu
+  offers no OAuth for IMAP and SMTP.
 
 ## Agent account
 
@@ -115,8 +136,8 @@ cookie key) and `wireguard-private-key` (the tunnel's key);
 `secret/mail/mailu-dmarc`, key `sender` (the address DMARC reports come
 from); `secret/mail/mailu-backup`, key `password` (the Maildir backup's
 encryption password, also kept outside the house, or the copies cannot be
-read); `secret/mail/mailu-agent`, key `recipient` (the one address the agent
-account may write to). The database password is generated into
+read); `secret/mail/mailu-agent`, key `recipient` (the owner's mailbox: the one
+address the agent account may write to, and the one Keycloak opens). The database password is generated into
 `secret/postgresql/mailu-db`.
 
 ## Commands
