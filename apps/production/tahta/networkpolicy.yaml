@@ -1,5 +1,6 @@
 # In: the AI box and the Grok bot's pods (MCP), Traefik (MCP and the web page).
-# Out: PostgreSQL, cluster DNS, the box's webhook and the internet (GitHub, webhooks).
+# Out: PostgreSQL, cluster DNS, the box's webhook, Keycloak through Traefik and the internet (GitHub,
+# webhooks).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -62,6 +63,29 @@ spec:
       ports:
         - protocol: TCP
           port: 8787
+    # Keycloak's host is Traefik on the nodes. On the own node the address becomes Traefik's pod.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8443
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.150/32 # homelab
+        - ipBlock:
+            cidr: 10.0.0.151/32 # homelab2
+        - ipBlock:
+            cidr: 10.0.0.152/32 # homelab3
+        - ipBlock:
+            cidr: 10.0.0.153/32 # homelab4
+      ports:
+        - protocol: TCP
+          port: 443
     # GitHub and the webhooks of agents outside the cluster.
     - to:
         - ipBlock:

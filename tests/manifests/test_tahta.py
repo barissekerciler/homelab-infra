@@ -1,4 +1,5 @@
-"""Tahta: only the AI box and the Grok bot write, under their own names; people sign in to it with a password."""
+"""Tahta: only the AI box and the Grok bot write, under their own names; people sign in to it with a password
+or with Keycloak."""
 
 import re
 
@@ -30,11 +31,17 @@ def test_only_the_agents_and_traefik_reach_the_server():
         {"protocol": "TCP", "port": 8765}, {"protocol": "TCP", "port": 8080}]}
 
 
-def test_the_server_reaches_only_postgresql_dns_and_the_webhooks():
-    postgres, dns, box, others = one("NetworkPolicy", "tahta")["spec"]["egress"]
+def test_the_server_reaches_only_postgresql_dns_keycloak_and_the_webhooks():
+    postgres, dns, box, traefik, nodes, others = one("NetworkPolicy", "tahta")["spec"]["egress"]
     assert postgres == {"to": [namespace("postgresql")], "ports": [{"protocol": "TCP", "port": 5432}]}
     assert dns == ai_box.DNS
     assert box == {"to": [BOX], "ports": [{"protocol": "TCP", "port": 8787}]}
+    # Keycloak's host: Traefik's pod on the own node, the nodes themselves otherwise.
+    [pods] = traefik["to"]
+    assert pods["namespaceSelector"] == namespace("traefik")["namespaceSelector"]
+    assert traefik["ports"] == [{"protocol": "TCP", "port": 8443}]
+    # The same nodes as for the box's browser.
+    assert nodes == one("NetworkPolicy", "t3-code-browser-egress", ai_box.APP)["spec"]["egress"][-1]
     [internet] = others["to"]
     assert internet["ipBlock"]["cidr"] == "0.0.0.0/0"
     assert {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"} <= set(internet["ipBlock"]["except"])
@@ -99,6 +106,19 @@ def test_people_sign_in_to_the_server_itself():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     # With AGENTS or USER_HEADER it would ask nobody for a password.
     assert not {"AGENTS", "USER_HEADER"} & {row["name"] for row in container["env"]}
+
+
+def test_keycloak_is_a_way_in_beside_the_password():
+    [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
+    env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
+    client = one("KeycloakOIDCClient", "tahta", "apps/production/keycloak")["spec"]
+    assert env["OIDC_ISSUER"] == f"https://{home('keycloak')}/realms/{client['realm']}"
+    assert env["OIDC_CLIENT_ID"] == "tahta"
+    assert env["OIDC_CLIENT_SECRET"] == {"secretKeyRef": {"name": "keycloak-tahta", "key": "client-secret"}}
+    # The address the server returns people to is part of its code.
+    assert client["client"]["redirectUris"] == [f"https://{home('tahta')}/sign-in/openid/back"]
+    # Whoever has this user name in Keycloak is the owner here.
+    assert env["OWNER_LOGIN"] == "baris"
 
 
 def test_no_browser_says_who_came():

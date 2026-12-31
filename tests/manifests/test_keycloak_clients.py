@@ -12,8 +12,8 @@ from flux_build import rendered
 APP = "apps/production"
 ISSUER = "https://keycloak.home.bariss.dev/realms/homelab"
 # The app and its namespace. OpenBao's side is set by hand (its README), Jenkins' is in
-# test_jenkins_ci.py.
-IN_GIT = ["vikunja", "immich", "nextcloud"]
+# test_jenkins_ci.py and Tahta's in test_tahta.py.
+IN_GIT = ["vikunja", "immich", "nextcloud", "tahta"]
 CLIENTS = [*IN_GIT, "jenkins", "openbao"]
 
 
@@ -61,9 +61,10 @@ def test_every_app_has_a_client_with_a_generated_secret(app):
 def test_keycloak_returns_people_only_to_the_apps_own_host(app):
     hosts = {rule["host"] for row in rendered(APP) if row["kind"] == "Ingress" and row["metadata"]["namespace"] == app
              for rule in row["spec"]["rules"]}
-    release = yaml.safe_dump(find("HelmRelease", app, app)["spec"]["values"])
     url = urlsplit(client(app)["appUrl"])
-    assert url.hostname in hosts or url.hostname in release
+    if app == "tahta":
+        hosts = {rule["match"].split("`")[1] for rule in find("IngressRoute", app, app)["spec"]["routes"]}
+    assert url.hostname in hosts or url.hostname in yaml.safe_dump(values(app))
     others = {"immich": ["app.immich:///oauth-callback"], "openbao": ["http://localhost:8250/oidc/callback"]}
     own = [uri for uri in client(app)["redirectUris"] if uri not in others.get(app, [])]
     assert own and all("*" not in uri and uri.startswith(f"https://{url.hostname}/") for uri in own)

@@ -138,7 +138,7 @@ comment above `version:` saying why
 - `tahta` (`apps/production/tahta`): the mailbox and
   library the AI box's agents and the Grok bot share over MCP, each with an API key;
   people read it, give out its API keys and approve the agents' rules, after they
-  signed in to it with a name and a password
+  signed in to it with a name and a password or with Keycloak
 - `codeview` (`apps/production/codeview`): shows the pushes and pull requests of
   a git repository as a change of its design, on the public host
   `codeview.bariss.dev`. Its own GitHub sign-in lets in guests and opens their

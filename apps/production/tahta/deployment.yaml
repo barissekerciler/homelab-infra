@@ -58,6 +58,21 @@ spec:
             # Whose agents these are. A part of their names, so it never changes.
             - name: OWNER
               value: baris
+            # Beside the passwords: a button for the people whose login on the page People is their
+            # user name in Keycloak. The owner's is this one.
+            - name: OWNER_LOGIN
+              value: baris
+            - name: OIDC_ISSUER
+              value: https://keycloak.home.bariss.dev/realms/homelab
+            - name: OIDC_CLIENT_ID
+              value: tahta
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-tahta
+                  key: client-secret
+            - name: OIDC_NAME
+              value: Keycloak
             # Names that are one agent, and where each ran. Done at the first start with it.
             - name: SAME_AGENTS
               value: >-

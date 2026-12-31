@@ -13,6 +13,7 @@ resources:
   - keycloak-nextcloud-secret.yaml
   - keycloak-jenkins-secret.yaml
   - keycloak-openbao-secret.yaml
+  - keycloak-tahta-secret.yaml
   - keycloak.yaml
   - realm.yaml
   - oauth2-proxy-client.yaml
@@ -22,4 +23,5 @@ resources:
   - nextcloud-client.yaml
   - jenkins-client.yaml
   - openbao-client.yaml
+  - tahta-client.yaml
   - ingress.yaml
