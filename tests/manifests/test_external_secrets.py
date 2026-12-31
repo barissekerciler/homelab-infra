@@ -31,6 +31,7 @@ SHARED_KEYS = {
     "keycloak-admin": "postgresql/keycloak-admin",
     "keycloak-first-password": "postgresql/keycloak-first-password",
     "keycloak-oauth2-proxy": "postgresql/keycloak-oauth2-proxy",
+    "keycloak-grafana": "postgresql/keycloak-grafana",
 }
 # Generated in the cluster and used only there, so not in OpenBao.
 GENERATED = {"flux-image-scan": "apps/production/jenkins/flux-image-scan-secret.yaml"}

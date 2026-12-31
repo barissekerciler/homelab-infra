@@ -423,7 +423,9 @@ last writes.
   carries its client label), the lifecycle endpoint included: an accepted
   trade-off ([AI box](../apps/production/ai-box/README.md#rights)).
 - `grafana`: Grafana at `https://grafana.home.bariss.dev` (LAN and Tailscale)
-  with its own login; the admin login is in the Secret `grafana-admin` (OpenBao).
+  asks for the Keycloak account and lets in only people with the realm role `admin`,
+  as administrators ([Sign-in](#sign-in)). Its own login form stays, for the times
+  Keycloak is down: that account is in the Secret `grafana-admin` (OpenBao).
   Its sidecars load the Prometheus datasource and the Kubernetes dashboards
   (folder `Kubernetes`) from the ConfigMaps kube-prometheus-stack renders.
   Grafana has no volume, on purpose ([design decisions](design-decisions.md)),

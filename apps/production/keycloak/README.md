@@ -34,8 +34,8 @@ same site under Account security, Signing in.
 ## People
 
 `baris` manages the realm at https://keycloak.home.bariss.dev/admin/homelab/console/:
-Users, Add user. The role `admin` is for the admin pages behind the shared sign-in;
-do not give it to guests.
+Users, Add user. The role `admin` is for the admin pages behind the shared sign-in
+and for Grafana; do not give it to guests.
 
 ## Connect an app
 
@@ -62,6 +62,7 @@ All are generated (`../postgresql/databases/keycloak`); nobody types one in.
 | `secret/postgresql/keycloak-admin` | The operator's account in the realm `master`. Read only when the database is empty: a new value locks the operator out |
 | `secret/postgresql/keycloak-first-password` | `baris`'s password until the first sign-in |
 | `secret/postgresql/keycloak-oauth2-proxy` | The shared sign-in's client secret |
+| `secret/postgresql/keycloak-grafana` | Grafana's client secret |
 
 ## Lost access
 

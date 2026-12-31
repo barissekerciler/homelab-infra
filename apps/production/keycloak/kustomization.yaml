@@ -7,7 +7,9 @@ resources:
   - keycloak-admin-secret.yaml
   - keycloak-first-password-secret.yaml
   - keycloak-oauth2-proxy-secret.yaml
+  - keycloak-grafana-secret.yaml
   - keycloak.yaml
   - realm.yaml
   - oauth2-proxy-client.yaml
+  - grafana-client.yaml
   - ingress.yaml

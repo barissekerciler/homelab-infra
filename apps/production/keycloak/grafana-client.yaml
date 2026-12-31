@@ -1,0 +1,24 @@
+# Grafana (infrastructure/monitoring/grafana).
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: KeycloakOIDCClient
+metadata:
+  name: grafana
+  annotations:
+    # The realm of a client object cannot change: Flux deletes the object and makes a new one.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  keycloakCRName: keycloak
+  realm: homelab
+  client:
+    enabled: true
+    displayName: Grafana
+    appUrl: https://grafana.home.bariss.dev
+    loginFlows:
+      - STANDARD
+    redirectUris:
+      - https://grafana.home.bariss.dev/login/generic_oauth
+    auth:
+      method: client-secret
+      secretRef:
+        name: keycloak-grafana
+        key: client-secret
