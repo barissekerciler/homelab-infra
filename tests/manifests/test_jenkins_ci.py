@@ -1,8 +1,12 @@
 """homelab-infra's and the tenant's checks run on Jenkins: never for strangers, without cluster access."""
 
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from flux_build import rendered
@@ -91,6 +95,22 @@ def test_the_pods_have_no_cluster_access():
         assert spec["automountServiceAccountToken"] is False
         assert "serviceAccountName" not in spec
     assert checks["securityContext"]["runAsNonRoot"] is True
+
+
+@pytest.mark.parametrize("failures, exit_code, runs", [(0, 0, 1), (1, 0, 2), (2, 1, 2)])
+def test_a_failed_render_runs_once_more(tmp_path, failures, exit_code, runs):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not installed")
+    [script] = re.findall(r"stage\('Render'\).*?sh '''(.*?)'''", JENKINSFILE, re.S)
+    # Stands in for flate, whose first $FAILURES runs fail, and for sleep. Groovy halves the backslashes.
+    fakes = 'flate() { echo run >> "$CALLS"; [ "$(wc -l < "$CALLS")" -gt "$FAILURES" ]; }\nsleep() { :; }\n'
+    (tmp_path / "render.sh").write_text(
+        fakes + script.replace("/tmp/bin/flate", "flate").replace("\\\\", "\\"), encoding="utf-8", newline="\n")
+    calls = tmp_path / "calls"
+    result = subprocess.run([bash, str(tmp_path / "render.sh")], cwd=ROOT, capture_output=True, text=True, timeout=60,
+                            env={**os.environ, "CALLS": str(calls), "FAILURES": str(failures)})
+    assert (result.returncode, len(calls.read_text(encoding="utf-8").splitlines())) == (exit_code, runs), result.stderr
 
 
 def jenkins(kind, name, namespace="jenkins"):

@@ -128,11 +128,14 @@ install -m 755 "$f" /tmp/bin/jq
                         stage('Render') {
                             steps {
                                 // flate skips what needs Secrets or the private tenant
-                                // repository.
+                                // repository. When a connection to a chart's registry breaks,
+                                // it gives up within seconds, so a failed render runs once
+                                // more; what the first one downloaded is in the cache.
                                 sh '''#!/bin/bash
 set -euo pipefail
 kube=$(sed -n 's/^ *version: \\(v[0-9.]*\\).*/\\1/p' infrastructure/tuppr/upgrades/kubernetes.yaml)
-/tmp/bin/flate test --allow-missing-kinds Secret --kube-version "$kube" --no-progress
+render() { /tmp/bin/flate test --allow-missing-kinds Secret --kube-version "$kube" --no-progress; }
+render || { echo 'The render failed; it runs once more in 15 seconds.'; sleep 15; render; }
 '''
                             }
                         }
