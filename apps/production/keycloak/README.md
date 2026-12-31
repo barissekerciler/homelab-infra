@@ -1,8 +1,7 @@
 # Keycloak
 
-One account for the homelab's apps, at https://id.bariss.dev (LAN and Tailscale only,
-[Sign-in](../../../docs/gitops.md#sign-in)). Apps sign people in through it with
-OpenID Connect.
+One account for the homelab's apps, at https://id.bariss.dev. Apps sign people in
+through it with OpenID Connect ([Sign-in](../../../docs/gitops.md#sign-in)).
 
 - `infrastructure/keycloak-operator`: Keycloak's own Helm chart. It installs the
   operator, which watches only this namespace, and makes the Namespace.
@@ -32,11 +31,21 @@ name. The first password is worth nothing after that.
 This account opens the admin pages too, but manages nothing in Keycloak. A second factor
 is an authenticator app, on the same site under Account security, Signing in.
 
+## From the internet
+
+The Cloudflare tunnel and `public-route.yaml` pass `/realms/homelab/` and `/resources/`:
+the sign-in, the tokens and everybody's own account page. Everything else answers 404
+there, above all the admin console and the realm `master`. On the LAN and over Tailscale
+AdGuard sends the same name straight to Traefik, with all pages (`ingress.yaml`).
+
+Strangers can try passwords, and after 30 wrong ones Keycloak locks that account for a
+while (`bruteForceProtected`), also for its owner.
+
 ## People
 
 Keycloak itself is managed with an account in the realm `master`, at
-https://id.bariss.dev/admin/: choose the realm `homelab`, then Users, Add
-user. The role `admin` is for the admin pages behind the shared sign-in and for
+https://id.bariss.dev/admin/ (LAN and Tailscale only): choose the realm `homelab`, then
+Users, Add user. The role `admin` is for the admin pages behind the shared sign-in and for
 Grafana; do not give it to guests.
 
 The apps keep their own sign-in beside the button for Keycloak, for people without an

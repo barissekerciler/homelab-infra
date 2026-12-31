@@ -237,11 +237,14 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
   hostPort 8554 for the Pi.
 - **The Cloudflare tunnel** (`infrastructure/cloudflared`) for the public
   hosts. It connects outward, so the router forwards no ports, and it answers
-  404 for every `*.home.bariss.dev` name and for `id.bariss.dev`: a LAN-only host is
-  never served to the internet, even when someone knows its name. `umami.bariss.dev` answers
+  404 for every `*.home.bariss.dev` name: a LAN-only host is never served to
+  the internet, even when someone knows its name. `umami.bariss.dev` answers
   only Umami's two tracker paths, for the blog's Pages Function
-  ([Umami](../apps/production/umami/README.md)), and `codeview.bariss.dev` only
-  after a sign-in ([codeview](../apps/production/codeview/README.md)). Each
+  ([Umami](../apps/production/umami/README.md)), `id.bariss.dev` only Keycloak's
+  sign-in, not its admin pages
+  ([Keycloak](../apps/production/keycloak/README.md#from-the-internet)), and
+  `codeview.bariss.dev` only after a sign-in
+  ([codeview](../apps/production/codeview/README.md)). Each
   public host is a proxied CNAME to the tunnel in Cloudflare's DNS.
 
 Inside the cluster, the namespaces that list the component
@@ -296,8 +299,8 @@ AdGuard resolves the `*.home.bariss.dev` hosts for LAN and Tailscale clients
 only: one wildcard per client group answers every name with the control
 planes' addresses (homelab3 has no Tailscale address yet), so a
 new ingress host needs no DNS change. Only the Raspberry Pi's names (Caddy) and
-Keycloak's `id.bariss.dev`, which Tailscale's split DNS has to send to AdGuard too, are
-listed in `infrastructure/adguardhome/adguardhome-config.yaml`
+Keycloak's `id.bariss.dev`, which goes straight to Traefik from here and through
+Cloudflare from everywhere else, are listed in `infrastructure/adguardhome/adguardhome-config.yaml`
 (`tests/manifests/test_adguard_rules.py`).
 
 Admin UIs without a login of their own sit behind the oauth2-proxy in

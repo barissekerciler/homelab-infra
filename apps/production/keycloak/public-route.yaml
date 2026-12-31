@@ -1,0 +1,18 @@
+# From the internet, through the Cloudflare tunnel, which hands the public hosts to
+# Traefik over HTTP: only what signing in to the realm homelab needs. The admin console
+# (/admin) and the realm master, which manages Keycloak, stay on the LAN and Tailscale
+# (ingress.yaml).
+# https://www.keycloak.org/server/reverseproxy#_exposed_path_recommendations
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: keycloak-public
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`id.bariss.dev`) && (PathPrefix(`/realms/homelab/`) || PathPrefix(`/resources/`))
+      services:
+        - name: keycloak-service
+          port: 8080

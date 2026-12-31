@@ -25,8 +25,10 @@ def test_every_other_name_answers_both_nodes(name, client):
 def test_keycloaks_name_outside_home_answers_the_cluster(client):
     name = f"id.{need('DOMAIN')}"
     assert resolve(name, client) == CLUSTER[client]
-    # musl drops the A answer when AAAA comes back as NXDOMAIN (test_frigate.py).
-    assert f"||{name}^$dnstype=AAAA,dnsrewrite=NOERROR;;" in rendered()["user_rules"]
+    # musl drops the A answer when AAAA comes back as NXDOMAIN (test_frigate.py), and
+    # the public HTTPS record is Cloudflare's.
+    for record in ("AAAA", "HTTPS"):
+        assert f"||{name}^$dnstype={record},dnsrewrite=NOERROR;;" in rendered()["user_rules"]
 
 
 def test_no_cluster_host_name_is_listed():
