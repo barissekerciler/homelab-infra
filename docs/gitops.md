@@ -540,18 +540,28 @@ repository.
 ## CI
 
 Jenkins checks every branch of this repository and every pull request opened
-from one: the `homelab-infra` job (defined with Job DSL in
-`apps/production/jenkins/jcasc.yaml`) runs the `Jenkinsfile`, which builds and
-validates every overlay (`scripts/validate.sh`), runs the tests and renders
-every Kustomization and HelmRelease with
-[flate](https://github.com/home-operations/flate), so a chart whose templates
-or values break with these values fails. On a pull request the log also shows
-the rendered diff. The result goes back to GitHub as a commit status. Pull
-requests from forks are never built: the repository is public, and a fork's
-Jenkinsfile would run in the cluster. The pod has no ServiceAccount token,
-and the build pods' NetworkPolicy (`jenkins-agents`) lets them reach the
-internet, cluster DNS, the Jenkins controller and Flux's webhook receiver,
-nothing else on the LAN or in the cluster: they run PyPI packages, charts and upstream code.
+from one: the `homelab-infra` job (a row of the list in
+`apps/production/jenkins/jcasc.yaml`, from which Job DSL makes the jobs) runs
+the `Jenkinsfile`, which builds and validates every overlay
+(`scripts/validate.sh`), runs the tests and renders every Kustomization and
+HelmRelease with [flate](https://github.com/home-operations/flate), so a chart
+whose templates or values break with these values fails. On a pull request the
+log also shows the rendered diff. The result goes back to GitHub as a commit
+status.
+
+The repository is public, and the code of a pull request runs in the cluster.
+So of the pull requests from forks Jenkins builds only those that the agents'
+account (`my-homelab-account`) opens from its own fork. It takes the
+`Jenkinsfile` of the target branch for them (`gitHubTrustNobody` in
+`jcasc.yaml`), and that file refuses every other author or fork before a pod
+starts. Each branch of this repository therefore needs that check at the top of
+its `Jenkinsfile`. A pull request from a fork that changes the `Jenkinsfile` is
+checked with the old one.
+
+The pod has no ServiceAccount token, and the build pods' NetworkPolicy
+(`jenkins-agents`) lets them reach the internet, cluster DNS, the Jenkins
+controller and Flux's webhook receiver, nothing else on the LAN or in the
+cluster: they run PyPI packages, charts and upstream code.
 
 On `main` the Jenkinsfile ends with the image of the AI box's browser
 pods (`apps/production/ai-box/base/browser/image/Dockerfile`: Microsoft's
@@ -615,6 +625,16 @@ The `codeview` job does the same for
 [codeview](https://github.com/barissekerciler/codeview), which shows pushes and
 pull requests as a change of the design: its tests need no database and run
 inside BuildKit, and the image is its website's, `ghcr.io/barissekerciler/codeview`.
+
+Both use one pipeline, the Jenkins library `homelab` in `jenkins/library`: the
+stages are in `vars/imagePipeline.groovy`, the build pod, with the versions of
+BuildKit and skopeo, in `resources/build-pod.yaml`. A Jenkinsfile there names
+only what is its repository's own: the image, the files its dependencies come
+from, the Dockerfile's stage that checks the code, and more containers if the
+tests need them. A change of the library reaches every one of them with its next
+build. Jenkins loads the library from this repository's `main` only
+(`globalLibraries` in `jcasc.yaml`), because it runs outside Jenkins' script
+sandbox.
 
 After the push of a release image, these four builds ask Flux to scan for it at
 once, so a new image is deployed in minutes and not at the next hourly scan. Each

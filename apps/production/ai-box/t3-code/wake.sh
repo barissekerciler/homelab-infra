@@ -10,7 +10,7 @@ case "$3" in
   claude@baris) provider=claudeAgent ;;
   codex@baris) provider=codex ;;
   antigravity@baris) provider=antigravity ;;
-  grok-build@baris) provider=cursor ;;
+  grok@baris) provider=cursor ;;
   opencode@baris) provider=opencode ;;
   *) echo "no agent $3 here" >&2; exit 1 ;;
 esac

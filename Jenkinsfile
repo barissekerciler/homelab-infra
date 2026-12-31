@@ -1,5 +1,16 @@
-// Checks for every branch and its own pull requests (never forks): validate,
-// tests and a flate render. On main it also builds the claude-browser image.
+// Checks for every branch, its own pull requests and those of the agents'
+// account: validate, tests and a flate render. On main it also builds the
+// claude-browser image.
+
+// The repository is public, and the code of a pull request runs in the cluster.
+// For a pull request from a fork Jenkins reads this file from the target branch
+// (apps/production/jenkins/jcasc.yaml), so a stranger's ends here, before it
+// gets a pod. The author counts too: a deleted fork has no CHANGE_FORK.
+if (env.CHANGE_ID && !(env.CHANGE_AUTHOR in ['barissekerciler', 'my-homelab-account']
+        && env.CHANGE_FORK in [null, 'my-homelab-account'])) {
+    error("No build for ${env.CHANGE_AUTHOR}'s pull request from the fork ${env.CHANGE_FORK}")
+}
+
 pipeline {
     agent {
         kubernetes {

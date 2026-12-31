@@ -96,10 +96,11 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   Flux's webhook receiver; on `main` a second pod builds the image of the AI
   box's browser. A build that pushed an image asks Flux through that receiver to
   scan for it, which needs no rights in the cluster: whoever gets hold of the
-  address can start a scan and nothing else. The repository is public, so Jenkins builds only its
-  own branches and the pull requests opened from them, never pull requests
-  from forks, whose Jenkinsfile would run in the cluster
-  ([CI](gitops.md#ci)).
+  address can start a scan and nothing else. The repository is public, so
+  Jenkins builds only its own branches, the pull requests opened from them and
+  those the agents' GitHub account opens from its fork. For a fork Jenkins uses
+  the target branch's `Jenkinsfile`, and that one refuses every other account
+  before any code of the pull request runs ([CI](gitops.md#ci)).
 - **Public hosts go through a Cloudflare tunnel.** The tunnel connects outward,
   so the router forwards no ports, and it answers 404 for every
   `*.home.bariss.dev` name. Everything else is reachable on the LAN and over

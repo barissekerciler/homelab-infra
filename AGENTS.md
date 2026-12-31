@@ -42,10 +42,14 @@ of them.
 - `truenas/`: apps on the TrueNAS host (node-exporter, SeaweedFS), installed by hand
 - `scripts/`: validation helpers
 - `tests/`: pytest checks for the manifests
-- `Jenkinsfile`: the checks Jenkins runs on every branch and pull request
+- `Jenkinsfile`: the checks Jenkins runs on every branch and pull request,
+  from forks only those of the agents' account
   (`scripts/validate.sh`, the tests and a flate render of every Kustomization
   and HelmRelease) and, on `main`, the build of the AI box's browser
   image (`apps/production/ai-box/base/browser/image/Dockerfile`)
+- `jenkins/library/`: the Jenkins library that Tahta's and codeview's
+  Jenkinsfiles use: their pipeline and build pod, with the versions of BuildKit
+  and skopeo. Jenkins runs `main`'s version for the next build of each
 - `docs/`: [gitops.md](docs/gitops.md) (overview diagram and hosts,
   Kustomization order, bootstrap, network, secrets, Helm, monitoring, image
   automation, CI, backups and disaster recovery),

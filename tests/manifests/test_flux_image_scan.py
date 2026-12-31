@@ -10,7 +10,7 @@ import test_ai_box as ai_box
 from flux_build import rendered
 
 ROOT = Path(__file__).resolve().parents[2]
-# Tahta's and codeview's Jenkinsfiles are in their own repositories.
+# Tahta's and codeview's Jenkinsfiles, in their own repositories, use the library (test_jenkins_library.py).
 JENKINSFILES = {"claude-browser": "Jenkinsfile", "watchparty": "apps/production/watchparty/Jenkinsfile"}
 IMAGES = {"tahta", "codeview", *JENKINSFILES}
 

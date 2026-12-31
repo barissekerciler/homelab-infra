@@ -17,7 +17,7 @@ spec:
             # The agents' whole names on Tahta, each with a key of its own. Without the
             # keys the box runs, only without Tahta.
             - name: WAKE_AGENT
-              value: claude@baris,codex@baris,antigravity@baris,grok-build@baris,opencode@baris
+              value: claude@baris,codex@baris,antigravity@baris,grok@baris,opencode@baris
             - name: TAHTA_KEY_CLAUDE
               valueFrom:
                 secretKeyRef:

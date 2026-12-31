@@ -1,4 +1,4 @@
-"""homelab-infra's and the tenant's checks run on Jenkins: never for forks, without cluster access."""
+"""homelab-infra's and the tenant's checks run on Jenkins: never for strangers, without cluster access."""
 
 import re
 from pathlib import Path
@@ -9,12 +9,21 @@ ROOT = Path(__file__).resolve().parents[2]
 JENKINSFILE = (ROOT / "Jenkinsfile").read_text(encoding="utf-8")
 
 
+def jcasc():
+    return yaml.safe_load((ROOT / "apps/production/jenkins/jcasc.yaml").read_text(encoding="utf-8"))
+
+
 def job_scripts():
-    """Every job, by name; all are multibranch."""
-    jcasc = yaml.safe_load((ROOT / "apps/production/jenkins/jcasc.yaml").read_text(encoding="utf-8"))
-    matches = [(re.search(r"multibranchPipelineJob\('([^']+)'\)", job["script"]), job["script"])
-               for job in jcasc["jobs"]]
-    return {match.group(1): script for match, script in matches}
+    """The repositories' script, which makes one job for each row of its list, and WatchParty's."""
+    repositories, watchparty = (job["script"] for job in jcasc()["jobs"])
+    return repositories, watchparty
+
+
+def repositories():
+    """The rows of the list, by name."""
+    rows = [dict(re.findall(r"(\w+): '([^']*)'", row))
+            for row in re.findall(r"^ *\[(name: .*?)\],$", job_scripts()[0], re.M | re.S)]
+    return {row["name"]: row for row in rows}
 
 
 def pods():
@@ -23,31 +32,49 @@ def pods():
     return yaml.safe_load(checks), yaml.safe_load(image)
 
 
-def test_each_job_builds_its_own_repository_and_never_a_fork():
-    scripts = job_scripts()
+def test_each_job_builds_its_own_repository():
+    rows = repositories()
     # Each repository's owner has its own GitHub App.
-    sources = {"homelab-infra": ("homelab-infra", "github-app"),
-               "homelab-private": ("homelab-private", "github-app-org"),
-               "tahta": ("tahta", "github-app"),
-               "codeview": ("codeview", "github-app")}
+    assert {name: (row["owner"], row["credentials"]) for name, row in rows.items()} == {
+        "homelab-infra": ("barissekerciler", "github-app"),
+        "homelab-private": ("barissekerciler-org", "github-app-org"),
+        "tahta": ("barissekerciler", "github-app"),
+        "codeview": ("barissekerciler", "github-app")}
+    script, watchparty = job_scripts()
+    assert re.search(r"^ *repositories\.each \{ repo ->\n *multibranchPipelineJob\(repo\.name\) \{$", script, re.M)
+    for line in ("repository(repo.name)", "repoOwner(repo.owner)", "credentialsId(repo.credentials)",
+                 "scriptPath('Jenkinsfile')", "gitHubPullRequestDiscovery"):
+        assert line in script
     # WatchParty's Jenkinsfile lives in this repository, on main only.
-    assert set(scripts) == {*sources, "watchparty"}
-    assert "includes('main')" in scripts["watchparty"]
-    for name, (repository, credentials) in sources.items():
-        script = scripts[name]
-        assert f"repository('{repository}')" in script
-        assert f"credentialsId('{credentials}')" in script
-        assert "scriptPath('Jenkinsfile')" in script
-        assert "gitHubPullRequestDiscovery" in script
-    for script in scripts.values():
-        # A fork's Jenkinsfile would run in the cluster.
-        assert "gitHubForkDiscovery" not in script and "ForkPullRequestDiscovery" not in script
+    assert "multibranchPipelineJob('watchparty')" in watchparty and "includes('main')" in watchparty
+    for script in job_scripts():
+        # Configuration as Code reads this as a variable of its own.
+        assert "${" not in script
+
+
+def test_a_fork_never_brings_its_own_jenkinsfile():
+    assert [name for name, row in repositories().items() if "forks" in row] == ["homelab-infra"]
+    script, watchparty = job_scripts()
+    # TrustNobody: Jenkins takes the target branch's Jenkinsfile, which has the check below.
+    assert re.search(r"if \(repo\.forks\) \{\s+gitHubForkDiscovery \{\s+strategyId\(1\)\s+trust \{\s+(//.*\s+)?gitHubTrustNobody\(\)\s+\}", script)
+    assert script.count("gitHubForkDiscovery") == script.count("gitHubTrust") == 1
+    assert "ForkDiscovery" not in watchparty and "ForkPullRequestDiscovery" not in script + watchparty
+
+
+def test_a_strangers_pull_request_ends_before_it_gets_a_pod():
+    # The first statement of the file, before the pipeline and its pod. Without the author
+    # a stranger could delete the fork: Jenkins then sets no CHANGE_FORK.
+    code = "\n".join(line for line in JENKINSFILE.splitlines() if not line.startswith("//")).strip()
+    assert code.startswith("""if (env.CHANGE_ID && !(env.CHANGE_AUTHOR in ['barissekerciler', 'my-homelab-account']
+        && env.CHANGE_FORK in [null, 'my-homelab-account'])) {
+    error(""")
+    assert re.match(r"[^}]*\}[^}]*\}[^}]*\}\n\npipeline \{", code)
 
 
 def test_merged_branches_of_tahta_and_codeview_do_not_build_beside_main():
-    scripts = job_scripts()
-    for name in ("tahta", "codeview"):
-        assert "includes('main PR-*')" in scripts[name]
+    builds = {name: row.get("builds") for name, row in repositories().items()}
+    assert builds == {"homelab-infra": None, "homelab-private": None, "tahta": "main PR-*", "codeview": "main PR-*"}
+    assert "includes(repo.builds)" in job_scripts()[0]
 
 
 def test_jenkins_has_the_job_dsl_plugin():
