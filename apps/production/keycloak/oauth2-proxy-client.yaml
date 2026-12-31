@@ -3,9 +3,12 @@ apiVersion: k8s.keycloak.org/v2alpha1
 kind: KeycloakOIDCClient
 metadata:
   name: oauth2-proxy
+  annotations:
+    # The realm of a client object cannot change: Flux deletes the object and makes a new one.
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   keycloakCRName: keycloak
-  realm: home
+  realm: homelab
   client:
     enabled: true
     displayName: Admin pages

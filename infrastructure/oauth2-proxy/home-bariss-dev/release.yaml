@@ -30,12 +30,12 @@ spec:
       configFile: |-
         provider = "keycloak-oidc"
         client_id = "oauth2-proxy"
-        oidc_issuer_url = "https://keycloak.home.bariss.dev/realms/home"
+        oidc_issuer_url = "https://keycloak.home.bariss.dev/realms/homelab"
         # Discovery would keep the proxy from starting while Keycloak is down.
         skip_oidc_discovery = true
-        login_url = "https://keycloak.home.bariss.dev/realms/home/protocol/openid-connect/auth"
-        redeem_url = "https://keycloak.home.bariss.dev/realms/home/protocol/openid-connect/token"
-        oidc_jwks_url = "https://keycloak.home.bariss.dev/realms/home/protocol/openid-connect/certs"
+        login_url = "https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/auth"
+        redeem_url = "https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/token"
+        oidc_jwks_url = "https://keycloak.home.bariss.dev/realms/homelab/protocol/openid-connect/certs"
         code_challenge_method = "S256"
         # Only people with this role of the realm. An empty list lets every account in.
         allowed_roles = [ "admin" ]

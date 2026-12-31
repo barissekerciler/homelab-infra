@@ -302,7 +302,7 @@ listed in `infrastructure/adguardhome/adguardhome-config.yaml`
 Admin UIs without a login of their own sit behind the oauth2-proxy in
 `infrastructure/oauth2-proxy/home-bariss-dev/`: a Traefik forwardAuth
 middleware on their route sends every request to it. It signs people in with
-their Keycloak account (`keycloak.home.bariss.dev`, realm `home`) and lets in only
+their Keycloak account (`keycloak.home.bariss.dev`, realm `homelab`) and lets in only
 those with the realm role `admin`. Every route signs in through one host,
 `auth.home.bariss.dev`, as in oauth2-proxy's
 [Traefik integration](https://oauth2-proxy.github.io/oauth2-proxy/configuration/integrations/traefik):
