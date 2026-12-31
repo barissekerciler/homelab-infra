@@ -563,9 +563,10 @@ from one: the `homelab-infra` job (a row of the list in
 the `Jenkinsfile`, which side by side builds and validates every overlay
 (`scripts/validate.sh`), runs the tests and renders every Kustomization and
 HelmRelease with [flate](https://github.com/home-operations/flate), so a chart
-whose templates or values break with these values fails. On a pull request the
-log also shows the rendered diff. The result goes back to GitHub as a commit
-status.
+whose templates or values break with these values fails. A failed render runs
+once more, because a broken connection to a chart's registry fails it too. On a
+pull request the log also shows the rendered diff. The result goes back to
+GitHub as a commit status.
 
 The repository is public, and the code of a pull request runs in the cluster.
 So of the pull requests from forks Jenkins builds only those that the agents'
