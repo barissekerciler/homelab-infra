@@ -171,7 +171,7 @@ somewhere without the box's tokens.
   lock a killed Chromium leaves in the profile, so a deleted pod comes back
   usable.
 - Over the network only the box's pod reaches 8931, and only Traefik reaches
-  noVNC on 6080, behind the shared sign-in (LAN and Tailscale), at
+  noVNC on 6080, behind the sign-in with Keycloak (LAN and Tailscale), at
   https://t3-code-browser.home.bariss.dev/vnc.html. Use it to watch or to sign in to sites by hand, with the
   agent's own accounts only ([GitHub](#github-once)). Inside the pod both also
   answer on loopback, which Chromium reaches. The MCP server accepts only the
@@ -181,8 +181,8 @@ somewhere without the box's tokens.
   Chromium already refuses public pages any request to loopback. Code that takes
   over a Chromium process sets its own headers and passes both; the pod is what
   holds it.
-- The sign-in cookie is valid for every home host, and a page that takes over
-  Chromium could read whatever reaches its pod. The Ingress therefore runs a
+- A page that takes over Chromium could read whatever reaches its pod: the cookie of
+  the sign-in, and the shared one that every home host gets. The Ingress therefore runs a
   second middleware after the sign-in check, `t3-code-browser-strip-cookie`, which
   removes the `Cookie` header before the request is forwarded. noVNC uses no
   cookies.

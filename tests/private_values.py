@@ -57,7 +57,7 @@ def oauth2_proxy_namespace():
     return "oauth2-proxy-" + home().replace(".", "-")
 
 
-def oauth2_proxy_url():
-    """The forwardAuth address of the oauth2-proxy in Git; it needs no value from .env."""
-    namespace = find("infrastructure", "HelmRelease", "oauth2-proxy")["metadata"]["namespace"]
-    return f"http://oauth2-proxy.{namespace}.svc.cluster.local/"
+def sign_in_url(app):
+    """The forwardAuth address of an app's own oauth2-proxy in Git; it needs no value from .env."""
+    release = find("apps/production", "HelmRelease", f"{app}-sign-in")["metadata"]
+    return f"http://{release['name']}.{release['namespace']}.svc.cluster.local/"

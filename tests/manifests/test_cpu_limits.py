@@ -67,6 +67,9 @@ HELM_RESOURCES = [
     ("apps/production/nextcloud/release.yaml", ""),
     ("apps/production/nextcloud/release.yaml", "cronjob.sidecar"),
 ] + [
+    (f"apps/production/sign-in/{app}", "")
+    for app in ("frigate", "goldilocks", "jenkins", "openbao", "t3-code-browser", "umami")
+] + [
     (f"infrastructure/democratic-csi/{driver}", key)
     for driver in ("iscsi", "nfs")
     for key in (

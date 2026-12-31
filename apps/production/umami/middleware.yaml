@@ -4,6 +4,7 @@ metadata:
   name: umami-auth
 spec:
   forwardAuth:
+    address: http://umami-sign-in.sign-in.svc.cluster.local/
     authResponseHeaders:
       - X-Auth-Request-User
       - X-Auth-Request-Email

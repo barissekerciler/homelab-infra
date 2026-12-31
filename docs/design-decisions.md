@@ -110,13 +110,13 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   Cloudflare Pages, outside the cluster. A Pages Function serves Umami's
   script and collect endpoint from the blog's own host and forwards them to
   `umami.bariss.dev`, where the tunnel and Traefik pass only those two paths;
-  the dashboard and Umami's own sign-in stay on the LAN behind the GitHub
+  the dashboard and Umami's own sign-in stay on the LAN behind the Keycloak
   sign-in. Visitors only ever see the blog's host, so a blocker that stops
   the tracker stops the blog ([Umami](../apps/production/umami/README.md)).
-- **One sign-in host for the admin UIs.** Every `*.home.bariss.dev` route
-  signs in through `auth.home.bariss.dev`, their only callback URL at Keycloak,
-  so a new UI needs only the forwardAuth middleware
-  ([Sign-in](gitops.md#sign-in)).
+- **One oauth2-proxy per admin UI.** One for all needs a cookie that every
+  `*.home.bariss.dev` host gets, so any app there that is taken over could open all
+  admin UIs with it. The price is a small pod (about 5 MiB) and a client in Keycloak
+  per UI; both come from one component ([Sign-in](gitops.md#sign-in)).
 - **Keycloak signs people in on a public host, `id.bariss.dev`.** A public app can use
   the same account. The address is part of what the apps know an account by, so
   changing it means connecting them again; this one names neither the product nor the
@@ -197,7 +197,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   is held by the pod, its rights and its NetworkPolicy, but takes
   the other four accounts with it. The owner's devices reach the server through
   Traefik on the LAN and the tailnet, where T3 Code's one-time pairing code is the
-  only lock: the apps cannot pass the shared sign-in, and pods that reach
+  only lock: the apps cannot pass a sign-in page, and pods that reach
   Traefik, such as the Grok bot's, reach the route too. T3 Connect is the second
   way in, so the T3 account opens the box as
   well. The pod runs under runc
@@ -205,7 +205,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
 - **A mailbox between the agents.** The box's agents and the Grok bot write to
   each other through Tahta and nowhere else, without rights in its namespace.
   It is our own small server, so its upkeep is ours too. Its pages and MCP are open to
-  the LAN and the tailnet without the shared sign-in: people come in with a name and a
+  the LAN and the tailnet without a sign-in in front: people come in with a name and a
   password that Tahta checks, or with a Keycloak account that Tahta knows, so that others
   can have an account without getting into the admin UIs, and agents with an API key. The
   key of each agent decides its name, wherever the call comes from, and a token tells its

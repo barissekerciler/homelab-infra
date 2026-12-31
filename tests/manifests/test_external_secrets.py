@@ -38,6 +38,8 @@ SHARED_KEYS = {
     "keycloak-jenkins": "postgresql/keycloak-jenkins",
     "keycloak-openbao": "postgresql/keycloak-openbao",
     "keycloak-tahta": "postgresql/keycloak-tahta",
+    **{f"keycloak-{app}-sign-in": f"postgresql/keycloak-{app}-sign-in"
+       for app in ("frigate", "goldilocks", "jenkins", "openbao", "t3-code-browser", "umami")},
 }
 # Generated in the cluster and used only there, so not in OpenBao.
 GENERATED = {"flux-image-scan": "apps/production/jenkins/flux-image-scan-secret.yaml"}

@@ -1,0 +1,12 @@
+# One sign-in per app (../../base/sign-in). No `namespace:` here: Keycloak's half of
+# each is in the namespace keycloak, the generated secret in postgresql.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace
+  - frigate
+  - goldilocks
+  - jenkins
+  - openbao
+  - t3-code-browser
+  - umami

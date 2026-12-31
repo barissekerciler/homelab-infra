@@ -1,8 +1,9 @@
-# The shared sign-in in front of the Jenkins UI. Webhooks and build agents do
+# The sign-in in front of the Jenkins UI (../sign-in). Webhooks and build agents do
 # not use this route.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: jenkins-auth
 spec:
-  forwardAuth: {}
+  forwardAuth:
+    address: http://jenkins-sign-in.sign-in.svc.cluster.local/

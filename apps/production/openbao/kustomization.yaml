@@ -20,4 +20,3 @@ patches:
 
 components:
   - ../../../infrastructure/cilium/app-ingress
-  - ../../../components/shared-sign-in

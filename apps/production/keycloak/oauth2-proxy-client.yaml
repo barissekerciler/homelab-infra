@@ -1,4 +1,4 @@
-# The shared sign-in of the admin pages (infrastructure/oauth2-proxy).
+# The shared sign-in (infrastructure/oauth2-proxy); the admin pages' own are in ../sign-in.
 apiVersion: k8s.keycloak.org/v2alpha1
 kind: KeycloakOIDCClient
 metadata:

@@ -5,7 +5,7 @@ import re
 import yaml
 
 from flux_build import rendered
-from private_values import home, need, oauth2_proxy_url
+from private_values import home, need, sign_in_url
 
 
 def find(kind, name):
@@ -41,12 +41,12 @@ def test_chart_bumps_restart_the_pod_and_node_drains_are_not_blocked():
     assert values["ha"]["disruptionBudget"]["enabled"] is False
 
 
-def test_ui_sits_behind_the_github_sign_in():
+def test_ui_sits_behind_its_own_sign_in():
     ingress = server()["ingress"]
     assert ingress["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
         "openbao-openbao-auth@kubernetescrd"
     assert find("Middleware", "openbao-auth")["spec"]["forwardAuth"]["address"] == \
-        oauth2_proxy_url()
+        sign_in_url("openbao")
 
 
 def test_ui_answers_on_its_home_host():

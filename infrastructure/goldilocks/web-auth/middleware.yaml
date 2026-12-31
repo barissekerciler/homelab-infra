@@ -3,4 +3,5 @@ kind: Middleware
 metadata:
   name: goldilocks-auth
 spec:
-  forwardAuth: {}
+  forwardAuth:
+    address: http://goldilocks-sign-in.sign-in.svc.cluster.local/

@@ -2,7 +2,7 @@
 
 The official OpenBao chart (`release.yaml`): one server, integrated raft
 storage on the pinned iSCSI volume `data-openbao-0`, static auto-unseal, UI at
-`https://openbao.home.bariss.dev` behind the shared sign-in. It holds every
+`https://openbao.home.bariss.dev` behind the sign-in with Keycloak. It holds every
 Secret's values except the bootstrap ones (democratic-csi driver configs, which
 its own volume needs) and the token of Jenkins' scan requests to Flux, which is
 generated in the cluster (`apps/production/jenkins/flux-image-scan-secret.yaml`). The External Secrets Operator copies them into the
@@ -139,7 +139,7 @@ kubectl -n openbao port-forward svc/openbao-active 8200
 export BAO_ADDR=http://127.0.0.1:8200
 ```
 
-The ingress is behind the shared sign-in, so the CLI cannot use it.
+The ingress is behind the sign-in with Keycloak, so the CLI cannot use it.
 
 ## Backups
 

@@ -249,7 +249,7 @@ Every Service is ClusterIP: no NodePorts, LoadBalancers or externalIPs
 
 Inside the cluster, the namespaces that list the component
 `infrastructure/cilium/app-ingress` (Immich, Nextcloud, Vikunja, Redlib,
-OpenBao, Jenkins, Goldilocks, cloudflared, oauth2-proxy) take connections
+OpenBao, Jenkins, Goldilocks, cloudflared, the sign-ins) take connections
 only from their own pods and Traefik, plus the clients a policy beside them
 names (External Secrets for OpenBao, the tunnel for Jenkins' webhook);
 Prometheus and Grafana admit their namespace, Traefik and the
@@ -303,18 +303,23 @@ Keycloak's `id.bariss.dev`, which goes straight to Traefik from here and through
 Cloudflare from everywhere else, are listed in `infrastructure/adguardhome/adguardhome-config.yaml`
 (`tests/manifests/test_adguard_rules.py`).
 
-Admin UIs without a login of their own sit behind the oauth2-proxy in
-`infrastructure/oauth2-proxy/home-bariss-dev/`: a Traefik forwardAuth
-middleware on their route sends every request to it. It signs people in with
-their Keycloak account (`id.bariss.dev`, realm `homelab`) and lets in only
-those with the realm role `admin`. Every route signs in through one host,
-`auth.home.bariss.dev`, as in oauth2-proxy's
-[Traefik integration](https://oauth2-proxy.github.io/oauth2-proxy/configuration/integrations/traefik):
-Keycloak returns there (`redirect_url`), the session cookie covers
-`.home.bariss.dev` (`cookie_domains`) and oauth2-proxy sends the browser back
-to the host it came from (`whitelist_domains`). A session lasts 24 hours, also
-after its account lost the role. The client in Keycloak is
-`apps/production/keycloak/oauth2-proxy-client.yaml`, and its secret is generated.
+The admin UIs (Frigate, Goldilocks, Jenkins, OpenBao, Umami and the screen of the AI
+box's browser) each have a sign-in of their own in front: an oauth2-proxy and a client
+in Keycloak for that one app (`apps/production/sign-in/<app>`, all from
+`apps/base/sign-in`). A Traefik forwardAuth middleware on the app's route sends
+every request to its proxy. The proxy signs people in with their Keycloak account
+(`id.bariss.dev`, realm `homelab`) and lets in only those with the realm role
+`admin`. Keycloak returns to `/oauth2/callback` on the app's own host, where the
+proxy's Ingress takes that path. The cookie goes to that host alone (the prefix
+`__Host-`) and is encrypted with a key of that proxy, so whoever takes over one app
+gets into no other with it. Someone signed in to Keycloak passes the next app
+without a password. A session lasts 24 hours, also after its account lost the role.
+The client's secret is generated, and the cookie's key made from it.
+
+The older shared sign-in, `infrastructure/oauth2-proxy/home-bariss-dev/` on
+`auth.home.bariss.dev`, is left for Mailu's admin page and the tenant's apps. Its
+cookie covers `.home.bariss.dev`: every home host gets it, and it opens every page
+that still uses it. Put nothing new behind it.
 
 While Keycloak or the main PostgreSQL cluster is down, nobody can sign in there;
 sessions that are open go on. `kubectl port-forward` reaches an app past the
@@ -324,11 +329,15 @@ sign-in:
 kubectl -n openbao port-forward svc/openbao-active 8200
 ```
 
-To protect another `*.home.bariss.dev` host, add a Middleware named
-`<name>-auth` with `spec.forwardAuth: {}` and attach it to the route.
-List `components/shared-sign-in` under `components` to set the proxy address
-(see `infrastructure/goldilocks/web-auth/`). Specify any response headers
-on the local Middleware. The route chooses the order of its middlewares.
+To protect another `*.home.bariss.dev` host:
+
+1. Copy `apps/production/sign-in/umami` to `apps/production/sign-in/<app>`, set the
+   name and the host in it, and list it in the kustomization above.
+2. Beside the app, add a Middleware named `<app>-auth` whose `forwardAuth.address` is
+   `http://<app>-sign-in.sign-in.svc.cluster.local/`, with any response headers the app
+   reads, and attach it to the route. The route chooses the order of its middlewares.
+3. Add the app to `tests/manifests/test_sign_in.py` and to the lists that the other
+   tests name.
 
 An app that speaks OpenID Connect itself gets a client of its own in Keycloak,
 one object in Git: Grafana, Vikunja, Immich, Nextcloud, OpenBao and Tahta. Each keeps

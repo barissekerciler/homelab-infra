@@ -27,4 +27,3 @@ components:
   # The AI box reads this namespace.
   - ../ai-box/read-access
   - ../../../infrastructure/cilium/app-ingress
-  - ../../../components/shared-sign-in

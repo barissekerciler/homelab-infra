@@ -1,5 +1,6 @@
-# One sign-in host for every *.home route: auth.home.bariss.dev is the only
-# address Keycloak sends people back to.
+# The shared sign-in, left for Mailu's admin page and the tenant's apps; the other
+# admin pages have their own (apps/production/sign-in). auth.home.bariss.dev is the
+# only address Keycloak sends people back to.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:

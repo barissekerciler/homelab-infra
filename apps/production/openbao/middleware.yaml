@@ -3,4 +3,5 @@ kind: Middleware
 metadata:
   name: openbao-auth
 spec:
-  forwardAuth: {}
+  forwardAuth:
+    address: http://openbao-sign-in.sign-in.svc.cluster.local/

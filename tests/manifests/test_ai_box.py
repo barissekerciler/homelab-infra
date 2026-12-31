@@ -11,7 +11,7 @@ import yaml
 
 from adguard_rules import CLUSTER, resolve
 from flux_build import PATHS, find, rendered as build
-from private_values import home, oauth2_proxy_url
+from private_values import home, sign_in_url
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -492,7 +492,7 @@ def test_the_box_and_its_browser_each_have_their_own_policies():
     assert labels == {"t3-code": {"app": "t3-code"}, "t3-code-browser": {"app": "t3-code-browser"}}
 
 
-def test_the_browser_screen_sits_behind_the_github_sign_in():
+def test_the_browser_screen_sits_behind_its_own_sign_in():
     ingress = one("Ingress", "t3-code-browser")
     # The sign-in check needs the cookie, so it runs before the cookie is removed.
     assert ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == \
@@ -505,7 +505,7 @@ def test_the_browser_screen_answers_on_its_home_host():
     host = home("t3-code-browser")
     assert [rule["host"] for rule in one("Ingress", "t3-code-browser")["spec"]["rules"]] == [host]
     auth = one("Middleware", "t3-code-browser-auth")["spec"]["forwardAuth"]
-    assert auth["address"] == oauth2_proxy_url()
+    assert auth["address"] == sign_in_url("t3-code-browser")
     for client in ("local", "tailscale"):
         assert resolve(host, client) == CLUSTER[client], client
 

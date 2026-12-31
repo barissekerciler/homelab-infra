@@ -7,6 +7,7 @@ metadata:
   name: frigate-auth
 spec:
   forwardAuth:
+    address: http://frigate-sign-in.sign-in.svc.cluster.local/
     authResponseHeaders:
       - X-Auth-Request-User
       - X-Auth-Request-Email
