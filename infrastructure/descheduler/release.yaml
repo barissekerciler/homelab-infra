@@ -34,6 +34,10 @@ spec:
         cpu: 500m
         memory: 256Mi
     deschedulerPolicy:
+      # Skip nodes reserved for a tenant workload (homelab4): their NoSchedule
+      # taint stops ordinary pods from moving there, while their low use would
+      # still satisfy LowNodeUtilization's underutilized check.
+      nodeSelector: "!dedicated"
       maxNoOfPodsToEvictTotal: 5
       profiles:
         - name: balance
@@ -49,11 +53,11 @@ spec:
                     - PodsWithPVC
             - name: LowNodeUtilization
               args:
-                # Evictions stop once the underutilized node reaches 50%,
-                # so the next run finds nothing to do.
+                # Evict from nodes above 80% when another general-purpose node
+                # sits at or below 70% on both CPU and memory.
                 thresholds:
-                  cpu: 50
-                  memory: 50
+                  cpu: 70
+                  memory: 70
                 targetThresholds:
                   cpu: 80
                   memory: 80

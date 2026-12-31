@@ -742,7 +742,7 @@ everything, by design.
 
 | What fails | What happens | Recovery |
 | --- | --- | --- |
-| One control plane | etcd keeps its quorum and the API keeps working. The node's pods move to the other two as far as they fit (only AdGuard is pinned, to `homelab`); iSCSI volumes follow once Kubernetes gives up on the lost node. With `homelab` down, kubectl and talosctl need another node's address. | Nothing needed; bring the node back. The descheduler (`infrastructure/descheduler`) moves pods without volumes back while it is nearly empty. |
+| One control plane | etcd keeps its quorum and the API keeps working. The node's pods move to the other two as far as they fit (only AdGuard is pinned, to `homelab`); iSCSI volumes follow once Kubernetes gives up on the lost node. With `homelab` down, kubectl and talosctl need another node's address. | Nothing needed; bring the node back. The descheduler (`infrastructure/descheduler`) moves pods without volumes back off crowded nodes. |
 | Two control planes | etcd loses its quorum: running pods keep running, but nothing is scheduled, restarted or applied until a second one is back. | Repair or reinstall one with `talos/`. |
 | `homelab4` | Only the tenant workload it is reserved for stops: the node holds no etcd member, no API server and no ingress. tuppr upgrades nothing while it is not Ready. | Bring it back, or reinstall it with `talos/`. |
 | The whole cluster | The volumes, SeaweedFS and the copies are on TrueNAS; at most PostgreSQL's last few minutes are lost. | Install Talos, create the [bootstrap](#bootstrap) Secrets and OpenBao's seal key; Flux rebuilds everything from Git, pinned volumes bind their old disks, and PostgreSQL restores from its Barman Cloud backups. |
