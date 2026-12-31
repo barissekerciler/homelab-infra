@@ -132,8 +132,9 @@ comment above `version:` saying why
   `t3-code` share its value) evicts others when there is no room,
   `homelab-batch` (development) waits and goes first
 - `descheduler` (`infrastructure/descheduler`): an hourly CronJob that moves
-  pods back to a node that returns nearly empty after a drain or reboot; it
-  reads requests, as the scheduler does, and moves a pod at most once a day
+  pods off a control plane above 80% requests onto one at or below 70%
+  (skipping `dedicated` nodes such as `homelab4`); it reads requests, as the
+  scheduler does, and moves a pod at most once a day
 - `umami` (`apps/production/umami`): web analytics for the blog (Cloudflare
   Pages); dashboard behind the sign-in, tracker proxied from the blog's
   own host by a Pages Function to `umami.bariss.dev`
