@@ -23,7 +23,7 @@ def test_jenkins_loads_only_the_version_on_main():
     assert library["allowVersionOverride"] is False
     source = library["retriever"]["modernSCM"]
     assert (ROOT / source["libraryPath"]).resolve() == LIBRARY
-    assert source["scm"]["git"]["remote"] == "https://github.com/barissekerciler/homelab-infra.git"
+    assert source["scm"]["gitSource"]["remote"] == "https://github.com/barissekerciler/homelab-infra.git"
 
 
 def test_only_the_push_container_holds_credentials():

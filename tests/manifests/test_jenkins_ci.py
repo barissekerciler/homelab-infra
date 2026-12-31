@@ -110,6 +110,8 @@ def test_jenkins_signs_in_with_keycloak():
     assert realm["serverConfiguration"]["wellKnown"]["wellKnownOpenIDConfigurationUrl"] == (
         f"{server}/realms/{client['realm']}/.well-known/openid-configuration")
     assert realm["userNameField"] == "preferred_username"
+    # Left out, Jenkins ignores case in names and warns about it.
+    assert realm["userIdStrategy"] == realm["groupIdStrategy"] == "caseSensitive"
     # Jenkins builds the address Keycloak returns to from its own one.
     assert controller["jenkinsUrlProtocol"] == "https"
     host = controller["ingress"]["hostName"]
