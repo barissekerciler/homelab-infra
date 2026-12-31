@@ -142,7 +142,9 @@ spec:
         resources:
           requests:
             cpu: 60m
-            memory: 640Mi
+            # Covers Prometheus' heap and the page cache its 30d recording rules
+            # need, so the scheduler places it on a node with room to spare.
+            memory: 2Gi
           limits:
             cpu: "1"
             memory: 3008Mi
