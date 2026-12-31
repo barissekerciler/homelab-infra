@@ -1,0 +1,10 @@
+nameReference:
+  # The CR is not a built-in kind, so kustomize does not know its ConfigMap
+  # references and would leave the unsuffixed name in the volume.
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - group: k8s.keycloak.org
+        version: v2beta1
+        kind: Keycloak
+        path: spec/unsupported/podTemplate/spec/volumes/configMap/name

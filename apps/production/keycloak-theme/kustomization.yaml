@@ -1,0 +1,71 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  # The theme files. The ConfigMap keys are flat because Kubernetes does not
+  # allow '/' in a ConfigMap key; the volume's items map them to their paths
+  # under /opt/keycloak/themes/homelab.
+  - name: keycloak-theme
+    namespace: keycloak
+    files:
+      - login-theme.properties=login/theme.properties
+      - account-theme.properties=account/theme.properties
+      - admin-theme.properties=admin/theme.properties
+      - email-theme.properties=email/theme.properties
+      - welcome-theme.properties=welcome/theme.properties
+      - homelab.css
+      - home.svg
+      - dusk.webp
+      - messages_en.properties
+      - messages_tr.properties
+patches:
+  - target:
+      group: k8s.keycloak.org
+      version: v2beta1
+      kind: Keycloak
+      name: keycloak
+    patch: |-
+      apiVersion: k8s.keycloak.org/v2beta1
+      kind: Keycloak
+      metadata:
+        name: keycloak
+      spec:
+        additionalOptions:
+          # Applies to realms that already exist; the realm's Theme settings are
+          # not changed by the realm import after the first import.
+          - name: spi-theme--default
+            value: homelab
+        unsupported:
+          podTemplate:
+            spec:
+              containers:
+                - volumeMounts:
+                    - name: keycloak-theme
+                      mountPath: /opt/keycloak/themes/homelab
+                      readOnly: true
+              volumes:
+                - name: keycloak-theme
+                  configMap:
+                    name: keycloak-theme
+                    items:
+                      - key: login-theme.properties
+                        path: login/theme.properties
+                      - key: account-theme.properties
+                        path: account/theme.properties
+                      - key: admin-theme.properties
+                        path: admin/theme.properties
+                      - key: email-theme.properties
+                        path: email/theme.properties
+                      - key: welcome-theme.properties
+                        path: welcome/theme.properties
+                      - key: homelab.css
+                        path: login/resources/homelab.css
+                      - key: home.svg
+                        path: login/resources/home.svg
+                      - key: dusk.webp
+                        path: login/resources/dusk.webp
+                      - key: messages_en.properties
+                        path: login/messages/messages_en.properties
+                      - key: messages_tr.properties
+                        path: login/messages/messages_tr.properties
+configurations:
+  - name-reference.yaml
