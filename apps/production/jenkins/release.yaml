@@ -87,7 +87,7 @@ spec:
           oic:
             serverConfiguration:
               wellKnown:
-                wellKnownOpenIDConfigurationUrl: https://keycloak.home.bariss.dev/realms/homelab/.well-known/openid-configuration
+                wellKnownOpenIDConfigurationUrl: https://id.bariss.dev/realms/homelab/.well-known/openid-configuration
                 scopesOverride: openid profile email
             clientId: jenkins
             clientSecret: "${KEYCLOAK_CLIENT_SECRET}"

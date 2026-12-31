@@ -61,7 +61,7 @@ spec:
                   providers:
                     keycloak:
                       name: Keycloak
-                      authurl: https://keycloak.home.bariss.dev/realms/homelab
+                      authurl: https://id.bariss.dev/realms/homelab
                       clientid: vikunja
                       scope: openid profile email
       env:

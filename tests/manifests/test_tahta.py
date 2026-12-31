@@ -4,7 +4,7 @@ or with Keycloak."""
 import re
 
 import test_ai_box as ai_box
-from private_values import home
+from private_values import home, need
 
 
 APP = "apps/production/tahta"
@@ -112,7 +112,7 @@ def test_keycloak_is_a_way_in_beside_the_password():
     [container] = one("Deployment", "tahta")["spec"]["template"]["spec"]["containers"]
     env = {row["name"]: row.get("value", row.get("valueFrom")) for row in container["env"]}
     client = one("KeycloakOIDCClient", "tahta", "apps/production/keycloak")["spec"]
-    assert env["OIDC_ISSUER"] == f"https://{home('keycloak')}/realms/{client['realm']}"
+    assert env["OIDC_ISSUER"] == f"https://id.{need('DOMAIN')}/realms/{client['realm']}"
     assert env["OIDC_CLIENT_ID"] == "tahta"
     assert env["OIDC_CLIENT_SECRET"] == {"secretKeyRef": {"name": "keycloak-tahta", "key": "client-secret"}}
     # The address the server returns people to is part of its code.

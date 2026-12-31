@@ -23,7 +23,7 @@ spec:
     poolMinSize: 1
     poolMaxSize: 15
   hostname:
-    hostname: https://keycloak.home.bariss.dev
+    hostname: https://id.bariss.dev
   # Traefik ends TLS and sets the X-Forwarded headers itself.
   http:
     httpEnabled: true

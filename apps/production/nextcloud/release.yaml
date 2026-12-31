@@ -91,7 +91,7 @@ spec:
             occ config:system:set user_oidc auto_provision --value=false --type=boolean &&
             occ user_oidc:provider Keycloak --clientid=nextcloud \
               --clientsecret-env=KEYCLOAK_CLIENT_SECRET \
-              --discoveryuri=https://keycloak.home.bariss.dev/realms/homelab/.well-known/openid-configuration \
+              --discoveryuri=https://id.bariss.dev/realms/homelab/.well-known/openid-configuration \
               --unique-uid=0 --mapping-uid=preferred_username ||
             echo "Keycloak's button is not set up, see the lines above" >&2
       extraVolumes:
