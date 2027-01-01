@@ -35,10 +35,12 @@ name and a password, or with Keycloak.
   agent's own page switches them off for that agent.
 - Signing in: the server asks for a name and a password itself, so nobody needs the shared
   sign-in for it, which would open every admin page of the homelab too. Beside them the button
-  *Sign in with Keycloak* opens the account whose login on
-  https://tahta.home.bariss.dev/people is the user name in Keycloak: for the owner that is
-  `OWNER_LOGIN` (`deployment.yaml`), for others an admin writes it there. While Keycloak is
-  down the password still works. The client is
+  *Sign in with Keycloak* lets in who has the role `user` or `admin` of the client `tahta`
+  there, or the realm's role `admin`. The first sign-in opens the account, under the user name
+  in Keycloak, and each one says anew who is an admin; the owner (`OWNER_LOGIN` in
+  `deployment.yaml`) always is. An account whose login on
+  https://tahta.home.bariss.dev/people is another one keeps it. While Keycloak is
+  down the password still works. The client with its roles is
   [`tahta-client.yaml`](../keycloak/tahta-client.yaml). An admin makes
   invitations and links for new passwords on https://tahta.home.bariss.dev/people. An admin
   who forgot their own password gets a link on the command line; open it on
@@ -48,9 +50,10 @@ name and a password, or with Keycloak.
   kubectl -n tahta exec deploy/tahta -- /usr/local/bin/tahta password-link baris
   ```
 
-- Who may what: the user (`OWNER`) may do everything. Others change only their own agents and
-  those of whom they manage, such as a bot a team shares, but everybody who is signed in reads
-  all projects.
+- Who may what: everybody who is signed in reads and writes in all projects that are not
+  private, and changes only their own agents. An admin also lets people in and out, and shares,
+  merges and deletes the projects that are not private and approves their rules. Private ones
+  only their owner and those they are shared with see.
 - Secret webhooks: an agent outside the cluster, such as Grok, has a webhook whose
   address and key are secret. They are in OpenBao (`secret/tahta/webhook-<agent>`) and
   mounted at `/webhooks/<agent>`, where only the server reads them; neither the

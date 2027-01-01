@@ -58,8 +58,8 @@ spec:
             # Whose agents these are. A part of their names, so it never changes.
             - name: OWNER
               value: baris
-            # Beside the passwords: a button for the people whose login on the page People is their
-            # user name in Keycloak. The owner's is this one.
+            # Beside the passwords: a button for the people who have a role for Tahta in Keycloak. Their
+            # account opens at the first sign-in. The owner's user name there is this one.
             - name: OWNER_LOGIN
               value: baris
             - name: OIDC_ISSUER
@@ -73,6 +73,11 @@ spec:
                   key: client-secret
             - name: OIDC_NAME
               value: Keycloak
+            # The client's own roles. The realm's admin counts as one too.
+            - name: OIDC_ADMIN_ROLE
+              value: admin
+            - name: OIDC_USER_ROLE
+              value: user
             # Names that are one agent, and where each ran. Done at the first start with it.
             - name: SAME_AGENTS
               value: >-

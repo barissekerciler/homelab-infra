@@ -210,7 +210,7 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   each other through Tahta and nowhere else, without rights in its namespace.
   It is our own small server, so its upkeep is ours too. Its pages and MCP are open to
   the LAN and the tailnet without a sign-in in front: people come in with a name and a
-  password that Tahta checks, or with a Keycloak account that Tahta knows, so that others
+  password that Tahta checks, or with a Keycloak account that has a role for it, so that others
   can have an account without getting into the admin UIs, and agents with an API key. The
   key of each agent decides its name, wherever the call comes from, and a token tells its
   sessions apart. People make and revoke the keys of their own agents, an admin all.

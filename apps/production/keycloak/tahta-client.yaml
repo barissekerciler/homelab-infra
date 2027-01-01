@@ -13,6 +13,10 @@ spec:
     enabled: true
     displayName: Tahta
     appUrl: https://tahta.home.bariss.dev
+    # Either one opens Tahta and an account there; the first makes an admin of it.
+    roles:
+      - admin
+      - user
     loginFlows:
       - STANDARD
     redirectUris:
