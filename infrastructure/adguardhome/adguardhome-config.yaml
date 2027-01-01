@@ -335,6 +335,9 @@ clients:
       name: local
       ids:
         - 10.0.0.1/16
+        # The LAN's IPv6 range (ULA). The Speedport forwards the queries it gets to
+        # the Pi from there.
+        - fd76:2698:3216::/48
         # The Pi on the LAN asks its own AdGuard through Tailscale split DNS,
         # from its Tailscale address. It cannot reach the nodes' Tailscale
         # addresses, so it needs the LAN answers. An exact address beats the
