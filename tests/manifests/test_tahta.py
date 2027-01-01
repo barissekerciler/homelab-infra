@@ -119,6 +119,9 @@ def test_keycloak_is_a_way_in_beside_the_password():
     assert client["client"]["redirectUris"] == [f"https://{home('tahta')}/sign-in/openid/back"]
     # Whoever has this user name in Keycloak is the owner here.
     assert env["OWNER_LOGIN"] == "baris"
+    # Without roles nobody but those an admin added gets in; "*" would let in every account.
+    assert (env["OIDC_ADMIN_ROLE"], env["OIDC_USER_ROLE"]) == ("admin", "user")
+    assert set(client["client"]["roles"]) == {"admin", "user"}
 
 
 def test_no_browser_says_who_came():

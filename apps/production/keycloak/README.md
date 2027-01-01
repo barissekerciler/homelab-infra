@@ -62,8 +62,9 @@ roles, then `access` of `<app>-sign-in`. Taking it back is the same page; a sess
 open goes on for up to 24 hours. The role opens the whole app: Frigate, Goldilocks,
 Jenkins and the screen of the AI box's browser give everybody who gets in all rights
 there, and Jenkins builds what the cluster runs. OpenBao and Umami still ask for their own
-sign-in. The realm's role `admin` opens all of these pages and Grafana; do not give it to
-guests.
+sign-in. Tahta has two roles, of the client `tahta`: `user`, and `admin`, who lets people in
+and out and deletes projects. The realm's role `admin` opens all of these pages, Grafana and
+Tahta, there as an admin; do not give it to guests.
 
 The roles come from Git with the clients. Removing one there takes it from everybody who
 had it.
@@ -79,7 +80,7 @@ opens:
 | Immich | The linked one: sign in with the password once, then Account Settings, OAuth. Without that the button opens nothing |
 | Nextcloud | The one whose user ID is the name in Keycloak; there is nothing to link. It makes no accounts |
 | OpenBao | Only `baris` ([OpenBao](../openbao/README.md#sign-in-with-keycloak)) |
-| Tahta | The one whose login on the page People is the name in Keycloak; the owner's is `baris`. It makes no accounts ([Tahta](../tahta/README.md)) |
+| Tahta | The one whose login on the page People is the name in Keycloak, or a new one at the first sign-in; only with a role of the client `tahta` or the realm's `admin`. The owner's is `baris` ([Tahta](../tahta/README.md)) |
 
 So a name in Keycloak is worth as much as the password of the Nextcloud and the Tahta
 account with that name. Only somebody who manages the realm can choose or change one.
