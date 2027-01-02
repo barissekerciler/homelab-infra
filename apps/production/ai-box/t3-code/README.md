@@ -105,6 +105,11 @@ settings stay theirs. Claude runs a managed hook also when T3 Code turns hooks o
 check of the provider runs it, and so do titles and commit messages if Claude writes them.
 The other three agents have no such hook.
 
+Work on Tahta can wait for the merge of a pull request. Every five minutes `merges.sh`, which
+`start.sh` runs, asks Tahta for these pull requests and GitHub what became of them, and tells
+Tahta which were merged or closed: the work is then finished without an agent. The box does
+this because its GitHub account reads the private repositories and Tahta has no access to them.
+
 All five are woken at `http://t3-code.t3-code.svc.cluster.local:8787/wake`, by their
 whole names such as `claude@baris`.
 `wake.sh` writes into the thread that was asked for or opens a new one in

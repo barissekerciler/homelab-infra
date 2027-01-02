@@ -138,6 +138,50 @@ def test_looking_at_tahta_never_holds_a_thread_up(tmp_path):
         assert look("echo news", hears, TAHTA_API_KEY="hand")[0] == "news\n", hears
 
 
+@pytest.mark.skipif(not (shutil.which("bash") and shutil.which("jq")), reason="needs bash and jq")
+def test_tahta_hears_what_was_merged(tmp_path):
+    """Only what is merged or closed is told, with the key on no command line."""
+    assert "while sleep 300; do /opt/box/merges.sh; done &" in ai_box.files()["start.sh"]
+    script = tmp_path / "merges.sh"
+    script.write_text(ai_box.files()["merges.sh"], encoding="utf-8")
+    pulls = {"me/a#1": {"state": "closed", "merged": True}, "me/b#22": {"state": "closed", "merged": False},
+             "me/c#3": {"state": "open", "merged": False}, "me/gone#4": None, "me/d#5": {"state": "closed", "merged": True}}
+    for pull, answer in pulls.items():
+        if answer:
+            (tmp_path / pull.replace("/", "_")).write_text(json.dumps(answer), encoding="utf-8")
+    (tmp_path / "waits").write_text(json.dumps(list(pulls)), encoding="utf-8")
+    fakes = {
+        "gh": f"""echo "gh $*" >> {tmp_path}/calls
+[ "$1 $3" = "api --jq" ] || exit 2
+IFS=/ read -r _ owner name _ number <<< "$2"
+file="{tmp_path}/${{owner}}_$name#$number"
+[ -e "$file" ] || {{ echo '{{"message": "Not Found"}}'; exit 1; }}
+jq -r "$4" "$file"
+""",
+        "curl": f"""echo "curl $*" >> {tmp_path}/calls
+for given in "$@"; do case "$given" in @/*) cat "${{given#@}}" >> {tmp_path}/keys ;; esac; done
+case "$*" in *--json*) jq -c . >> {tmp_path}/told ;; *) cat {tmp_path}/waits ;; esac
+"""}
+    for name, text in fakes.items():
+        (tmp_path / name).write_text(f"#!/bin/bash\n{text}", encoding="utf-8")
+        (tmp_path / name).chmod(0o755)
+
+    def run(**env):
+        return subprocess.run(["bash", str(script)], cwd=tmp_path, capture_output=True, text=True, timeout=60,
+                              env={"PATH": f"{tmp_path}:{os.environ['PATH']}", **env})
+
+    # Without a key Tahta is not asked.
+    assert run().returncode == 0 and not (tmp_path / "calls").exists()
+    result = run(TAHTA_KEY_CLAUDE="secret")
+    assert result.stderr == "GitHub does not answer about me/gone#4\n"
+    told = [json.loads(line) for line in (tmp_path / "told").read_text().splitlines()]
+    assert told == [{"pull_request": "me/a#1", "merged": True}, {"pull_request": "me/b#22", "merged": False},
+                    {"pull_request": "me/d#5", "merged": True}]
+    calls = (tmp_path / "calls").read_text()
+    assert calls.count(URL.replace("/mcp/", "/merges")) == 4 and "secret" not in calls
+    assert set((tmp_path / "keys").read_text().splitlines()) == {"Authorization: Bearer secret"}
+
+
 def test_a_restart_keeps_tahta_servers_added_by_hand():
     start = ai_box.files()["start.sh"]
     # Without a key from OpenBao nothing removes or overwrites them.

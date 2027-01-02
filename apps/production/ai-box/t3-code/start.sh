@@ -71,6 +71,9 @@ merge <(keyed "${TAHTA_KEY_OPENCODE:-}" /opt/box/opencode.json .mcp.servers.taht
 # Fails when the project is already there.
 t3 project add "$dir" >/dev/null 2>&1
 
+# Work on Tahta that waits for the merge of a pull request ends with it.
+while sleep 300; do /opt/box/merges.sh; done &
+
 trap 'kill $(jobs -p) 2>/dev/null; wait; exit 0' TERM INT
 while true; do
   /opt/box/wait-for-browser.sh

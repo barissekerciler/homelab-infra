@@ -32,6 +32,7 @@ configMapGenerator:
       - codex-requirements.toml
       - codex.toml
       - grok-mcp.json
+      - merges.sh
       - opencode.json
       - start.sh
       - t3-settings.json
