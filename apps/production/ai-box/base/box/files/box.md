@@ -81,8 +81,8 @@ Grok bot; tasks are not kept there. It is the
   homelab-batch. You cannot change its NetworkPolicies, Ingresses,
   LimitRange or ResourceQuota, nor create Flux, External Secrets or
   cert-manager objects there. The quota allows 40 pods, 2 CPUs and 14Gi
-  of requests, 50Gi of node disk in limits, 50 Secrets and 50
-  ConfigMaps, 10 PersistentVolumeClaims and 200Gi of requested storage
+  of requests, 20Gi of memory and 80Gi of node disk in limits, 50 Secrets
+  and 50 ConfigMaps, 10 PersistentVolumeClaims and 200Gi of requested storage
   (`kubectl -n $SANDBOX describe quota`). PersistentVolumeClaims are
   allowed: create your own iSCSI disks with
   `storageClassName: freenas-iscsi-csi-delete` (the only class allowed
@@ -91,8 +91,20 @@ Grok bot; tasks are not kept there. It is the
   fill up. Deleting the claim deletes the disk, so keep the claim as
   long as you need the data. Never move data off a PVC or delete a PVC to
   "comply" with the volume rule; it is only about inline volumes.
-- Memory in `$SANDBOX`: every container's memory request must equal
-  its limit, at most 6Gi per container and 14Gi requested in total.
+- Clean up in `$SANDBOX` when a task is done. Write what is worth keeping
+  to Tahta and push code to its repository, then delete the task's pods,
+  its build output and caches (cargo's `target` and registry,
+  `node_modules`, downloads) and its claim, unless a next task needs the
+  data on it. Delete only what your own task made: other sessions work in
+  the same namespace.
+- Memory in `$SANDBOX`: a container requests at least half its memory
+  limit. The limit is at most 6Gi per container; all limits together
+  are at most 20Gi and all requests 14Gi. Request half for a build or
+  another short peak, and then set
+  `nodeSelector: {kubernetes.io/hostname: homelab}` on the pod: the other
+  nodes have no memory to spare for what it uses above its request.
+  When the node runs out, pods above their request are killed first, so
+  request the full limit for work that must not be lost.
   Containers that set nothing get 512Mi, a 10m CPU request with a limit
   of two cores (the most a container may have) and 1Gi of node disk
   (at most 20Gi; a pod that writes more is evicted). Long-running pods get what they really use; big
@@ -111,8 +123,8 @@ Grok bot; tasks are not kept there. It is the
   runs the command there, streams the output, copies /work back, and
   deletes the pod. Start it in the background and poll its log when
   the job will take long. Ask for the memory the job really needs: the
-  pod lands on homelab (31 GiB) when it fits. `-s` sets its disk (default
-  10Gi, for /work and everything the command writes). Run only small, quick
+  pod reserves half of it and runs on homelab (31 GiB). `-s` sets its disk
+  (default 10Gi, for /work and everything the command writes). Run only small, quick
   commands in the box itself, and kill anything here that turns out to
   be heavy.
 - Network, from this pod and from pods in `$SANDBOX`: the internet,

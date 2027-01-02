@@ -171,8 +171,10 @@ pieces fit together: [Architecture and GitOps](gitops.md).
   External Secrets or cert-manager objects, which their controllers would
   apply with cluster-wide rights. A quota caps its CPU, memory, node disk,
   objects and claims, and its claims use only a class that deletes the disk
-  with the claim. Its egress policy is an allow list: the internet, the
-  Kubernetes API, DNS, Traefik and the namespaces labelled for it, so the
+  with the claim. A container there may request half its memory limit, so builds
+  that peak for minutes do not hold the node's memory for hours; the cost is that
+  the kubelet and the kernel kill them first when the node runs out. Its egress
+  policy is an allow list: the internet, the Kubernetes API, DNS, Traefik and the namespaces labelled for it, so the
   LAN, the NAS, the tailnet and the pods of every other namespace are out of
   reach, and OpenBao's store does not serve its sandbox. The private apps'
   routes on Traefik and the PostgreSQL port are within reach; their logins

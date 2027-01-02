@@ -9,8 +9,9 @@ The guards are the ones the AI box's sandbox has
 ([guards](../ai-box/base/guards/README.md)), with patches in
 `kustomization.yaml`:
 
-- Limits: the same LimitRange and ResourceQuota, with 6Gi of requested
-  memory. Claims only on `freenas-iscsi-csi-delete`.
+- Limits: the LimitRange and ResourceQuota of the guards, with 6Gi of
+  requested memory. Every container requests its whole memory limit. Claims only
+  on `freenas-iscsi-csi-delete`.
 - Egress: pods reach the internet, cluster DNS, the nodes on the
   ports of the Kubernetes API, AdGuard and Traefik, the agents' mailbox, and each other.
   `scripts/check-network-policies.sh grok-bot` proves it.

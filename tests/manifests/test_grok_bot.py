@@ -29,10 +29,14 @@ def test_the_guards_are_those_of_the_sandbox():
     theirs, ours = ai_box.by_name(renamed(ai_box.agents())), ai_box.by_name(ai_box.build(APP))
     guards = {key for key in theirs if key[0].startswith("ValidatingAdmission")}
     assert guards and guards == {key for key in ours if key[0].startswith("ValidatingAdmission")}
-    for key in guards | {("LimitRange", "grok-bot")}:
+    for key in guards:
         assert ours[key] == theirs[key], key
-    hard = ours["ResourceQuota", "grok-bot"]["spec"]["hard"]
-    assert hard == theirs["ResourceQuota", "grok-bot"]["spec"]["hard"] | {"requests.memory": "6Gi"}
+    # Only the sandbox may reserve less memory than its limit, under a cap on the limits.
+    [ours_range], [theirs_range] = (rows["LimitRange", "grok-bot"]["spec"]["limits"] for rows in (ours, theirs))
+    assert ours_range == theirs_range | {"maxLimitRequestRatio": {"memory": "1"}}
+    hard, sandbox = (rows["ResourceQuota", "grok-bot"]["spec"]["hard"] for rows in (ours, theirs))
+    assert hard | {"limits.memory": sandbox["limits.memory"]} == sandbox | {
+        "requests.memory": "6Gi", "limits.ephemeral-storage": "50Gi"}
     namespace = ours["Namespace", "grok-bot"]["metadata"]
     assert namespace["labels"] == {"pod-security.kubernetes.io/enforce": "baseline",
                                    "pod-security.kubernetes.io/enforce-version": "latest"}

@@ -5,10 +5,13 @@ The limits of a namespace where an agent is admin: the AI box's sandbox
 [grok-bot](../../../grok-bot/README.md). The objects take their names from the
 Namespace. `limits.yaml`:
 
-- The LimitRange gives every container its memory as request and limit, a
-  CPU request (10m unless set) and a ceiling of two cores, and caps what it
-  writes to the node's disk (1Gi unless set, at most 20Gi).
+- The LimitRange gives every container its memory as request and limit (the
+  sandbox lets a container request half its limit), a CPU request (10m unless
+  set) and a ceiling of two cores, and caps what it writes to the node's disk
+  (1Gi unless set, at most 20Gi).
 - The ResourceQuota caps pods, CPU, memory, storage and the objects that live in etcd.
+  The sandbox's also caps the memory limits together, because its requests
+  can be half of them.
 - Claims may use only the StorageClass `freenas-iscsi-csi-delete`, whose
   reclaim policy is `Delete`, so deleting a claim deletes its zvol on the
   NAS. Every other class has a quota of 0 claims here; on a `Retain` class a

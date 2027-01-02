@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   name: t3-code-agents
   annotations:
-    # request = limit by choice (limits.yaml); VPA only recommends here.
+    # Requests follow the limits (kustomization.yaml); VPA only recommends here.
     goldilocks.fairwinds.com/vpa-update-mode: "off"
     kustomize.toolkit.fluxcd.io/prune: disabled
   labels:

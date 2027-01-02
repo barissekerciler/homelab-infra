@@ -224,10 +224,10 @@ def agents():
     return build(SANDBOX)
 
 
-def test_sandbox_memory_is_requested_in_full_and_capped():
+def test_sandbox_memory_is_requested_at_least_by_half_and_capped():
     limits = one("LimitRange", "t3-code-agents", SANDBOX)["spec"]["limits"]
     assert len(limits) == 1 and limits[0]["type"] == "Container"
-    assert limits[0]["maxLimitRequestRatio"] == {"memory": "1"}
+    assert limits[0]["maxLimitRequestRatio"] == {"memory": "2"}
     assert limits[0]["default"]["memory"] == limits[0]["defaultRequest"]["memory"]
     # Each container and the namespace as a whole stay capped, so research pods cannot fill the node.
     assert "memory" in limits[0]["max"]
@@ -239,7 +239,7 @@ def test_sandbox_memory_is_requested_in_full_and_capped():
     # Pods, CPU, node disk, objects in etcd, claims and the storage they ask
     # the NAS for are counted too.
     hard = one("ResourceQuota", "t3-code-agents", SANDBOX)["spec"]["hard"]
-    assert {"requests.memory", "requests.cpu", "requests.ephemeral-storage", "limits.ephemeral-storage",
+    assert {"requests.memory", "limits.memory", "requests.cpu", "requests.ephemeral-storage", "limits.ephemeral-storage",
             "pods", "persistentvolumeclaims", "requests.storage", "count/secrets", "count/configmaps",
             "count/services", "count/jobs.batch"} <= set(hard)
 
@@ -578,7 +578,8 @@ answer() {
 }
 kubectl() {
   case "$*" in
-    *"apply -f -"* | *"tar -C /work -xf -"*) cat > /dev/null ;;
+    *"apply -f -"*) cat > pod.yaml ;;
+    *"tar -C /work -xf -"*) cat > /dev/null ;;
     *box-job*) echo image ;;
     *PodScheduled*.status*) answer sched "$*" ;;
     *status.phase*) answer phase "$*" ;;
@@ -592,7 +593,7 @@ sleep() { command sleep 0.3; }
 """
 
 
-def run_job(tmp_path, sched="True", phase="Running", exit_code="0", state="OOMKilled"):
+def run_job(tmp_path, *options, sched="True", phase="Running", exit_code="0", state="OOMKilled"):
     bash = shutil.which("bash")
     if not bash:
         pytest.skip("bash not installed")
@@ -600,9 +601,21 @@ def run_job(tmp_path, sched="True", phase="Running", exit_code="0", state="OOMKi
     (tmp_path / "job.sh").write_text(f"{shebang}\n{FAKE_KUBECTL}\n{rest}", encoding="utf-8", newline="\n")
     for name, answers in (("sched", sched), ("phase", phase), ("exit", exit_code), ("state", state)):
         (tmp_path / name).write_text("\n".join(answers.split()) + "\n", encoding="utf-8", newline="\n")
-    result = subprocess.run([bash, "job.sh", "x", "--", "true"], cwd=tmp_path, capture_output=True, text=True,
+    result = subprocess.run([bash, "job.sh", *options, "x", "--", "true"], cwd=tmp_path, capture_output=True, text=True,
                             timeout=60, env={**os.environ, "SANDBOX": "sandbox"})
     return result, (tmp_path / "result").exists()
+
+
+@pytest.mark.parametrize("options, request_, limit", [
+    ([], "2Gi", "4Gi"), (["-m", "6Gi"], "3Gi", "6Gi"), (["-m", "5Gi"], "2.5Gi", "5Gi"), (["-m", "512Mi"], "256Mi", "512Mi")])
+def test_a_job_reserves_half_its_memory_on_the_node_with_room_for_the_rest(tmp_path, options, request_, limit):
+    result, _ = run_job(tmp_path, *options)
+    assert result.returncode == 0, result.stderr
+    spec = yaml.safe_load((tmp_path / "pod.yaml").read_text(encoding="utf-8"))["spec"]
+    resources = spec["containers"][0]["resources"]
+    assert (resources["requests"]["memory"], resources["limits"]["memory"]) == (request_, limit)
+    # homelab2 and homelab3 have too little memory for what a job uses above its request.
+    assert spec["nodeSelector"] == {"kubernetes.io/hostname": "homelab"}
 
 
 @pytest.mark.parametrize("answers", [

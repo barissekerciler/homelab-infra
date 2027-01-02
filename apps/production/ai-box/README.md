@@ -70,9 +70,10 @@ its sandbox in the lists that name this one (`git grep t3-code-agents`).
   all; one large job there would push the node into swap and stall every session.
   The script copies the working
   directory in, runs the command with memory and disk limits, streams the log,
-  copies the results back and deletes the pod. `.git` and the agents' settings
-  folders go neither way, so code there cannot plant git hooks or settings
-  beside the box's credentials. The pod's image is a uv release with Python
+  copies the results back and deletes the pod. The pod reserves half its memory
+  limit and runs on homelab, the one node with memory to spare for the rest.
+  `.git` and the agents' settings folders go neither way, so code there cannot
+  plant git hooks or settings beside the box's credentials. The pod's image is a uv release with Python
   3.13, which image automation keeps current in the ConfigMap `box-job` in the
   sandbox; the script reads it there, so a new release does not restart the box.
 - Home (`/home/vscode`) is an iSCSI claim: the sign-ins, the sessions, their

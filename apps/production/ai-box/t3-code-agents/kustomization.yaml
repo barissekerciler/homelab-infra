@@ -17,6 +17,25 @@ configMapGenerator:
         config.kubernetes.io/local-config: "true"
 
 patches:
+  # A build or a job needs its full memory only for minutes, so it may reserve half
+  # its limit; the quota caps the limits together.
+  - target:
+      kind: LimitRange
+      name: t3-code-agents
+    patch: |
+      - op: replace
+        path: /spec/limits/0/maxLimitRequestRatio/memory
+        value: "2"
+  - target:
+      kind: ResourceQuota
+      name: t3-code-agents
+    patch: |
+      - op: add
+        path: /spec/hard/limits.memory
+        value: 20Gi
+      - op: replace
+        path: /spec/hard/limits.ephemeral-storage
+        value: 80Gi
   - target:
       kind: NetworkPolicy
       name: t3-code-agents-egress

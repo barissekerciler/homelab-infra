@@ -23,6 +23,8 @@ if [ -z "$image" ]; then
     || { echo "cannot read the default image from the ConfigMap box-job in $ns; pass -i IMAGE" >&2; exit 1; }
 fi
 cmd=$(printf '%q ' "$@")
+# Half the limit, the least the sandbox allows: 5Gi -> 2.5Gi.
+request=$(awk -v m="$mem" 'BEGIN { n = m + 0; sub(/^[0-9.]+/, "", m); print n / 2 m }')
 
 kubectl -n "$ns" apply -f - >/dev/null <<EOF
 apiVersion: v1
@@ -33,6 +35,9 @@ metadata:
     app.kubernetes.io/managed-by: box-job
 spec:
   restartPolicy: Never
+  # The node with room for what the job uses above its request.
+  nodeSelector:
+    kubernetes.io/hostname: homelab
   securityContext:
     runAsUser: 1000
     runAsGroup: 1000
@@ -57,7 +62,7 @@ spec:
       resources:
         requests:
           cpu: "$cpu"
-          memory: $mem
+          memory: $request
           ephemeral-storage: 256Mi
         limits:
           memory: $mem
